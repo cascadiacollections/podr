@@ -1,4 +1,4 @@
-import { h, JSX } from 'preact';
+import { JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 
 import { SiteFooter } from './SiteFooter';

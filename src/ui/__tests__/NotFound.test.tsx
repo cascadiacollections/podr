@@ -1,4 +1,3 @@
-import { h } from 'preact';
 import { render, screen } from '@testing-library/preact';
 
 import { NOT_FOUND_DOCUMENT_TITLE, NOT_FOUND_HEADING, NOT_FOUND_MESSAGE, NotFound } from '../NotFound';

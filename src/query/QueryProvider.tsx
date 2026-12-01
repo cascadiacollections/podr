@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/preact-query';
 import { PersistQueryClientProvider } from '@tanstack/preact-query-persist-client';
-import { ComponentChildren, h, JSX } from 'preact';
+import { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 
 import { createPodrQueryPersister, trimPersistedQueryData } from './persister';

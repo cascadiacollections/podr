@@ -1,4 +1,3 @@
-import { h } from 'preact';
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { App } from '../AppFunctional';

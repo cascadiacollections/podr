@@ -1,4 +1,3 @@
-import { h } from 'preact';
 import { fireEvent, render, screen } from '@testing-library/preact';
 import { signal, Signal } from '@preact/signals';
 

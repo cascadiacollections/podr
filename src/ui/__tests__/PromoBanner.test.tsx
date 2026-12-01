@@ -1,5 +1,4 @@
 import { readFileSync } from 'fs';
-import { h } from 'preact';
 import { join } from 'path';
 import { fireEvent, render, screen } from '@testing-library/preact';
 

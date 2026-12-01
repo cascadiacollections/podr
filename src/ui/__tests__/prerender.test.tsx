@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { h } from 'preact';
 import { render, screen } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';

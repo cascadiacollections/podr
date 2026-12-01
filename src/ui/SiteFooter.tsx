@@ -1,4 +1,4 @@
-import { h, JSX } from 'preact';
+import { JSX } from 'preact';
 
 /**
  * Links every page carries. A plain link rather than client-side navigation, so

@@ -27,6 +27,10 @@ export const usePodcastNavigation = (
   selectedFeed: Signal<IFeed | null>,
   browseScrollRef: { current: number }
 ): IPodcastNavigation => {
+  // Back, Forward, and `?feed=` links assign `selectedFeed.value`. The compiler
+  // treats that property as immutable.
+  'use no memo';
+
   const showBrowse = useCallback(() => {
     selectedFeed.value = null;
     scrollToPosition(browseScrollRef.current);

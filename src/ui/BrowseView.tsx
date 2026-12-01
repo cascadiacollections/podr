@@ -1,4 +1,4 @@
-import { Fragment, FunctionComponent, h } from 'preact';
+import { Fragment, FunctionComponent } from 'preact';
 
 import { IFeed } from '../utils/AppContext';
 import { HOME_LEDE } from './homeCopy';

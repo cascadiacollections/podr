@@ -107,6 +107,10 @@ export function usePodcastFeedQuery(
   favorited: Signal<ReadonlySet<IFeed>>,
   lastOpenedUrl: Signal<string>
 ): UseQueryResult<IPodcastFeedData, Error> {
+  // The open show is `selectedFeed.value`. A memoized read would not follow the
+  // signal when the listener opens another podcast.
+  'use no memo';
+
   const queryClient = useQueryClient();
   const storedRef = useRef<IStoredFeed | null>(null);
 

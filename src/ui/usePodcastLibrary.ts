@@ -10,6 +10,10 @@ import { IFeed } from '../utils/AppContext';
 export const usePodcastLibrary = (
   favorited: Signal<ReadonlySet<IFeed>>
 ): ((feed: IFeed) => void) => {
+  // Favoriting rewrites `favorited.value` from the set at click time. A
+  // memoized read would toggle against the original library.
+  'use no memo';
+
   return useCallback((feed: IFeed): void => {
     const pinned = Array.from(favorited.value);
     // Favorites are a Set of objects, so identical feeds from separate fetches are

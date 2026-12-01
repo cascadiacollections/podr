@@ -39,7 +39,7 @@ module.exports = {
     '/lib/'
   ],
   transform: {
-    '^.+\\.(ts|tsx|js|jsx|mjs)$': ['babel-jest', { configFile: './.babelrc' }]
+    '^.+\\.(ts|tsx|js|jsx|mjs)$': 'babel-jest'
   },
   transformIgnorePatterns: [
     'node_modules/(?!(preact|@preact|@testing-library)/)'

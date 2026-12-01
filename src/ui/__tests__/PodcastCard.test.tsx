@@ -1,4 +1,3 @@
-import { h } from 'preact';
 import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';

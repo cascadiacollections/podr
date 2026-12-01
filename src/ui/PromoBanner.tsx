@@ -1,4 +1,4 @@
-import { h, JSX, TargetedKeyboardEvent } from 'preact';
+import { JSX, TargetedKeyboardEvent } from 'preact';
 import { useState } from 'preact/hooks';
 
 import {
