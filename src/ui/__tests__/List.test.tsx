@@ -1,4 +1,3 @@
-import { h } from 'preact';
 import { fireEvent, render } from '@testing-library/preact';
 import { List } from '../List';
 import { IFeedItem } from '../Result';

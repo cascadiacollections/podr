@@ -1,4 +1,4 @@
-import { createRef, h } from 'preact';
+import { createRef } from 'preact';
 import { render, screen } from '@testing-library/preact';
 
 import { PlayerBar } from '../PlayerBar';

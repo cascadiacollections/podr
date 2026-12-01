@@ -62,6 +62,9 @@ export function useDebouncedValue(value: string, delay: number): string {
  * which is also how a short or empty field clears the results.
  */
 export function useSearchTerm(query: Signal<string>) {
+  // The debounced term is `query.value`. Memoizing that read keeps the first string.
+  'use no memo';
+
   const [submitted, setSubmitted] = useState<string | null>(null);
   const raw = query.value;
   const debounced = useDebouncedValue(raw, APP_CONFIG.PERFORMANCE.DEBOUNCE_MS);

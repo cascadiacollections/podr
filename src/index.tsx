@@ -2,7 +2,7 @@
 // (production) before any component module loads. See docs/DEBUGGING.md.
 import './utils/debug';
 import './app.scss';
-import { h, JSX, render } from 'preact';
+import { JSX, render } from 'preact';
 
 // Import modern functional component instead of class component
 import { App } from './ui/AppFunctional';

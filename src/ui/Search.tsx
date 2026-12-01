@@ -1,4 +1,4 @@
-import { h, FunctionComponent, Fragment, TargetedEvent, TargetedKeyboardEvent } from 'preact';
+import { FunctionComponent, Fragment, TargetedEvent, TargetedKeyboardEvent } from 'preact';
 import { useCallback, useRef, useMemo } from 'preact/hooks';
 import { Signal } from '@preact/signals';
 import { APP_CONFIG } from '../utils/AppContext';
@@ -64,6 +64,10 @@ export const Search: FunctionComponent<ISearchProps> = ({
   isLoading = false,
   disabled = false,
 }) => {
+  // The field is controlled by an optional signal. Memoizing `querySignal.value`
+  // would freeze the text, and assigning `.value` is a write the compiler rejects.
+  'use no memo';
+
   const inputRef = useRef<HTMLInputElement>(null);
   const { trackSearch } = useAnalytics();
   

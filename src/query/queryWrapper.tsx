@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/preact-query';
-import { ComponentChildren, h, JSX } from 'preact';
+import { ComponentChildren, JSX } from 'preact';
 import { useState } from 'preact/hooks';
 
 import { createPodrQueryClient } from './queryClient';

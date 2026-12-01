@@ -5,6 +5,7 @@ const path = require('path');
 const typescriptParser = require('@typescript-eslint/parser');
 const reactPlugin = require('eslint-plugin-react');
 const reactPerfPlugin = require('eslint-plugin-react-perf');
+const reactCompiler = require('eslint-plugin-react-compiler');
 
 module.exports = [
   {
@@ -110,6 +111,17 @@ module.exports = [
       'react-perf/jsx-no-new-object-as-prop': 'warn',
       'react-perf/jsx-no-new-array-as-prop': 'warn',
       'react-perf/jsx-no-new-function-as-prop': 'off'
+    }
+  },
+  {
+    // Surfaces code the React Compiler refuses to memoize. Warnings for now:
+    // a bailout leaves the function uncompiled, which still runs.
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: {
+      'react-compiler': reactCompiler
+    },
+    rules: {
+      'react-compiler/react-compiler': 'warn'
     }
   }
 ];

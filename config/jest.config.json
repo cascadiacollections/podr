@@ -19,8 +19,7 @@
     "/node_modules/(?!(preact|@preact/signals|@preact/signals-core|@testing-library/preact|@tanstack)/)"
   ],
   "transform": {
-    "^.+\\.(ts|tsx)$": "ts-jest",
-    "^.+\\.(js|jsx|mjs)$": "babel-jest"
+    "^.+\\.(ts|tsx|js|jsx|mjs)$": "babel-jest"
   },
   "modulePathIgnorePatterns": [
     "<rootDir>/webpack-plugins/"

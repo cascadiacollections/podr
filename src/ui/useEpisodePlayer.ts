@@ -16,6 +16,10 @@ export const useEpisodePlayer = (
   selectedFeed: Signal<IFeed | null>,
   nowPlaying: Signal<INowPlaying | undefined>
 ): ((item: IFeedItem) => void) => {
+  // Pause/resume reads `nowPlaying.value` at click time, then writes it. The
+  // compiler would freeze the read at the first render.
+  'use no memo';
+
   return useCallback((item: IFeedItem) => {
     const url: string = item.enclosure.link;
 

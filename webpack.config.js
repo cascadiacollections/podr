@@ -40,7 +40,10 @@ function createWebpackConfig({ production }) {
     // Documentation: https://webpack.js.org/configuration/mode/
     mode: production ? 'production' : 'development',
     resolve: {
-      extensions: ['.js', '.jsx', '.json']
+      // .js stays ahead of .ts so a dependency that ships both is bundled
+      // from its JavaScript build. App imports have no extension and resolve
+      // to the .tsx/.ts source, which babel-loader compiles.
+      extensions: ['.js', '.jsx', '.json', '.ts', '.tsx']
     },
     module: {
       rules: [
@@ -63,11 +66,28 @@ function createWebpackConfig({ production }) {
           test: /\.js$/,
           enforce: 'pre',
           use: ['source-map-loader']
+        },
+        {
+          // Compile application source here, not the TypeScript emit in lib/.
+          // tsc's react-jsx output has already lowered JSX, and the React
+          // Compiler only memoizes JSX it can still see. Babel runs the
+          // compiler, then the automatic Preact runtime. See babel.config.js.
+          test: /\.[cm]?[jt]sx?$/,
+          include: path.join(__dirname, 'src'),
+          exclude: /\.d\.ts$/,
+          use: {
+            loader: 'babel-loader',
+            options: {
+              cacheDirectory: true,
+              babelrc: false,
+              configFile: path.join(__dirname, 'babel.config.js')
+            }
+          }
         }
       ]
     },
     entry: {
-      app: path.join(__dirname, 'lib', 'index.js')
+      app: path.join(__dirname, 'src', 'index.tsx')
     },
     output: {
       path: path.join(__dirname, 'dist'),

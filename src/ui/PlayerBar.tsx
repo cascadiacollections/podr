@@ -1,4 +1,4 @@
-import { FunctionComponent, h, Ref } from 'preact';
+import { FunctionComponent, Ref } from 'preact';
 
 import { Artwork } from './Artwork';
 

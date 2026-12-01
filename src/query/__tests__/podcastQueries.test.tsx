@@ -1,7 +1,6 @@
 import { signal } from '@preact/signals';
 import { focusManager } from '@tanstack/preact-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/preact-query-persist-client';
-import { h } from 'preact';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { APP_CONFIG, IFeed, ITopPodcast } from '../../utils/AppContext';

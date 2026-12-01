@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { h, JSX } from 'preact';
+import { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 
 import { PodrQueryProvider } from '../query/QueryProvider';

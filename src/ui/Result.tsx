@@ -1,4 +1,4 @@
-import { h, FunctionComponent } from 'preact';
+import { FunctionComponent } from 'preact';
 import { useCallback, useId, useMemo } from 'preact/hooks';
 import { memo } from 'preact/compat';
 
