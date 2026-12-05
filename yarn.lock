@@ -10661,10 +10661,10 @@ postcss@8.5.33, postcss@^8.3.5, postcss@^8.4.40, postcss@^8.4.5, postcss@~8.5.10
     picocolors "^1.1.1"
     source-map-js "^1.2.2"
 
-preact@11.2.0:
-  version "11.2.0"
-  resolved "https://registry.yarnpkg.com/preact/-/preact-11.2.0.tgz#8667ca0531eb0efa529208892321313d8d3fc8d4"
-  integrity sha512-/HfHI/7N84e6GrWBJ3J280z3mLaRJiDcSvj/A+y/4AbLnND/1UlGHe1sR6oYuTGwId0nP7dqDU9OnLxMPZ7xBg==
+preact@11.3.0:
+  version "11.3.0"
+  resolved "https://registry.yarnpkg.com/preact/-/preact-11.3.0.tgz#0a982a666d5db68e0ab3ed93bdd53e9ddd18d996"
+  integrity sha512-wVrk8JgYg6prRFvdGssPI+ZDFNKc5sAlihtovQ/9ZiLYgqctQMGCzlXuPUeYuAO7WwjTPLhvsrD+xMrHZqdKfg==
 
 prelude-ls@^1.2.1:
   version "1.2.1"
