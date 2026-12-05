@@ -40,7 +40,7 @@ describe('describeRender', () => {
 });
 
 describe('installRenderLogger', () => {
-  it('logs re-renders but not the first mount', () => {
+  it('logs re-renders but not the first mount', async () => {
     const log = jest.fn();
     installRenderLogger(log);
 
@@ -55,13 +55,13 @@ describe('installRenderLogger', () => {
     }
 
     const root = document.createElement('div');
-    act(() => render(<Parent />, root));
+    await act(() => render(<Parent />, root));
     expect(log).not.toHaveBeenCalled();
 
-    act(() => bump());
-    const lines = log.mock.calls.map((call) => String(call[0]));
-    expect(lines.find((line) => line.includes('Parent'))).toContain('own update');
-    expect(lines.find((line) => line.includes('Child'))).toContain('props changed: label');
+    await act(() => bump());
+    const lines = log.mock.calls.map(call => String(call[0]));
+    expect(lines.find(line => line.includes('Parent'))).toContain('own update');
+    expect(lines.find(line => line.includes('Child'))).toContain('props changed: label');
 
     render(null, root);
   });

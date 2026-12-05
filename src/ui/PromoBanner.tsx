@@ -1,5 +1,5 @@
-import { JSX, TargetedKeyboardEvent } from 'preact';
-import { useState } from 'preact/hooks';
+import { JSX } from 'preact';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 
 import {
   dismissBlackFridayPromo,
@@ -23,7 +23,7 @@ export function PromoBanner(): JSX.Element | null {
   const hiddenByStorage = !preview && inWindow && isBlackFridayPromoDismissed();
   const visible = !dismissed && (preview || inWindow) && !hiddenByStorage;
 
-  const dismiss = (): void => {
+  const dismiss = useCallback((): void => {
     // A preview before the window starts must not burn the real dismissal.
     if (inWindow) {
       dismissBlackFridayPromo();
@@ -31,29 +31,38 @@ export function PromoBanner(): JSX.Element | null {
     setDismissed(true);
     // The control is about to unmount; leave the keyboard on the search field.
     document.querySelector<HTMLElement>('input[type="search"]')?.focus();
-  };
+  }, [inWindow]);
 
-  const onKeyDown = (event: TargetedKeyboardEvent<HTMLElement>): void => {
-    if (event.key === 'Escape') {
+  // Escape is handled on document so the landmark itself is not an interactive
+  // element with a keyboard listener. The event still fires while focus is on
+  // the dismiss button.
+  useEffect(() => {
+    if (!visible) {
+      return undefined;
+    }
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+
       event.preventDefault();
       dismiss();
-    }
-  };
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [visible, dismiss]);
 
   if (!visible) {
     return null;
   }
 
   return (
-    <aside
-      className="promo-banner"
-      role="region"
-      aria-label="Black Friday and Cyber Monday"
-      onKeyDown={onKeyDown}
-    >
+    <section className="promo-banner" aria-label="Black Friday and Cyber Monday">
       <p className="promo-banner__copy">
-        <strong className="promo-banner__lead">Skip the checkout line.</strong>{' '}
-        Podr is free, with no account and no ads.
+        <strong className="promo-banner__lead">Skip the checkout line.</strong> Podr is free, with
+        no account and no ads.
       </p>
       <button
         type="button"
@@ -63,6 +72,6 @@ export function PromoBanner(): JSX.Element | null {
       >
         <span aria-hidden="true">×</span>
       </button>
-    </aside>
+    </section>
   );
 }

@@ -3,7 +3,12 @@ import { JSX } from 'preact';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 
 import { PodrQueryProvider } from '../query/QueryProvider';
-import { FEED_ERROR_MESSAGE, feedDataMatches, presentFeed, usePodcastFeedQuery } from '../query/usePodcastFeedQuery';
+import {
+  FEED_ERROR_MESSAGE,
+  feedDataMatches,
+  presentFeed,
+  usePodcastFeedQuery,
+} from '../query/usePodcastFeedQuery';
 import { usePodcastSearchQuery, useSearchTerm } from '../query/usePodcastSearchQuery';
 import { useTopPodcastsQuery } from '../query/useTopPodcastsQuery';
 import { APP_CONFIG, createAppState, EMPTY_ARRAY, IFeed, ITopPodcast } from '../utils/AppContext';
@@ -38,9 +43,12 @@ const AppShell = (): JSX.Element => {
   const isOnline = useOnlineStatus();
 
   const { query, favorited, feeds } = useMemo(
-    () => createAppState({
-      favorited: signal(new Set(parseStoredFeeds(readStoredJson(APP_CONFIG.LOCAL_STORAGE.FEEDS_KEY, []))))
-    }),
+    () =>
+      createAppState({
+        favorited: signal(
+          new Set(parseStoredFeeds(readStoredJson(APP_CONFIG.LOCAL_STORAGE.FEEDS_KEY, [])))
+        ),
+      }),
     []
   );
 
@@ -48,7 +56,9 @@ const AppShell = (): JSX.Element => {
     () => ({
       selectedFeed: signal<IFeed | null>(null),
       nowPlaying: signal<INowPlaying | undefined>(undefined),
-      lastOpenedUrl: signal(parseResultsFeed(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, null)).feedUrl)
+      lastOpenedUrl: signal(
+        parseResultsFeed(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, null)).feedUrl
+      ),
     }),
     []
   );
@@ -67,13 +77,16 @@ const AppShell = (): JSX.Element => {
   const toggleFavorite = usePodcastLibrary(favorited);
 
   // Results are listed on the browse view, so a search leaves the podcast
-  const onSearchFromAnyView = useCallback((searchQueryText: string) => {
-    if (searchQueryText && selectedFeed.value) {
-      closePodcast();
-    }
+  const onSearchFromAnyView = useCallback(
+    (searchQueryText: string) => {
+      if (searchQueryText && selectedFeed.value) {
+        closePodcast();
+      }
 
-    submitSearch(searchQueryText);
-  }, [closePodcast, selectedFeed, submitSearch]);
+      submitSearch(searchQueryText);
+    },
+    [closePodcast, selectedFeed, submitSearch]
+  );
 
   const toggleSelectedFavorite = useCallback(() => {
     const feed = selectedFeed.value;
@@ -94,9 +107,7 @@ const AppShell = (): JSX.Element => {
   const viewFeed = feedReady && selected && feedData ? presentFeed(selected, feedData) : selected;
   const details = feedReady && feedData ? feedData.details : EMPTY_FEED_DETAILS;
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
-  const selectedName = viewFeed
-    ? details.title || viewFeed.collectionName
-    : '';
+  const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
 
   useEffect(() => {
     const browseTitle = documentTitleRef.current;
@@ -116,9 +127,9 @@ const AppShell = (): JSX.Element => {
   const searchFeeds = searchTermActive ? (searchQuery.data?.feeds ?? []) : [];
   const searchHeading = searchQuery.data?.term ?? searchTerm.trim();
   const feedError = feedQuery.isError
-    ? (isOnline
-        ? { message: FEED_ERROR_MESSAGE, reason: readErrorMessage(feedQuery.error) }
-        : { message: OFFLINE_MESSAGE })
+    ? isOnline
+      ? { message: FEED_ERROR_MESSAGE, reason: readErrorMessage(feedQuery.error) }
+      : { message: OFFLINE_MESSAGE }
     : undefined;
 
   return (
@@ -126,7 +137,9 @@ const AppShell = (): JSX.Element => {
       <header className="app-bar">
         <h1 className="app-brand-heading">
           <a className="app-brand" href="/">
-            <span className="app-brand__mark" aria-hidden="true">🎧</span>
+            <span className="app-brand__mark" aria-hidden="true">
+              🎧
+            </span>
             <span>Podr</span>
           </a>
         </h1>
@@ -139,7 +152,12 @@ const AppShell = (): JSX.Element => {
 
       <main className="app-main">
         {!isOnline ? (
-          <p className="notice notice--offline" role="status">{OFFLINE_MESSAGE}</p>
+          <>
+            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+            <p className="notice notice--offline" role="status">
+              {OFFLINE_MESSAGE}
+            </p>
+          </>
         ) : null}
 
         <PromoBanner />

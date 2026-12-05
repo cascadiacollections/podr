@@ -2,56 +2,58 @@
 
 exports[`Search component renders correctly 1`] = `
 <div>
-  <form
-    class="search-form"
-    role="search"
-  >
-    <div
-      class="search-input-container"
+  <search>
+    <form
+      class="search-form"
     >
-      <input
-        aria-label="Search podcasts"
-        autocomplete="off"
-        class="form-control"
-        placeholder="Search podcasts"
-        type="search"
-      />
-    </div>
-    <button
-      aria-label="Search"
-      class="search-button"
-      type="submit"
-    >
-      Search
-    </button>
-  </form>
+      <div
+        class="search-input-container"
+      >
+        <input
+          aria-label="Search podcasts"
+          autocomplete="off"
+          class="form-control"
+          placeholder="Search podcasts"
+          type="search"
+        />
+      </div>
+      <button
+        aria-label="Search"
+        class="search-button"
+        type="submit"
+      >
+        Search
+      </button>
+    </form>
+  </search>
 </div>
 `;
 
 exports[`Search component renders with query signal 1`] = `
 <div>
-  <form
-    class="search-form"
-    role="search"
-  >
-    <div
-      class="search-input-container"
+  <search>
+    <form
+      class="search-form"
     >
-      <input
-        aria-label="Search podcasts"
-        autocomplete="off"
-        class="form-control"
-        placeholder="Search podcasts"
-        type="search"
-      />
-    </div>
-    <button
-      aria-label="Search"
-      class="search-button"
-      type="submit"
-    >
-      Search
-    </button>
-  </form>
+      <div
+        class="search-input-container"
+      >
+        <input
+          aria-label="Search podcasts"
+          autocomplete="off"
+          class="form-control"
+          placeholder="Search podcasts"
+          type="search"
+        />
+      </div>
+      <button
+        aria-label="Search"
+        class="search-button"
+        type="submit"
+      >
+        Search
+      </button>
+    </form>
+  </search>
 </div>
 `;

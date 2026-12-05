@@ -30,7 +30,11 @@ function errorDetails(error: unknown): string {
     return 'Unknown error';
   }
 
-  return String(error);
+  if (typeof error === 'number' || typeof error === 'boolean' || typeof error === 'bigint') {
+    return String(error);
+  }
+
+  return 'Unknown error';
 }
 
 /** Short text for the analytics description. */
@@ -65,22 +69,24 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // message; reporting it must not throw again.
     trackEvent('exception', {
       description: `error_boundary_${errorMessage(error)}`,
-      fatal: false
+      fatal: false,
     });
   }
 
   render() {
     if (this.state.hasError) {
       // Fallback UI when an error occurs
-      return this.props.fallback || (
-        <div className="error-boundary">
-          <h2>Something went wrong</h2>
-          <p>Please refresh the page to try again.</p>
-          <details>
-            <summary>Error Details</summary>
-            <pre>{errorDetails(this.state.error)}</pre>
-          </details>
-        </div>
+      return (
+        this.props.fallback || (
+          <div className="error-boundary">
+            <h2>Something went wrong</h2>
+            <p>Please refresh the page to try again.</p>
+            <details>
+              <summary>Error Details</summary>
+              <pre>{errorDetails(this.state.error)}</pre>
+            </details>
+          </div>
+        )
       );
     }
 

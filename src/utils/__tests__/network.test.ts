@@ -5,7 +5,7 @@ import {
   isConstrainedConnection,
   prefersReducedData,
   prefersReducedMotion,
-  useOnlineStatus
+  useOnlineStatus,
 } from '../network';
 
 /**
@@ -14,7 +14,7 @@ import {
 function setConnection(connection: unknown): void {
   Object.defineProperty(navigator, 'connection', {
     value: connection,
-    configurable: true
+    configurable: true,
   });
 }
 
@@ -24,9 +24,9 @@ function setConnection(connection: unknown): void {
 function setMatchingQuery(matching: string | null): void {
   Object.defineProperty(window, 'matchMedia', {
     value: jest.fn().mockImplementation((query: string) => ({
-      matches: matching !== null && query.includes(matching)
+      matches: matching !== null && query.includes(matching),
     })),
-    configurable: true
+    configurable: true,
   });
 }
 
@@ -124,18 +124,18 @@ describe('network preferences', () => {
       expect(result.current).toBe(true);
     });
 
-    it('reacts to connectivity events', () => {
+    it('reacts to connectivity events', async () => {
       setOnLine(true);
 
       const { result } = renderHook(() => useOnlineStatus());
       expect(result.current).toBe(true);
 
-      act(() => {
+      await act(() => {
         window.dispatchEvent(new Event('offline'));
       });
       expect(result.current).toBe(false);
 
-      act(() => {
+      await act(() => {
         window.dispatchEvent(new Event('online'));
       });
       expect(result.current).toBe(true);

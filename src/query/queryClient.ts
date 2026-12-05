@@ -71,15 +71,28 @@ export function shouldRetry(failureCount: number, error: Error): boolean {
  * Search text stays out of it: the privacy policy says a search is reported
  * by the fact it happened, never by what was typed.
  */
+/** Analytics text for one query-key part. Objects must not become "[object Object]". */
+function queryKeyText(value: unknown, fallback: string): string {
+  if (typeof value === 'string') {
+    return value;
+  }
+
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
+    return String(value);
+  }
+
+  return fallback;
+}
+
 export function describeQueryFailure(queryKey: QueryKey): string {
-  const kind = String(queryKey[0] ?? 'query');
+  const kind = queryKeyText(queryKey[0], 'query');
 
   if (kind === 'search') {
-    return `search_fetch_${String(queryKey[2] ?? '')}`;
+    return `search_fetch_${queryKeyText(queryKey[2], '')}`;
   }
 
   if (kind === 'feed') {
-    return `feed_fetch_${String(queryKey[1] ?? '')}`;
+    return `feed_fetch_${queryKeyText(queryKey[1], '')}`;
   }
 
   if (kind === 'top-podcasts') {
@@ -96,7 +109,7 @@ function reportQueryError(error: Error, query: Query<unknown, unknown, unknown>)
 
   trackEvent('exception', {
     description: `${describeQueryFailure(query.queryKey)}_${readErrorMessage(error)}`,
-    fatal: false
+    fatal: false,
   });
 }
 
@@ -120,8 +133,8 @@ export function createPodrQueryClient(options?: IQueryClientOptions): QueryClien
         gcTime: QUERY_GC_TIME,
         staleTime: APP_CONFIG.PERFORMANCE.CACHE_TTL_MS,
         refetchOnWindowFocus: true,
-        refetchOnReconnect: true
-      }
-    }
+        refetchOnReconnect: true,
+      },
+    },
   });
 }

@@ -28,13 +28,15 @@ export interface IPlayerBarProps {
  * absent: it starts on the click that chose the episode, which is also what
  * mobile browsers require.
  */
-export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({ audioRef, nowPlaying }: IPlayerBarProps) => {
+export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
+  audioRef,
+  nowPlaying,
+}: IPlayerBarProps) => {
   return (
-    <div
+    <section
       className="player-bar"
       hidden={!nowPlaying}
       aria-hidden={nowPlaying ? undefined : 'true'}
-      role="region"
       aria-label="Episode player"
     >
       {nowPlaying ? (
@@ -50,12 +52,14 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({ audioRef, nowPla
         <div className="player-bar__title">{nowPlaying?.title}</div>
         <div className="player-bar__subtitle">{nowPlaying?.podcastName}</div>
       </div>
+      {/* Episode media has no caption track to attach. */}
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
         ref={audioRef}
         controls
         preload="none"
         aria-label={nowPlaying ? `Player for ${nowPlaying.title}` : 'Episode player'}
       />
-    </div>
+    </section>
   );
 };

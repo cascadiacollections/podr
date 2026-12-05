@@ -24,29 +24,30 @@ exports[`App component loads top podcasts on mount 1`] = `
           </span>
         </a>
       </h1>
-      <form
-        class="search-form"
-        role="search"
-      >
-        <div
-          class="search-input-container"
+      <search>
+        <form
+          class="search-form"
         >
-          <input
-            aria-label="Search podcasts"
-            autocomplete="off"
-            class="form-control"
-            placeholder="Search podcasts"
-            type="search"
-          />
-        </div>
-        <button
-          aria-label="Search"
-          class="search-button"
-          type="submit"
-        >
-          Search
-        </button>
-      </form>
+          <div
+            class="search-input-container"
+          >
+            <input
+              aria-label="Search podcasts"
+              autocomplete="off"
+              class="form-control"
+              placeholder="Search podcasts"
+              type="search"
+            />
+          </div>
+          <button
+            aria-label="Search"
+            class="search-button"
+            type="submit"
+          >
+            Search
+          </button>
+        </form>
+      </search>
     </header>
     <main
       class="app-main"
@@ -159,12 +160,11 @@ exports[`App component loads top podcasts on mount 1`] = `
         Source code
       </a>
     </footer>
-    <div
+    <section
       aria-hidden="true"
       aria-label="Episode player"
       class="player-bar"
       hidden=""
-      role="region"
     >
       <div
         aria-live="polite"
@@ -182,7 +182,7 @@ exports[`App component loads top podcasts on mount 1`] = `
         controls=""
         preload="none"
       />
-    </div>
+    </section>
   </div>
 </div>
 `;
@@ -211,29 +211,30 @@ exports[`App component renders without crashing 1`] = `
           </span>
         </a>
       </h1>
-      <form
-        class="search-form"
-        role="search"
-      >
-        <div
-          class="search-input-container"
+      <search>
+        <form
+          class="search-form"
         >
-          <input
-            aria-label="Search podcasts"
-            autocomplete="off"
-            class="form-control"
-            placeholder="Search podcasts"
-            type="search"
-          />
-        </div>
-        <button
-          aria-label="Search"
-          class="search-button"
-          type="submit"
-        >
-          Search
-        </button>
-      </form>
+          <div
+            class="search-input-container"
+          >
+            <input
+              aria-label="Search podcasts"
+              autocomplete="off"
+              class="form-control"
+              placeholder="Search podcasts"
+              type="search"
+            />
+          </div>
+          <button
+            aria-label="Search"
+            class="search-button"
+            type="submit"
+          >
+            Search
+          </button>
+        </form>
+      </search>
     </header>
     <main
       class="app-main"
@@ -352,12 +353,11 @@ exports[`App component renders without crashing 1`] = `
         Source code
       </a>
     </footer>
-    <div
+    <section
       aria-hidden="true"
       aria-label="Episode player"
       class="player-bar"
       hidden=""
-      role="region"
     >
       <div
         aria-live="polite"
@@ -375,7 +375,7 @@ exports[`App component renders without crashing 1`] = `
         controls=""
         preload="none"
       />
-    </div>
+    </section>
   </div>
 </div>
 `;

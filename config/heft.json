@@ -20,8 +20,17 @@
             "pluginPackage": "@rushstack/heft-typescript-plugin"
           }
         },
+        "oxlint": {
+          "taskPlugin": {
+            "pluginPackage": "@rushstack/heft",
+            "pluginName": "run-script-plugin",
+            "options": {
+              "scriptPath": "./config/heft-oxlint.js"
+            }
+          }
+        },
         "lint": {
-          "taskDependencies": ["typescript"],
+          "taskDependencies": ["typescript", "oxlint"],
           "taskPlugin": {
             "pluginPackage": "@rushstack/heft-lint-plugin"
           }
@@ -43,6 +52,15 @@
     "test": {
       "cleanFiles": [],
       "tasksByName": {
+        "oxlint": {
+          "taskPlugin": {
+            "pluginPackage": "@rushstack/heft",
+            "pluginName": "run-script-plugin",
+            "options": {
+              "scriptPath": "./config/heft-oxlint.js"
+            }
+          }
+        },
         "jest": {
           "taskPlugin": {
             "pluginPackage": "@rushstack/heft-jest-plugin"

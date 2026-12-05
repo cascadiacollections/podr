@@ -1,46 +1,31 @@
 {
   "extends": "./node_modules/@rushstack/heft-web-rig/profiles/library/tsconfig-base.json",
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
-    "downlevelIteration": true,
+    // Type-aware Oxlint (oxlint-tsgolint) typechecks with TypeScript 7, which
+    // removed these options from the web rig: target ES5, moduleResolution
+    // "node", baseUrl, and downlevelIteration. Overrides below keep a single
+    // tsconfig that both Heft (TypeScript 6) and Oxlint accept. The deployed
+    // bundle is produced by Babel from source, not from this emit.
+    "target": "ES2022",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": false,
-    "types": [
-      "webpack-env",
-      "jest",
-      "node",
-      "@testing-library/jest-dom"
-    ],
+    "types": ["webpack-env", "jest", "node"],
+    // @testing-library/jest-dom is not listed here. oxlint-tsgolint (TypeScript 7)
+    // cannot resolve that package name from typeRoots. Matchers still load through
+    // src/types/testing-library__jest-dom.d.ts, which is part of `include`.
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "typeRoots": [
-      "./node_modules/@types",
-      "./src/types"
-    ],
-    "baseUrl": ".",
+    "typeRoots": ["./node_modules/@types", "./src/types"],
     "paths": {
-      "@/*": [
-        "src/*"
-      ],
-      "@/components/*": [
-        "src/ui/*"
-      ],
-      "@/utils/*": [
-        "src/utils/*"
-      ]
+      "@/*": ["./src/*"],
+      "@/components/*": ["./src/ui/*"],
+      "@/utils/*": ["./src/utils/*"]
     }
   },
-  "include": [
-    "src/**/*"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "lib",
-    "lib-commonjs",
-    "coverage"
-  ]
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "lib", "lib-commonjs", "coverage"]
 }

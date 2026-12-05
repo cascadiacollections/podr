@@ -1,6 +1,6 @@
+import { fireEvent, render, screen } from '@testing-library/preact';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { BLACK_FRIDAY_PROMO } from '../blackFridayPromo';
 import { PromoBanner } from '../PromoBanner';
@@ -42,12 +42,14 @@ describe('PromoBanner', () => {
 
   test('renders nothing outside the window, including no storage read', () => {
     freezeClock(OUTSIDE_WINDOW_MS);
+    const getItem = jest.spyOn(localStorage, 'getItem');
+    const setItem = jest.spyOn(localStorage, 'setItem');
     const { container } = render(<PromoBanner />);
 
     expect(promo()).not.toBeInTheDocument();
     expect(container).toBeEmptyDOMElement();
-    expect(localStorage.getItem).not.toHaveBeenCalled();
-    expect(localStorage.setItem).not.toHaveBeenCalled();
+    expect(getItem).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
   });
 
   test('shows during the window and hides again after it', () => {
@@ -77,10 +79,11 @@ describe('PromoBanner', () => {
     localStorage.setItem(BLACK_FRIDAY_PROMO.storageKey, 'true');
     freezeClock(OUTSIDE_WINDOW_MS);
     window.history.replaceState(null, '', '/?promo=bf2026');
+    const getItem = jest.spyOn(localStorage, 'getItem');
     render(<PromoBanner />);
 
     expect(promo()).toBeInTheDocument();
-    expect(localStorage.getItem).not.toHaveBeenCalled();
+    expect(getItem).not.toHaveBeenCalled();
   });
 
   test('dismissing the preview does not store a dismissal', () => {
@@ -139,7 +142,10 @@ describe('PromoBanner', () => {
 
   test('does not animate, and drops motion when reduced motion is requested', () => {
     const scss = readFileSync(join(process.cwd(), 'src/app.scss'), 'utf8');
-    const bannerRule = scss.slice(scss.indexOf('.promo-banner {'), scss.indexOf('.promo-banner__copy'));
+    const bannerRule = scss.slice(
+      scss.indexOf('.promo-banner {'),
+      scss.indexOf('.promo-banner__copy')
+    );
 
     expect(bannerRule).not.toMatch(/animation\s*:/);
 
