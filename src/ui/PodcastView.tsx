@@ -79,7 +79,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   currentGuid,
   onBack,
   onToggleFavorite,
-  onPlay
+  onPlay,
 }: IPodcastViewProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [shareState, setShareState] = useState<ShareState>('idle');
@@ -144,7 +144,9 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
               type="button"
               className={isFavorite ? 'pill-button pill-button--active' : 'pill-button'}
               onClick={onToggleFavorite}
-              aria-label={isFavorite ? `Remove ${name} from your library` : `Add ${name} to your library`}
+              aria-label={
+                isFavorite ? `Remove ${name} from your library` : `Add ${name} to your library`
+              }
             >
               <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
               {isFavorite ? ' In your library' : ' Add to library'}
@@ -153,8 +155,13 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
               <span aria-hidden="true">↗</span> Share
             </button>
             {/* Announced without moving focus, and kept out of the button's name */}
+            {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
             <span className="podcast-hero__status" role="status">
-              {shareState === 'copied' ? 'Link copied' : shareState === 'failed' ? 'Could not copy the link' : ''}
+              {shareState === 'copied'
+                ? 'Link copied'
+                : shareState === 'failed'
+                  ? 'Could not copy the link'
+                  : ''}
             </span>
           </div>
         </div>
@@ -169,7 +176,9 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
 
       <section className="section" aria-labelledby="episodes-heading">
         <div className="section__header">
-          <h3 className="section__title" id="episodes-heading">Episodes</h3>
+          <h3 className="section__title" id="episodes-heading">
+            Episodes
+          </h3>
           {isLoading && episodeCount > 0 ? (
             <span className="section__count">Refreshing…</span>
           ) : episodeCount > 0 ? (

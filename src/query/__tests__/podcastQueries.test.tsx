@@ -1,6 +1,9 @@
 import { signal } from '@preact/signals';
 import { focusManager } from '@tanstack/preact-query';
-import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/preact-query-persist-client';
+import {
+  persistQueryClientRestore,
+  persistQueryClientSave,
+} from '@tanstack/preact-query-persist-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { APP_CONFIG, IFeed, ITopPodcast } from '../../utils/AppContext';
@@ -11,7 +14,7 @@ import {
   QUERY_CACHE_BUSTER,
   QUERY_GC_TIME,
   shouldRetry,
-  StatusError
+  StatusError,
 } from '../queryClient';
 import { createTestQueryClient, QueryTestProvider } from '../queryWrapper';
 import { usePodcastFeedQuery } from '../usePodcastFeedQuery';
@@ -22,14 +25,14 @@ const jsonResponse = (data: unknown) =>
   Promise.resolve({
     ok: true,
     status: 200,
-    json: () => Promise.resolve(data)
+    json: () => Promise.resolve(data),
   });
 
 const ALPHA = {
   collectionName: 'Alpha Show',
   feedUrl: 'https://example.com/alpha',
   artworkUrl100: 'https://example.com/alpha.jpg',
-  artworkUrl600: 'https://example.com/alpha-large.jpg'
+  artworkUrl600: 'https://example.com/alpha-large.jpg',
 };
 
 function SearchProbe({ term }: { readonly term: string }) {
@@ -38,7 +41,9 @@ function SearchProbe({ term }: { readonly term: string }) {
   return (
     <div>
       <span data-testid="status">{query.status}</span>
-      <span data-testid="names">{query.data?.feeds.map((feed: IFeed) => feed.collectionName).join(',')}</span>
+      <span data-testid="names">
+        {query.data?.feeds.map((feed: IFeed) => feed.collectionName).join(',')}
+      </span>
       <span data-testid="placeholder">{query.isPlaceholderData ? 'yes' : 'no'}</span>
     </div>
   );
@@ -46,7 +51,11 @@ function SearchProbe({ term }: { readonly term: string }) {
 
 function TopProbe() {
   const query = useTopPodcastsQuery(false);
-  return <span data-testid="status">{query.fetchStatus}:{query.status}</span>;
+  return (
+    <span data-testid="status">
+      {query.fetchStatus}:{query.status}
+    </span>
+  );
 }
 
 describe('query client', () => {
@@ -101,7 +110,10 @@ describe('podcast queries', () => {
       expect(global.fetch).toHaveBeenCalled();
     });
 
-    const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [string, { signal?: AbortSignal }];
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0] as [
+      string,
+      { signal?: AbortSignal },
+    ];
     expect(url).toContain('q=ab');
     expect(url).toContain('limit=14');
     expect(init.signal).toBeInstanceOf(AbortSignal);
@@ -109,7 +121,7 @@ describe('podcast queries', () => {
 
   test('keeps the previous hits on screen while the next term loads', async () => {
     let resolveBeta: (_result: unknown) => void = () => undefined;
-    const beta = new Promise((resolve) => {
+    const beta = new Promise(resolve => {
       resolveBeta = resolve;
     });
 
@@ -137,9 +149,10 @@ describe('podcast queries', () => {
     resolveBeta({
       ok: true,
       status: 200,
-      json: () => Promise.resolve({
-        results: [{ ...ALPHA, collectionName: 'Beta Show', feedUrl: 'https://example.com/beta' }]
-      })
+      json: () =>
+        Promise.resolve({
+          results: [{ ...ALPHA, collectionName: 'Beta Show', feedUrl: 'https://example.com/beta' }],
+        }),
     });
 
     await waitFor(() => {
@@ -154,10 +167,14 @@ describe('podcast queries', () => {
     render(<SearchProbe term="secret phrase" />, { wrapper: QueryTestProvider });
 
     await waitFor(() => {
-      expect(window.gtag).toHaveBeenCalledWith('event', 'exception', expect.objectContaining({
-        description: 'search_fetch_14_catalog down',
-        fatal: false
-      }));
+      expect(window.gtag).toHaveBeenCalledWith(
+        'event',
+        'exception',
+        expect.objectContaining({
+          description: 'search_fetch_14_catalog down',
+          fatal: false,
+        })
+      );
     });
 
     expect(JSON.stringify((window.gtag as jest.Mock).mock.calls)).not.toContain('secret phrase');
@@ -197,7 +214,7 @@ describe('podcast queries', () => {
     await persistQueryClientSave({
       queryClient: saved,
       persister,
-      buster: QUERY_CACHE_BUSTER
+      buster: QUERY_CACHE_BUSTER,
     });
 
     expect(localStorage.getItem('podr_query_cache')).toContain('Saved Show');
@@ -207,13 +224,13 @@ describe('podcast queries', () => {
       queryClient: restored,
       persister,
       maxAge: QUERY_GC_TIME,
-      buster: QUERY_CACHE_BUSTER
+      buster: QUERY_CACHE_BUSTER,
     });
 
     expect(restored.getQueryData(['top-podcasts'])).toEqual([{ title: { label: 'Saved Show' } }]);
   });
 
-  test('debounces typing and applies a submit immediately', () => {
+  test('debounces typing and applies a submit immediately', async () => {
     jest.useFakeTimers();
     const query = signal('');
 
@@ -222,19 +239,21 @@ describe('podcast queries', () => {
       return (
         <div>
           <span data-testid="term">{term}</span>
-          <button type="button" onClick={() => submit('now')}>submit</button>
+          <button type="button" onClick={() => submit('now')}>
+            submit
+          </button>
         </div>
       );
     }
 
     render(<Probe />);
 
-    act(() => {
+    await act(() => {
       query.value = 'hello';
     });
     expect(screen.getByTestId('term').textContent).toBe('');
 
-    act(() => {
+    await act(() => {
       jest.advanceTimersByTime(APP_CONFIG.PERFORMANCE.DEBOUNCE_MS);
     });
     expect(screen.getByTestId('term').textContent).toBe('hello');
@@ -257,16 +276,20 @@ describe('podcast queries', () => {
       );
     }
 
-    global.fetch = jest.fn().mockImplementation(() => jsonResponse({
-      status: 'ok',
-      items: [{
-        guid: 'e1',
-        title: 'Episode',
-        description: 'Notes',
-        pubDate: '2026-01-01',
-        enclosure: { link: 'https://example.com/episode.mp3', duration: 60 }
-      }]
-    }));
+    global.fetch = jest.fn().mockImplementation(() =>
+      jsonResponse({
+        status: 'ok',
+        items: [
+          {
+            guid: 'e1',
+            title: 'Episode',
+            description: 'Notes',
+            pubDate: '2026-01-01',
+            enclosure: { link: 'https://example.com/episode.mp3', duration: 60 },
+          },
+        ],
+      })
+    );
 
     render(<Probe />, { wrapper: QueryTestProvider });
 
@@ -300,9 +323,11 @@ describe('podcast queries', () => {
       );
     }
 
-    global.fetch = jest.fn().mockImplementation(() => jsonResponse({
-      feed: { entry: [CHART_ENTRY] }
-    }));
+    global.fetch = jest.fn().mockImplementation(() =>
+      jsonResponse({
+        feed: { entry: [CHART_ENTRY] },
+      })
+    );
 
     render(<Probe />, { wrapper: QueryTestProvider });
 
@@ -333,23 +358,25 @@ const SHOW: IFeed = {
   collectionName: 'Open Show',
   feedUrl: 'https://example.com/show.rss',
   artworkUrl100: 'https://example.com/show-100.jpg',
-  artworkUrl600: 'https://example.com/show-600.jpg'
+  artworkUrl600: 'https://example.com/show-600.jpg',
 };
 
 const CHART_ENTRY: ITopPodcast = {
   title: { label: 'Chart Show' },
   id: {
     label: 'https://podcasts.apple.com/us/podcast/chart-show/id1',
-    attributes: { 'im:id': '1' }
+    attributes: { 'im:id': '1' },
   },
-  'im:image': [{ label: 'https://example.com/chart.png' }]
+  'im:image': [{ label: 'https://example.com/chart.png' }],
 };
 
 /**
  * Makes cached data stale without waiting out the real five minute window.
  */
 function agePastStaleTime(updatedAt: number): jest.SpyInstance {
-  return jest.spyOn(Date, 'now').mockReturnValue(updatedAt + APP_CONFIG.PERFORMANCE.CACHE_TTL_MS + 1);
+  return jest
+    .spyOn(Date, 'now')
+    .mockReturnValue(updatedAt + APP_CONFIG.PERFORMANCE.CACHE_TTL_MS + 1);
 }
 
 /**

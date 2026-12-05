@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 /**
  * Sources only the hosted site allows, by CSP directive. A self-hosted build
@@ -76,14 +76,14 @@ function pagesHeaders(file) {
   const block = file.match(/^\/\*\n((?:  .+\n)+)/m);
   if (!block) throw new Error('_headers has no rule for "/*"');
   return Object.fromEntries(
-    [...block[1].matchAll(/^  ([A-Za-z-]+): (.*)$/gm)].map((m) => [m[1], m[2]])
+    [...block[1].matchAll(/^  ([A-Za-z-]+): (.*)$/gm)].map(m => [m[1], m[2]])
   );
 }
 
 /** Every `add_header Name "value" always;` in the nginx snippet. */
 function nginxHeaders(conf) {
   return Object.fromEntries(
-    [...conf.matchAll(/^add_header ([A-Za-z-]+) "([^"]*)" always;$/gm)].map((m) => [m[1], m[2]])
+    [...conf.matchAll(/^add_header ([A-Za-z-]+) "([^"]*)" always;$/gm)].map(m => [m[1], m[2]])
   );
 }
 
@@ -92,7 +92,7 @@ function caddyHeaders(caddyfile) {
   const block = caddyfile.match(/^\theader \{\n([\s\S]*?)^\t\}$/m);
   if (!block) throw new Error('Caddyfile has no header { } block');
   return Object.fromEntries(
-    [...block[1].matchAll(/^\t\t([A-Za-z-]+) "([^"]*)"$/gm)].map((m) => [m[1], m[2]])
+    [...block[1].matchAll(/^\t\t([A-Za-z-]+) "([^"]*)"$/gm)].map(m => [m[1], m[2]])
   );
 }
 
@@ -101,7 +101,7 @@ function parseCsp(policy) {
   const directives = {};
   for (const part of policy.split(';')) {
     const [name, ...sources] = part.trim().split(/\s+/);
-    if (name) directives[name] = [...sources].sort();
+    if (name) directives[name] = [...sources].sort((a, b) => a.localeCompare(b));
   }
   return directives;
 }
@@ -120,7 +120,9 @@ describe('security header parity', () => {
 
   it('keeps every _headers line within the Cloudflare Pages limit', () => {
     const longest = Math.max(
-      ...read('deploy/cloudflare/_headers').split('\n').map((line) => line.length)
+      ...read('deploy/cloudflare/_headers')
+        .split('\n')
+        .map(line => line.length)
     );
     expect(longest).toBeLessThanOrEqual(2000);
   });
@@ -157,11 +159,11 @@ describe('security header parity', () => {
     expect(Object.keys(hosted).sort()).toEqual(Object.keys(server).sort());
     for (const directive of Object.keys(server)) {
       const allowed = HOSTED_ONLY_SOURCES[directive] || [];
-      const extra = hosted[directive].filter((source) => !server[directive].includes(source));
-      const missing = server[directive].filter((source) => !hosted[directive].includes(source));
+      const extra = hosted[directive].filter(source => !server[directive].includes(source));
+      const missing = server[directive].filter(source => !hosted[directive].includes(source));
 
       expect({ directive, missing }).toEqual({ directive, missing: [] });
-      expect({ directive, undeclared: extra.filter((s) => !allowed.includes(s)) }).toEqual({
+      expect({ directive, undeclared: extra.filter(s => !allowed.includes(s)) }).toEqual({
         directive,
         undeclared: [],
       });
