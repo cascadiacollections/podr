@@ -23,7 +23,7 @@
 ### Key Dependencies
 ```json
 {
-  "preact": "11.2.0",
+  "preact": "11.3.0",
   "@preact/signals": "^2.11.4",
   "typescript": "6.0.3",
   "webpack": "5.112.2",
