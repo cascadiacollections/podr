@@ -144,12 +144,12 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
               type="button"
               className={isFavorite ? 'pill-button pill-button--active' : 'pill-button'}
               onClick={onToggleFavorite}
-              aria-label={
-                isFavorite ? `Remove ${name} from your library` : `Add ${name} to your library`
-              }
             >
+              {/* The name starts with the visible words, so "click Add to library"
+                  works by voice (WCAG 2.5.3); the podcast is the page heading */}
               <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
               {isFavorite ? ' In your library' : ' Add to library'}
+              {isFavorite ? <span className="visually-hidden">, press to remove</span> : null}
             </button>
             <button type="button" className="pill-button" onClick={handleShare}>
               <span aria-hidden="true">↗</span> Share
@@ -185,6 +185,13 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
             <span className="section__count">{episodeCount}</span>
           ) : null}
         </div>
+        {/* The spinner text sits inside the list's aria-busy region and is
+            inserted already filled, so neither reliably reaches a screen
+            reader. This region is always mounted and outside the busy one. */}
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+        <p className="visually-hidden" role="status">
+          {isLoading ? (episodeCount > 0 ? 'Refreshing episodes…' : 'Loading episodes…') : ''}
+        </p>
         <List
           results={episodes}
           onClick={onPlay}
