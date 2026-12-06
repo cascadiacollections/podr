@@ -1,4 +1,4 @@
-import { render } from '@testing-library/preact';
+import { fireEvent, render } from '@testing-library/preact';
 import { formatDuration, formatPubDate, Result, IFeedItem } from '../Result';
 
 describe('Result component', () => {
@@ -57,18 +57,75 @@ describe('Result component', () => {
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 
-  test('names the action and describes it with the date and length', () => {
+  test('names the button with the visible title and describes it with the date and length', () => {
     const { getByRole } = render(
       <ol>
         <Result result={mockFeedItem} onClick={jest.fn()} />
       </ol>
     );
 
-    const button = getByRole('button', { name: 'Play episode: Test Episode Title' });
-    const describedBy = button.getAttribute('aria-describedby');
+    // No aria-label: the name is the visible text, so it cannot drift from it (WCAG 2.5.3)
+    const button = getByRole('button', { name: 'Test Episode Title' });
+    expect(button).not.toHaveAttribute('aria-label');
 
+    const describedBy = button.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
-    expect(document.getElementById(describedBy as string)?.textContent).toContain('1 hr');
+    const meta = document.getElementById(describedBy as string);
+    expect(meta).not.toBeNull();
+    expect(button).not.toContainElement(meta);
+    expect(button).toHaveAccessibleDescription(/1 hr/);
+  });
+
+  test('keeps the summary as plain text outside the button', () => {
+    const { getByRole, getByText } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} />
+      </ol>
+    );
+
+    const summary = getByText('This is a test episode description');
+    expect(summary.tagName).toBe('P');
+    expect(getByRole('button')).not.toContainElement(summary);
+    expect(getByRole('listitem')).toContainElement(summary);
+  });
+
+  test('has one tab stop per row, a native button that Enter and Space activate', () => {
+    const { getByRole } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} />
+      </ol>
+    );
+
+    const row = getByRole('listitem');
+    const focusable = row.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    expect(focusable).toHaveLength(1);
+
+    const button = getByRole('button');
+    expect(button.tagName).toBe('BUTTON');
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toBeEnabled();
+
+    button.focus();
+    expect(button).toHaveFocus();
+  });
+
+  test('plays the episode when the button is clicked or activated from the keyboard', () => {
+    const onClick = jest.fn();
+    const { getByRole } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={onClick} />
+      </ol>
+    );
+
+    const button = getByRole('button', { name: 'Test Episode Title' });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledWith(mockFeedItem);
+
+    // jsdom has no default actions: a browser turns Enter and Space on a
+    // button into this same click event (detail 0)
+    fireEvent.click(button, { detail: 0 });
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
   test('names the loaded episode as now playing', () => {
@@ -78,10 +135,31 @@ describe('Result component', () => {
       </ol>
     );
 
-    expect(getByRole('button', { name: 'Now playing: Test Episode Title' })).toHaveAttribute(
-      'aria-current',
-      'true'
+    const button = getByRole('button', { name: 'Test Episode Title (now playing)' });
+    expect(button).toHaveAttribute('aria-current', 'true');
+    expect(getByRole('listitem')).toHaveClass('episode--current');
+  });
+
+  test('disables an episode with no audio and says why', () => {
+    const { getByRole } = render(
+      <ol>
+        <Result result={{ ...mockFeedItem, enclosure: { link: '', duration: 0 } }} onClick={jest.fn()} />
+      </ol>
     );
+
+    const button = getByRole('button', { name: 'Test Episode Title (no audio available)' });
+    expect(button).toBeDisabled();
+    expect(getByRole('listitem')).toHaveClass('episode--unavailable');
+  });
+
+  test('leaves out the description when there is no date or length', () => {
+    const { getByRole } = render(
+      <ol>
+        <Result result={{ ...mockFeedItem, pubDate: '', enclosure: { ...mockFeedItem.enclosure, duration: 0 } }} onClick={jest.fn()} />
+      </ol>
+    );
+
+    expect(getByRole('button')).not.toHaveAttribute('aria-describedby');
   });
 });
 

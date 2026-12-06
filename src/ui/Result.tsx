@@ -103,9 +103,13 @@ export interface IResultProps {
  * An episode in the list: what it is, when it came out, how long it runs, and
  * enough of its description to tell it apart from its neighbours.
  *
- * The whole row is a single button, so the target is large and there is one
- * action per episode. Everything inside it is phrasing content, as a button
- * requires.
+ * The button is the title, so its accessible name is what the row visibly
+ * says (WCAG 2.5.3) and voice control can say it. The date and length
+ * describe it. The summary is plain text after it, read in browse mode but
+ * not on every focus, since feeds put whole show notes there.
+ *
+ * The button's ::after stretches over the row, so the whole row is still one
+ * pointer target and one tab stop, and the focus ring outlines the row.
  */
 export const Result: FunctionComponent<IResultProps> = memo(
   ({ onClick, result, isCurrent = false }: IResultProps) => {
@@ -115,7 +119,6 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const isPlayable = Boolean(enclosure?.link);
     const enclosureDuration = enclosure?.duration ?? 0;
 
-    // The label names the action; the date and length are read as its description
     const metaId = useId();
 
     const handleClick = useCallback(() => {
@@ -124,38 +127,40 @@ export const Result: FunctionComponent<IResultProps> = memo(
 
     const formattedDate = useMemo(() => formatPubDate(pubDate), [pubDate]);
     const formattedDuration = useMemo(() => formatDuration(enclosureDuration), [enclosureDuration]);
+    const hasMeta = Boolean(formattedDate || formattedDuration);
 
-    const ariaLabel = useMemo(
-      () => isCurrent
-        ? `Now playing: ${title}`
-        : (isPlayable ? `Play episode: ${title}` : `${title} (no audio available)`),
-      [title, isPlayable, isCurrent]
-    );
+    // Said after the title, so the name still starts with the visible words
+    const status = isCurrent ? ' (now playing)' : (isPlayable ? '' : ' (no audio available)');
+
+    const className = isCurrent
+      ? 'episode episode--current'
+      : (isPlayable ? 'episode' : 'episode episode--unavailable');
 
     return (
-      <li className={isCurrent ? 'episode episode--current' : 'episode'}>
-        <button
-          type="button"
-          className="episode__button"
-          onClick={handleClick}
-          disabled={!isPlayable}
-          aria-label={ariaLabel}
-          aria-current={isCurrent ? 'true' : undefined}
-          aria-describedby={formattedDate || formattedDuration ? metaId : undefined}
-        >
-          <span className="episode__play" aria-hidden="true">{isCurrent ? '♪' : '▶'}</span>
-          <span className="episode__body">
-            <span className="episode__title">{title}</span>
-            {formattedDate || formattedDuration ? (
-              <span className="episode__meta" id={metaId}>
-                {formattedDate ? <time dateTime={pubDate}>{formattedDate}</time> : null}
-                {formattedDate && formattedDuration ? <span aria-hidden="true"> · </span> : null}
-                {formattedDuration ? <span>{formattedDuration}</span> : null}
-              </span>
-            ) : null}
-            {description ? <span className="episode__summary">{description}</span> : null}
-          </span>
-        </button>
+      <li className={className}>
+        <span className="episode__play" aria-hidden="true">{isCurrent ? '♪' : '▶'}</span>
+        <div className="episode__body">
+          <button
+            type="button"
+            className="episode__button"
+            onClick={handleClick}
+            disabled={!isPlayable}
+            aria-current={isCurrent ? 'true' : undefined}
+            aria-describedby={hasMeta ? metaId : undefined}
+          >
+            {title}
+            {status ? <span className="visually-hidden">{status}</span> : null}
+          </button>
+          {hasMeta ? (
+            <span className="episode__meta" id={metaId}>
+              {formattedDate ? <time dateTime={pubDate}>{formattedDate}</time> : null}
+              {/* Spaces outside the hidden dot, so the description reads "Dec 5 1 hr" */}
+              {formattedDate && formattedDuration ? <> <span aria-hidden="true">·</span> </> : null}
+              {formattedDuration ? <span>{formattedDuration}</span> : null}
+            </span>
+          ) : null}
+          {description ? <p className="episode__summary">{description}</p> : null}
+        </div>
       </li>
     );
   },
