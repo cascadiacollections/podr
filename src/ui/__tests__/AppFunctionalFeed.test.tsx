@@ -517,7 +517,7 @@ describe('App episode fetching', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Play episode: HTTP Episode' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'HTTP Episode' }));
 
     expect(document.querySelector('audio')?.src).toContain('https://cdn.example.com/ep.mp3');
   });
@@ -547,16 +547,16 @@ describe('App episode fetching', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
 
-    const episode = await screen.findByRole('button', { name: 'Play episode: Toggle Episode' });
+    const episode = await screen.findByRole('button', { name: 'Toggle Episode' });
     fireEvent.click(episode);
     expect(play).toHaveBeenCalledTimes(1);
     expect(document.querySelector('audio')?.src).toContain('https://cdn.example.com/toggle.mp3');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Now playing: Toggle Episode' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Episode (now playing)' }));
     expect(pause).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Now playing: Toggle Episode' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Episode (now playing)' }));
     expect(play).toHaveBeenCalledTimes(2);
     expect(pause).toHaveBeenCalledTimes(1);
 

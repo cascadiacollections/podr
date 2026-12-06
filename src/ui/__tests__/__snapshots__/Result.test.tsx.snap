@@ -6,51 +6,48 @@ exports[`Result component renders correctly 1`] = `
     <li
       class="episode"
     >
-      <button
-        aria-describedby="P0-0"
-        aria-label="Play episode: Test Episode Title"
-        class="episode__button"
-        type="button"
+      <span
+        aria-hidden="true"
+        class="episode__play"
       >
-        <span
-          aria-hidden="true"
-          class="episode__play"
+        ▶
+      </span>
+      <div
+        class="episode__body"
+      >
+        <button
+          aria-describedby="P0-0"
+          class="episode__button"
+          type="button"
         >
-          ▶
-        </span>
+          Test Episode Title
+        </button>
         <span
-          class="episode__body"
+          class="episode__meta"
+          id="P0-0"
         >
-          <span
-            class="episode__title"
+          <time
+            datetime="2023-05-15T12:00:00Z"
           >
-            Test Episode Title
+            May 15, 2023
+          </time>
+           
+          <span
+            aria-hidden="true"
+          >
+            ·
           </span>
-          <span
-            class="episode__meta"
-            id="P0-0"
-          >
-            <time
-              datetime="2023-05-15T12:00:00Z"
-            >
-              May 15, 2023
-            </time>
-            <span
-              aria-hidden="true"
-            >
-               · 
-            </span>
-            <span>
-              1 hr
-            </span>
-          </span>
-          <span
-            class="episode__summary"
-          >
-            This is a test episode description
+           
+          <span>
+            1 hr
           </span>
         </span>
-      </button>
+        <p
+          class="episode__summary"
+        >
+          This is a test episode description
+        </p>
+      </div>
     </li>
   </ol>
 </div>
@@ -62,32 +59,27 @@ exports[`Result component renders with empty duration and date 1`] = `
     <li
       class="episode"
     >
-      <button
-        aria-label="Play episode: Test Episode Title"
-        class="episode__button"
-        type="button"
+      <span
+        aria-hidden="true"
+        class="episode__play"
       >
-        <span
-          aria-hidden="true"
-          class="episode__play"
+        ▶
+      </span>
+      <div
+        class="episode__body"
+      >
+        <button
+          class="episode__button"
+          type="button"
         >
-          ▶
-        </span>
-        <span
-          class="episode__body"
+          Test Episode Title
+        </button>
+        <p
+          class="episode__summary"
         >
-          <span
-            class="episode__title"
-          >
-            Test Episode Title
-          </span>
-          <span
-            class="episode__summary"
-          >
-            This is a test episode description
-          </span>
-        </span>
-      </button>
+          This is a test episode description
+        </p>
+      </div>
     </li>
   </ol>
 </div>
