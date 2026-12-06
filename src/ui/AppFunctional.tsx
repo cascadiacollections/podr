@@ -16,7 +16,7 @@ import { EMPTY_FEED_DETAILS } from '../utils/feed';
 import { parseStoredFeeds, readErrorMessage } from '../utils/helpers';
 import { isConstrainedConnection, useOnlineStatus } from '../utils/network';
 import { readStoredJson } from '../utils/storage';
-import { OFFLINE_MESSAGE, parseResultsFeed, toFeed } from './appModel';
+import { describeSearchStatus, OFFLINE_MESSAGE, parseResultsFeed, toFeed } from './appModel';
 import { BrowseView } from './BrowseView';
 import { INowPlaying, PlayerBar } from './PlayerBar';
 import { PodcastView } from './PodcastView';
@@ -126,6 +126,13 @@ const AppShell = (): JSX.Element => {
   const searchTermActive = searchTerm.trim().length >= APP_CONFIG.SEARCH.MIN_QUERY_LENGTH;
   const searchFeeds = searchTermActive ? (searchQuery.data?.feeds ?? []) : [];
   const searchHeading = searchQuery.data?.term ?? searchTerm.trim();
+  const searchStatus = describeSearchStatus({
+    active: searchTermActive,
+    fetching: searchQuery.isFetching,
+    failed: searchQuery.isError,
+    term: searchHeading,
+    count: searchQuery.data?.feeds.length,
+  });
   const feedError = feedQuery.isError
     ? isOnline
       ? { message: FEED_ERROR_MESSAGE, reason: readErrorMessage(feedQuery.error) }
@@ -148,6 +155,11 @@ const AppShell = (): JSX.Element => {
           querySignal={query}
           isLoading={searchTermActive && searchQuery.isFetching}
         />
+        {/* Always mounted, so screen readers register it before it speaks */}
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+        <p className="visually-hidden" role="status">
+          {searchStatus}
+        </p>
       </header>
 
       <main className="app-main">

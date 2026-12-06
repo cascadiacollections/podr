@@ -185,6 +185,11 @@ describe('App component', () => {
     await waitFor(() => {
       expect(screen.getByText(/Results for.*test query/i)).toBeInTheDocument();
     });
+
+    // The results replace the grids without a focus move, so they are announced
+    await waitFor(() => {
+      expect(screen.getByText('1 podcast found for “test query”')).toHaveAttribute('role', 'status');
+    });
   });
 
   test('shows the promo from ?promo=bf2026 and dismisses it without tracking', async () => {

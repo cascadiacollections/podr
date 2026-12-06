@@ -209,3 +209,49 @@ export const toFeed = (podcast: ITopPodcast, preferSmall: boolean): IFeed => {
     artistName: podcast['im:artist']?.label
   };
 };
+
+/**
+ * What the search is doing, for a polite live region. Results replace the
+ * grids as the listener types, without a page change or a focus move, so a
+ * screen reader would otherwise hear nothing at all, including when a term
+ * finds nothing (WCAG 4.1.3).
+ * @returns The sentence to announce, or an empty string when there is no search
+ */
+export const describeSearchStatus = ({
+  active,
+  fetching,
+  failed,
+  term,
+  count,
+}: {
+  /** Whether the field holds a term long enough to search */
+  readonly active: boolean;
+  readonly fetching: boolean;
+  readonly failed: boolean;
+  /** The term the shown results belong to */
+  readonly term: string;
+  /** How many results that term found, or undefined before any answer */
+  readonly count: number | undefined;
+}): string => {
+  if (!active) {
+    return '';
+  }
+
+  if (fetching) {
+    return 'Searching…';
+  }
+
+  if (failed) {
+    return 'Search failed. Check your connection and try again.';
+  }
+
+  if (count === undefined) {
+    return '';
+  }
+
+  if (count === 0) {
+    return `No podcasts found for “${term}”`;
+  }
+
+  return count === 1 ? `1 podcast found for “${term}”` : `${count} podcasts found for “${term}”`;
+};
