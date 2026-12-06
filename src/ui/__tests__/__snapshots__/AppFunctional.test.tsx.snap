@@ -48,6 +48,12 @@ exports[`App component loads top podcasts on mount 1`] = `
           </button>
         </form>
       </search>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
     </header>
     <main
       class="app-main"
@@ -235,6 +241,12 @@ exports[`App component renders without crashing 1`] = `
           </button>
         </form>
       </search>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
     </header>
     <main
       class="app-main"

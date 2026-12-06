@@ -269,7 +269,7 @@ describe('App episode fetching', () => {
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({ collectionName: STORED_FEED.collectionName, feedUrl: movedUrl });
     expect(JSON.parse(localStorage.getItem('podr_results_feed') || '{}').feedUrl).toBe(movedUrl);
-    expect(screen.getByRole('button', { name: /Remove My Show from your library/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })).toBeInTheDocument();
 
     // The next open asks for the new address
     fireEvent.click(screen.getByRole('button', { name: /podcasts/i }));
@@ -433,7 +433,7 @@ describe('App episode fetching', () => {
     expect(document.querySelector('.podcast-hero__artwork')).toHaveAttribute('src', 'https://example.com/shared.jpg');
 
     // Saving it keeps the name and artwork the feed supplied
-    fireEvent.click(screen.getByRole('button', { name: 'Add Shared Show to your library' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to library' }));
     const stored = JSON.parse(localStorage.getItem('podr_feeds') || '[]');
     expect(stored[0]).toMatchObject({ collectionName: 'Shared Show', artworkUrl100: 'https://example.com/shared.jpg' });
 
@@ -474,7 +474,7 @@ describe('App episode fetching', () => {
     fireEvent.click(screen.getByRole('button', { name: /share/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+      expect(screen.getByText('Link copied')).toHaveAttribute('role', 'status');
     });
 
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('?feed=' + encodeURIComponent(STORED_FEED.feedUrl)));

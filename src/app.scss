@@ -17,6 +17,14 @@
   --accent-strong: #b4571a;
   --accent-contrast: #ffffff;
   --accent-soft: rgba(210, 105, 30, 0.12);
+  /*
+   * --accent is 3.1-3.6:1 on the light surfaces: enough for borders, icons and
+   * the focus ring (WCAG 1.4.11, 3:1) but not for text (1.4.3, 4.5:1). Text
+   * and white-on-accent fills use these darker shades of the same orange.
+   */
+  --accent-text: #a85219;
+  --accent-fill: #b4571a;
+  --accent-fill-hover: #9c4a15;
 
   /* Surfaces */
   --bg: #faf8f6;
@@ -61,6 +69,10 @@
     --accent-strong: #ffab5c;
     --accent-contrast: #21160c;
     --accent-soft: rgba(240, 145, 63, 0.16);
+    /* The dark accent already clears 4.5:1 on every dark surface */
+    --accent-text: var(--accent);
+    --accent-fill: var(--accent);
+    --accent-fill-hover: var(--accent-strong);
 
     --bg: #121110;
     --surface: #1c1a18;
@@ -102,6 +114,10 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Keyboard focus scrolled into view must land clear of the sticky app bar
+     and the fixed player bar, not underneath them (WCAG 2.4.11) */
+  scroll-padding-top: calc(var(--app-bar-height) + var(--space-2));
+  scroll-padding-bottom: calc(var(--player-bar-height) + var(--space-2));
 }
 
 body {
@@ -127,7 +143,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -464,7 +480,7 @@ button {
   padding: 0.5rem 1rem;
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background-color: var(--accent);
+  background-color: var(--accent-fill);
   color: var(--accent-contrast);
   font-weight: 600;
   white-space: nowrap;
@@ -472,7 +488,7 @@ button {
 }
 
 .search-button:hover:not(:disabled) {
-  background-color: var(--accent-strong);
+  background-color: var(--accent-fill-hover);
 }
 
 .search-button:disabled,
@@ -677,7 +693,7 @@ button {
 
 .podcast-hero__author {
   font-weight: 550;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .podcast-hero__description {
@@ -719,13 +735,13 @@ button {
 
 .pill-button:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pill-button--active {
   border-color: var(--accent);
   background-color: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 560px) {
@@ -828,7 +844,7 @@ button {
 }
 
 .episode--current .episode__title {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .episode__button:disabled .episode__title {
@@ -871,7 +887,7 @@ button {
 
 .button-quiet:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* ------------------------------------------------------------ empty state */
