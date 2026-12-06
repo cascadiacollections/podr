@@ -293,8 +293,11 @@ button {
   font-size: 1.125rem;
 }
 
+/* Underlined, since colour alone does not set dark mode's links apart from
+   the text around them (WCAG 1.4.1) */
 .legal a {
   color: var(--accent-strong);
+  text-decoration: underline;
 }
 
 .legal__updated {
