@@ -1,11 +1,12 @@
 {
   "extends": "./node_modules/@rushstack/heft-web-rig/profiles/library/tsconfig-base.json",
   "compilerOptions": {
-    // Type-aware Oxlint (oxlint-tsgolint) typechecks with TypeScript 7, which
-    // removed these options from the web rig: target ES5, moduleResolution
-    // "node", baseUrl, and downlevelIteration. Overrides below keep a single
-    // tsconfig that both Heft (TypeScript 6) and Oxlint accept. The deployed
-    // bundle is produced by Babel from source, not from this emit.
+    // `tsc` is TypeScript 7.1.1-rc. Heft's TypeScript plugin still emits with the
+    // TypeScript 6 compiler API, and tsrs (Oxlint's type-aware backend) follows
+    // 7.1. TypeScript 7 rejects the web rig's target ES5 and moduleResolution
+    // "node", and also rejects baseUrl and downlevelIteration (the rig sets
+    // neither). The overrides below are the options both compilers use. The
+    // deployed bundle is produced by Babel from source, not from this emit.
     "target": "ES2022",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
@@ -13,6 +14,11 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "verbatimModuleSyntax": false,
+    // TypeScript 7 defaults both of these to true (stableTypeOrdering cannot be
+    // turned off). Set them explicitly so the TypeScript 6 emit used by Heft
+    // applies the same checks.
+    "noUncheckedSideEffectImports": true,
+    "stableTypeOrdering": true,
     "types": ["webpack-env", "jest", "node"],
     // @testing-library/jest-dom is not listed here. oxlint-tsgolint (TypeScript 7)
     // cannot resolve that package name from typeRoots. Matchers still load through
