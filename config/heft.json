@@ -20,6 +20,15 @@
             "pluginPackage": "@rushstack/heft-typescript-plugin"
           }
         },
+        "typecheck": {
+          "taskPlugin": {
+            "pluginPackage": "@rushstack/heft",
+            "pluginName": "run-script-plugin",
+            "options": {
+              "scriptPath": "./config/heft-typecheck.js"
+            }
+          }
+        },
         "oxlint": {
           "taskPlugin": {
             "pluginPackage": "@rushstack/heft",
