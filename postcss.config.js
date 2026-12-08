@@ -21,16 +21,15 @@ module.exports = {
     // CSS optimization for production
     ...(process.env.NODE_ENV === 'production'
       ? [
+          // cssnano 10 takes the preset itself, not its name.
           require('cssnano')({
-            preset: [
-              'default',
-              {
-                discardComments: {
-                  removeAll: true,
-                },
-                normalizeWhitespace: false, // Preserve formatting for debugging
+            preset: require('cssnano/presets/default'),
+            options: {
+              discardComments: {
+                removeAll: true,
               },
-            ],
+            },
+            disable: ['normalizeWhitespace'], // Preserve formatting for debugging
           }),
         ]
       : []),
