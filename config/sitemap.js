@@ -17,8 +17,8 @@ const webpack = require('webpack');
 /** Keep in step with PRIVACY_PATH in src/ui/PrivacyPolicy.tsx. */
 const PRIVACY_PATH = '/privacy';
 
-/** November 13, 2026. Keep in step with LAST_UPDATED in src/ui/PrivacyPolicy.tsx. */
-const PRIVACY_LASTMOD = '2026-11-13';
+/** December 9, 2026. Keep in step with LAST_UPDATED in src/ui/PrivacyPolicy.tsx. */
+const PRIVACY_LASTMOD = '2026-12-09';
 
 const PLUGIN_NAME = 'SitemapPlugin';
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

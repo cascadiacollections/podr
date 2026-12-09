@@ -83,23 +83,23 @@
     <% if (htmlWebpackPlugin.options.analyticsProvider === 'gtag') { %>
     <!--
       Google Consent Mode v2. Must run before the gtag config in the analytics
-      snippet below. In the EEA, the UK and Switzerland every storage type
-      starts denied until the consent prompt records a choice, as the privacy
-      policy promises; elsewhere storage is granted by default. wait_for_update
-      holds the first tags back briefly so the prompt can apply a stored choice.
-      Without a consent prompt (no publisher id) there is no way to grant
-      consent, so storage stays denied everywhere instead.
+      snippet below, whether or not AdSense is configured. In the EEA, the UK
+      and Switzerland every storage type starts denied, which is what the
+      privacy policy promises. Elsewhere storage is granted, so Google
+      Analytics can record visits outside those regions even when no consent
+      prompt exists. When a publisher id is set, wait_for_update holds the
+      first tags so the Funding Choices prompt can apply a stored choice. That
+      prompt is loaded only in that case.
     -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      <% if (htmlWebpackPlugin.options.adsPublisherId) { %>
       gtag('consent', 'default', {
         ad_storage: 'denied',
         ad_user_data: 'denied',
         ad_personalization: 'denied',
-        analytics_storage: 'denied',
-        wait_for_update: 500,
+        analytics_storage: 'denied',<% if (htmlWebpackPlugin.options.adsPublisherId) { %>
+        wait_for_update: 500,<% } %>
         region: [<%= htmlWebpackPlugin.options.consentRegions.map(function (r) { return JSON.stringify(r); }).join(', ') %>]
       });
       gtag('consent', 'default', {
@@ -108,14 +108,6 @@
         ad_personalization: 'granted',
         analytics_storage: 'granted'
       });
-      <% } else { %>
-      gtag('consent', 'default', {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'denied'
-      });
-      <% } %>
     </script>
     <% } %>
     <% if (htmlWebpackPlugin.options.adsPublisherId) { %>

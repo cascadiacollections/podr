@@ -19,6 +19,31 @@ describe('PrivacyPolicy', () => {
     );
   });
 
+  test('describes Google Analytics cookies, the processor, and regional consent', () => {
+    render(<PrivacyPolicy />);
+
+    const policy = screen.getByRole('main');
+
+    expect(policy).toHaveTextContent('Last updated December 9, 2026');
+    expect(policy).toHaveTextContent('Google processes it on our behalf as a processor');
+    expect(policy).toHaveTextContent('_ga');
+    expect(policy).toHaveTextContent('_ga_19Z3SPSJPY');
+    expect(policy).toHaveTextContent(
+      'In the EEA, the UK and Switzerland, consent for analytics and advertising storage is denied by default'
+    );
+    expect(policy).toHaveTextContent('Elsewhere it is granted by default');
+    expect(policy).toHaveTextContent('Google Analytics opt-out add-on');
+    expect(policy).not.toHaveTextContent('stay off for every visitor');
+    expect(screen.getByRole('link', { name: 'data processing terms' })).toHaveAttribute(
+      'href',
+      'https://business.safety.google/adsprocessorterms/'
+    );
+    expect(screen.getByRole('link', { name: 'Google Analytics opt-out add-on' })).toHaveAttribute(
+      'href',
+      'https://tools.google.com/dlpage/gaoptout'
+    );
+  });
+
   test('discloses the search API and what analytics events contain', () => {
     render(<PrivacyPolicy />);
 

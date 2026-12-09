@@ -5,18 +5,21 @@ import { SiteFooter } from './SiteFooter';
 
 export const PRIVACY_PATH = '/privacy';
 
-/** Keep in step with PRIVACY_LASTMOD in config/sitemap.js (2026-11-13). */
-const LAST_UPDATED = 'November 13, 2026';
+/** Keep in step with PRIVACY_LASTMOD in config/sitemap.js (2026-12-09). */
+const LAST_UPDATED = 'December 9, 2026';
 
 /** The <title> of the prerendered /privacy document. config/pages.js reads this. */
 export const PRIVACY_DOCUMENT_TITLE = 'Privacy policy · Podr';
 
 const CONTACT_EMAIL = 'kevin@cascadiacollections.com';
 const MEASUREMENT_ID = 'G-19Z3SPSJPY';
+/** GA4 session cookie: `_ga_` plus the measurement id with the `G-` prefix removed. */
+const GA_SESSION_COOKIE = `_ga_${MEASUREMENT_ID.replace(/^G-/, '')}`;
 
 /**
- * The privacy policy for podrapp.com. AdSense requires one that names the
- * cookies Google and its ad vendors set and how a visitor opts out.
+ * The privacy policy for podrapp.com. It names the Google Analytics cookies,
+ * the regional consent default, and how a visitor opts out. AdSense also
+ * requires the advertising disclosures below.
  */
 export const PrivacyPolicy = (): JSX.Element => {
   useEffect(() => {
@@ -64,14 +67,24 @@ export const PrivacyPolicy = (): JSX.Element => {
 
         <h2>Google Analytics</h2>
         <p>
-          We use Google Analytics (measurement ID {MEASUREMENT_ID}) to understand how the site
-          is used: which pages are visited, roughly where visitors come from, and events such
-          as when a search is made (but not what you searched for), which episodes are played,
-          which podcasts are added to or removed from favorites, and errors. Google Analytics
-          uses cookies and similar technologies, and Google processes this data under its own{' '}
-          <a href="https://policies.google.com/privacy">privacy policy</a>. Where analytics
-          cookies are off because you have not consented, Google may still receive these
-          events without cookies or identifiers. You can see{' '}
+          We use Google Analytics 4 (measurement ID {MEASUREMENT_ID}) to understand how the site
+          is used: which pages are visited, roughly where visitors come from, the browser and
+          device, and events such as when a search is made (but not what you searched for), which
+          episodes are played, which podcasts are added to or removed from favorites, and errors.
+          Google Analytics estimates a coarse location from your IP address and does not store the
+          full address. We are the controller of this information, and Google processes it on our
+          behalf as a processor, under its own{' '}
+          <a href="https://policies.google.com/privacy">privacy policy</a> and{' '}
+          <a href="https://business.safety.google/adsprocessorterms/">data processing terms</a>.
+        </p>
+        <p>
+          When analytics storage is allowed, Google Analytics sets two first-party cookies on this
+          site. <code>_ga</code> distinguishes browsers and lasts up to two years.{' '}
+          <code>{GA_SESSION_COOKIE}</code> stores session state for this
+          property and lasts up to two years. In the EEA, the UK and Switzerland, consent for
+          analytics and advertising storage is denied by default. Elsewhere it is granted by
+          default, so those analytics cookies are set when you visit. Where analytics cookies are
+          off, Google may still receive these events without cookies or identifiers. You can see{' '}
           <a href="https://policies.google.com/technologies/partner-sites">
             how Google uses information from sites that use its services
           </a>
@@ -103,10 +116,12 @@ export const PrivacyPolicy = (): JSX.Element => {
             (adssettings.google.com).
           </li>
           <li>
-            In the EEA, the UK and Switzerland, analytics and advertising cookies stay off until
-            you agree to them in the consent prompt, and you can change your choice later from
-            the privacy and cookie settings link that prompt provides. Until the prompt is
-            available, those cookies stay off for every visitor.
+            Outside the EEA, the UK and Switzerland, analytics and advertising storage is granted
+            by default. In the EEA, the UK and Switzerland it is denied by default. When a consent
+            prompt is shown, you can accept those cookies and change your choice later from the
+            privacy and cookie settings link that prompt provides. When no prompt is shown,
+            analytics and advertising cookies stay off for visitors in those regions. To opt out
+            where storage is granted, install the Google Analytics opt-out add-on linked above.
           </li>
           <li>Block or delete cookies in your browser settings.</li>
         </ul>

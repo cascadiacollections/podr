@@ -48,7 +48,7 @@ describe('resolveSiteConfig', () => {
 });
 
 describe('sitemap and robots documents', () => {
-  const now = new Date('2026-11-28T00:00:00.000Z');
+  const now = new Date('2026-12-09T00:00:00.000Z');
 
   it('lists only the home page and the privacy policy', () => {
     const sitemap = renderSitemap({ origin: 'https://podrapp.com', now });
@@ -59,7 +59,7 @@ describe('sitemap and robots documents', () => {
     ]);
     expect(sitemap).not.toContain('?feed=');
     expect(sitemap).not.toContain('feed=');
-    expect(lastmods(sitemap)).toEqual(['2026-11-28', PRIVACY_LASTMOD]);
+    expect(lastmods(sitemap)).toEqual(['2026-12-09', PRIVACY_LASTMOD]);
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(locs(sitemap).every((loc) => new URL(loc).search === '')).toBe(true);
   });
@@ -83,7 +83,7 @@ describe('sitemap and robots documents', () => {
       privacyLastmod: 'November 13, 2026'
     });
 
-    expect(lastmods(sitemap)).toEqual(['2026-11-28', '2026-11-28']);
+    expect(lastmods(sitemap)).toEqual(['2026-12-09', '2026-12-09']);
   });
 
   it('points robots.txt at that sitemap', () => {
@@ -99,8 +99,8 @@ describe('sitemap and robots documents', () => {
     );
 
     expect(source).toContain(`PRIVACY_PATH = '${PRIVACY_PATH}'`);
-    expect(source).toContain("const LAST_UPDATED = 'November 13, 2026'");
-    expect(PRIVACY_LASTMOD).toBe('2026-11-13');
+    expect(source).toContain("const LAST_UPDATED = 'December 9, 2026'");
+    expect(PRIVACY_LASTMOD).toBe('2026-12-09');
   });
 });
 
@@ -166,7 +166,7 @@ describe('sitemap emission', () => {
           }),
           new SitemapPlugin({
             origin: 'https://podrapp.com',
-            now: () => new Date('2026-11-28T00:00:00.000Z')
+            now: () => new Date('2026-12-09T00:00:00.000Z')
           })
         ]
       }, (error, stats) => {
@@ -199,7 +199,7 @@ describe('sitemap emission', () => {
     expect(published).toBe(sitemap);
     expect(locs(sitemap)).toEqual(['https://podrapp.com/', 'https://podrapp.com/privacy']);
     expect(sitemap).not.toContain('?feed=');
-    expect(lastmods(sitemap).every((day) => day <= '2026-11-28')).toBe(true);
+    expect(lastmods(sitemap)).toEqual(['2026-12-09', PRIVACY_LASTMOD]);
     expect(robots).toContain('Sitemap: https://podrapp.com/sitemap.xml');
     expect(ads).toContain('pub-1234567890123456');
     expect(ads).not.toContain(ADS_TXT_PLACEHOLDER);

@@ -12,9 +12,10 @@
 const ADS_TXT_PLACEHOLDER = 'pub-XXXXXXXXXXXXXXXX';
 
 /**
- * Regions where analytics and ad storage start denied until the consent prompt
- * records a choice: the EEA, the UK and Switzerland (ISO 3166-1 alpha-2), which
- * is what the privacy policy promises.
+ * Regions where analytics and ad storage start denied: the EEA, the UK and
+ * Switzerland (ISO 3166-1 alpha-2). Elsewhere those types start granted when
+ * Google Analytics is enabled, which is what the privacy policy promises. A
+ * consent prompt, when the publisher id is set, can still grant storage here.
  */
 const CONSENT_REGIONS = Object.freeze([
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE',
