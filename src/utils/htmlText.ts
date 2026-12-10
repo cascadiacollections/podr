@@ -28,6 +28,12 @@ const RAW_TAGS = new Set([
 ]);
 
 /**
+ * The parser drops a newline right after these start tags. Rare in show notes,
+ * so they refuse the scan rather than track it.
+ */
+const LEADING_NEWLINE_TAGS = new Set(['pre', 'listing']);
+
+/**
  * Named character references this scan will decode. Anything else, including a
  * name that is only a prefix of a real reference (`&ampere;`), refuses the
  * scan so the HTML parser can apply the longest-match rule.
@@ -323,7 +329,7 @@ function skipTag(value: string, index: number): number | null {
 
   const name = value.slice(nameStart, cursor).toLowerCase();
 
-  if (RAW_TAGS.has(name)) {
+  if (RAW_TAGS.has(name) || LEADING_NEWLINE_TAGS.has(name)) {
     return null;
   }
 
@@ -477,9 +483,21 @@ export function readHtmlText(value: string): string | null {
 
     if (marker === '!' || marker === '?') {
       if (value.startsWith('<!--', next)) {
+        // `<!-->` and `<!--->` are whole (empty) comments, and `--!>` also ends
+        // one. Only a plain `-->` close is handled here.
+        if (value.startsWith('<!-->', next) || value.startsWith('<!--->', next)) {
+          return null;
+        }
+
         const end = value.indexOf('-->', next + 4);
 
         if (end < 0) {
+          return null;
+        }
+
+        const bang = value.indexOf('--!>', next + 4);
+
+        if (bang !== -1 && bang < end) {
           return null;
         }
 

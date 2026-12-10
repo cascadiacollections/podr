@@ -129,6 +129,16 @@ export const scrollToPosition = (top: number): void => {
 };
 
 /**
+ * Cuts text to at most `max` UTF-16 code units without splitting a surrogate
+ * pair, which would leave half an emoji that renders as U+FFFD.
+ */
+const truncateUtf16 = (text: string, max: number): string => {
+  const last = text.charCodeAt(max - 1);
+  const end = last >= 0xd800 && last <= 0xdbff ? max - 1 : max;
+  return text.slice(0, end);
+};
+
+/**
  * Trims the episode list before it is persisted, keeping only as much of each
  * description as the list's summary shows.
  */
@@ -138,7 +148,7 @@ export const toPersistedEpisodes = (items: ReadonlyArray<IFeedItem>): ReadonlyAr
     title: item.title,
     pubDate: item.pubDate,
     description: item.description.length > MAX_PERSISTED_DESCRIPTION
-      ? `${item.description.slice(0, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
+      ? `${truncateUtf16(item.description, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
       : item.description,
     enclosure: item.enclosure
   }));

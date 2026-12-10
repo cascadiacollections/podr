@@ -44,7 +44,9 @@ export const useEpisodePlayer = (
     }
 
     const audio = audioRef.current;
-    const sameEpisode = nowPlaying.value?.guid === item.guid && Boolean(audio?.getAttribute('src'));
+    // Decided by the audio actually loaded, not the guid: guids are only unique
+    // within one feed, so another show's episode "1" is a different episode
+    const sameEpisode = Boolean(nowPlaying.value) && audio?.getAttribute('src') === secureUrl;
 
     if (audio && sameEpisode) {
       const isPlaying = !audio.paused;
@@ -73,6 +75,7 @@ export const useEpisodePlayer = (
 
     nowPlaying.value = {
       guid: item.guid,
+      feedUrl: podcast?.feedUrl ?? '',
       title: item.title,
       podcastName: podcast?.collectionName ?? '',
       artworkUrl: podcast?.artworkUrl100 ?? ''

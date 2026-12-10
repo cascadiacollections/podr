@@ -1,4 +1,5 @@
-import { describeSearchStatus } from '../appModel';
+import { describeSearchStatus, toPersistedEpisodes } from '../appModel';
+import { parseFeedResponse } from '../../utils/feed';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
 
@@ -26,5 +27,18 @@ describe('describeSearchStatus', () => {
 
   test('reports a failed search', () => {
     expect(describeSearchStatus({ ...base, failed: true })).toMatch(/^Search failed/);
+  });
+});
+
+describe('toPersistedEpisodes', () => {
+  // The 280 limit counts UTF-16 code units, so a plain slice can cut an emoji
+  // in half. The saved summary would end in a lone surrogate (shown as U+FFFD).
+  it('does not split a surrogate pair at the 280 character cut', () => {
+    const description = `${'a'.repeat(279)}😀 and more text after the emoji`;
+    const [item] = parseFeedResponse({ items: [{ guid: 'g', title: 't', description }] });
+    const [persisted] = toPersistedEpisodes([item]) as Array<{ description: string }>;
+
+    // The whole emoji goes, rather than half of it
+    expect(persisted.description).toBe(`${'a'.repeat(279)}…`);
   });
 });

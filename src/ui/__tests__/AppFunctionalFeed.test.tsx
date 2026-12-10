@@ -564,4 +564,56 @@ describe('App episode fetching', () => {
     pause.mockRestore();
     jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockRestore();
   });
+
+  test('plays another podcast\'s episode that shares a guid with the one playing', async () => {
+    let paused = true;
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {
+      paused = true;
+    });
+    jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => paused);
+
+    const otherFeed = { ...STORED_FEED, collectionName: 'Other Show', feedUrl: 'https://example.org/other.rss' };
+    localStorage.setItem('podr_feeds', JSON.stringify([STORED_FEED, otherFeed]));
+
+    // Both feeds number their episodes from 1, so the guids collide
+    const episodeFor = (url: string) => {
+      const other = url.includes(encodeURIComponent(otherFeed.feedUrl));
+      return {
+        status: 'ok',
+        items: [{
+          guid: '1',
+          title: other ? 'Other Episode' : 'Mine Episode',
+          pubDate: '2026-02-02',
+          enclosure: { link: other ? 'https://cdn.example.org/1.mp3' : 'https://cdn.example.com/1.mp3', duration: 60 }
+        }]
+      };
+    };
+    global.fetch = jest.fn().mockImplementation((url: string) =>
+      String(url).includes('rss_url') ? jsonResponse(episodeFor(String(url))) : jsonResponse(TOP_PODCASTS_RESPONSE)
+    );
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Mine Episode' }));
+    expect(document.querySelector('audio')?.src).toBe('https://cdn.example.com/1.mp3');
+
+    fireEvent.click(screen.getByRole('button', { name: /podcasts/i }));
+    fireEvent.click(await screen.findByRole('button', { name: otherFeed.collectionName }));
+
+    // Not highlighted as playing: it is a different show's episode "1"
+    const other = await screen.findByRole('button', { name: 'Other Episode' });
+    fireEvent.click(other);
+
+    expect(pause).not.toHaveBeenCalled();
+    expect(document.querySelector('audio')?.src).toBe('https://cdn.example.org/1.mp3');
+    expect(screen.getByRole('button', { name: 'Other Episode (now playing)' })).toBeInTheDocument();
+
+    play.mockRestore();
+    pause.mockRestore();
+    jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockRestore();
+  });
 });

@@ -1,0 +1,142 @@
+/**
+ * Runs assets/sw.js in a VM with in-memory caches and a stubbed fetch. No
+ * network: every fetch is answered by the stub.
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+// Minimal Fetch API stand-ins (the jsdom test environment has none)
+class FakeHeaders {
+  constructor(init = {}) { this.map = new Map(Object.entries(init).map(([k, v]) => [k.toLowerCase(), v])); }
+  has(name) { return this.map.has(name.toLowerCase()); }
+}
+class Request {
+  constructor(url, init = {}) {
+    this.url = new URL(url, 'https://podr.test').href;
+    this.method = 'GET';
+    this.mode = init.mode || 'cors';
+    this.headers = new FakeHeaders(init.headers);
+  }
+}
+class Response {
+  constructor(body, init = {}) {
+    this.body = body;
+    this.status = init.status ?? 200;
+    this.ok = this.status >= 200 && this.status < 300;
+    this.type = init.type || 'default';
+    this.headers = new FakeHeaders(init.headers);
+  }
+  clone() { return new Response(this.body, { status: this.status, type: this.type }); }
+  static error() { return new Response(null, { status: 0, type: 'error' }); }
+}
+
+function keyOf(request) {
+  const url = typeof request === 'string' ? request : request.url;
+  return new URL(url, 'https://podr.test').href;
+}
+
+function makeCaches() {
+  const stores = new Map();
+  const open = async (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const store = stores.get(name);
+    return {
+      add: async (request) => {
+        const response = await globalThis.__swFetch(request);
+        store.set(keyOf(request), response);
+      },
+      put: async (request, response) => { store.set(keyOf(request), response); },
+      match: async (request) => {
+        const hit = store.get(keyOf(request));
+        return hit ? hit.clone() : undefined;
+      },
+    };
+  };
+  // CacheStorage.match searches every cache, in creation order
+  const match = async (request) => {
+    for (const store of stores.values()) {
+      const hit = store.get(keyOf(request));
+      if (hit) return hit.clone();
+    }
+    return undefined;
+  };
+  return { stores, api: { open, match, keys: async () => [...stores.keys()], delete: async (n) => stores.delete(n) } };
+}
+
+function loadWorker() {
+  const listeners = {};
+  const { stores, api } = makeCaches();
+  let online = true;
+  globalThis.__swFetch = async (request) => {
+    if (!online) throw new TypeError('Failed to fetch');
+    const url = keyOf(request);
+    return new Response(JSON.stringify({ url }), { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const self = {
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    skipWaiting: async () => undefined,
+    clients: { claim: async () => undefined },
+    location: { origin: 'https://podr.test' },
+    __PODR_API_HOST__: 'api.podr.test',
+  };
+  const context = vm.createContext({
+    self, caches: api, URL, Request, Response, Promise, console,
+    fetch: (r) => globalThis.__swFetch(r),
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../assets/sw.js'), 'utf8'), context);
+
+  async function dispatch(type, extra) {
+    const pending = [];
+    let responded;
+    const event = {
+      ...extra,
+      waitUntil: (p) => pending.push(p),
+      respondWith: (p) => { responded = p; },
+    };
+    listeners[type](event);
+    const response = await Promise.resolve(responded);
+    await Promise.all(pending);
+    return response;
+  }
+
+  return { dispatch, stores, setOnline: (v) => { online = v; } };
+}
+
+function get(url, mode = 'cors') {
+  return new Request(url, { mode });
+}
+
+describe('service worker offline behavior', () => {
+  it('serves the precached /top-podcasts.json on a cold offline start', async () => {
+    const sw = loadWorker();
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    // The shell precache holds the chart...
+    const shell = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-shell-'))[1];
+    expect(shell.has('https://podr.test/top-podcasts.json')).toBe(true);
+
+    // ...and the fetch handler, which keeps fresh copies in the data cache,
+    // must still find it there when offline
+    sw.setOnline(false);
+    const response = await sw.dispatch('fetch', { request: get('https://podr.test/top-podcasts.json') });
+
+    expect(response.type).not.toBe('error');
+    expect(response.ok).toBe(true);
+  });
+
+  it('keeps serving the chart offline after an online refresh', async () => {
+    const sw = loadWorker();
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    await sw.dispatch('fetch', { request: get('https://podr.test/top-podcasts.json') });
+    const data = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-data-'))[1];
+    expect(data.has('https://podr.test/top-podcasts.json')).toBe(true);
+
+    sw.setOnline(false);
+    const response = await sw.dispatch('fetch', { request: get('https://podr.test/top-podcasts.json') });
+    expect(response.ok).toBe(true);
+  });
+});

@@ -107,6 +107,9 @@ const AppShell = (): JSX.Element => {
   const viewFeed = feedReady && selected && feedData ? presentFeed(selected, feedData) : selected;
   const details = feedReady && feedData ? feedData.details : EMPTY_FEED_DETAILS;
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
+  // Guids repeat across podcasts, so the row is highlighted only in the show it came from
+  const playing = nowPlaying.value;
+  const currentGuid = playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
 
   useEffect(() => {
@@ -182,7 +185,7 @@ const AppShell = (): JSX.Element => {
             isLoading={feedQuery.isFetching}
             isFavorite={isSelectedFavorite}
             error={feedError}
-            currentGuid={nowPlaying.value?.guid}
+            currentGuid={currentGuid}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}

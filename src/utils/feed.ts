@@ -211,9 +211,10 @@ export function parseDuration(value: unknown): number {
  * `enclosure` - feeds routinely omit it on trailer or bonus entries.
  * @param entry - The raw feed entry
  * @param index - Position in the feed, used as a last-resort key
+ * @param usedGuids - Guids already given to earlier entries of the same feed
  * @returns A normalized feed item
  */
-function toFeedItem(entry: Record<string, unknown>, index: number): IFeedItem {
+function toFeedItem(entry: Record<string, unknown>, index: number, usedGuids: Set<string>): IFeedItem {
   const enclosure = isRecord(entry.enclosure) ? entry.enclosure : {};
   const rawTitle = toText(entry.title);
   const title = rawTitle || 'Untitled episode';
@@ -221,10 +222,18 @@ function toFeedItem(entry: Record<string, unknown>, index: number): IFeedItem {
   // Only web URLs are playable. javascript: and other schemes never reach the player.
   const link = toSecureHttpUrl(toText(enclosure.link) || toText(entry.link));
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
+  const baseGuid = toText(entry.guid) || link || identity || `item-${index}`;
+  // Feeds do repeat a guid (re-uploads, copied items). The guid keys the list
+  // rows, so a repeat keeps its position as a suffix and stays distinct.
+  let guid = baseGuid;
+  for (let n = index; usedGuids.has(guid); n++) {
+    guid = `${baseGuid}#${n}`;
+  }
+  usedGuids.add(guid);
 
   return defineLazyDescription(
     {
-      guid: toText(entry.guid) || link || identity || `item-${index}`,
+      guid,
       title,
       pubDate,
       enclosure: {
@@ -286,7 +295,11 @@ export function parseFeedResponse(payload: unknown): readonly IFeedItem[] {
     return EMPTY_ITEMS;
   }
 
-  return Object.freeze(entries.filter(isRecord).map(toFeedItem));
+  const usedGuids = new Set<string>();
+
+  return Object.freeze(
+    entries.filter(isRecord).map((entry, index) => toFeedItem(entry, index, usedGuids))
+  );
 }
 
 /**

@@ -28,6 +28,7 @@ describe('PlayerBar', () => {
         audioRef={audioRef}
         nowPlaying={{
           guid: 'episode-1',
+          feedUrl: 'https://feeds.example/history',
           title: 'The Great Fire of London',
           podcastName: 'The Rest Is History',
           artworkUrl: 'https://example.com/artwork.jpg'
@@ -46,6 +47,7 @@ describe('PlayerBar', () => {
         audioRef={audioRef}
         nowPlaying={{
           guid: 'episode-1',
+          feedUrl: 'https://feeds.example/history',
           title: 'The Great Fire of London',
           podcastName: 'The Rest Is History',
           artworkUrl: 'https://example.com/artwork.jpg'
@@ -63,6 +65,7 @@ describe('PlayerBar', () => {
     const audioRef = createRef<HTMLAudioElement>();
     const nowPlaying = {
       guid: 'episode-1',
+      feedUrl: 'https://feeds.example/history',
       title: 'The Great Fire of London',
       podcastName: 'The Rest Is History',
       artworkUrl: ''
