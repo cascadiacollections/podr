@@ -131,7 +131,9 @@ function runInBackground(event, work) {
  */
 async function staleWhileRevalidate(request, cacheName, event) {
   const cache = await caches.open(cacheName);
-  const cached = await cache.match(request);
+  // The shell precache holds the first copy of /top-podcasts.json, so an
+  // offline start before any network fetch still finds the chart
+  const cached = (await cache.match(request)) || (await caches.match(request));
 
   const network = fetch(request)
     .then((response) => {

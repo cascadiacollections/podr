@@ -6,8 +6,13 @@ import { Artwork } from './Artwork';
  * The episode currently loaded into the player
  */
 export interface INowPlaying {
-  /** Identifies the episode so the list can highlight the row being played */
+  /**
+   * Identifies the episode so the list can highlight the row being played.
+   * Unique only within its feed, so always compare it together with feedUrl.
+   */
   readonly guid: string;
+  /** The podcast the episode belongs to */
+  readonly feedUrl: string;
   readonly title: string;
   readonly podcastName: string;
   readonly artworkUrl: string;

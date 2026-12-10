@@ -125,6 +125,19 @@ describe('parseFeedResponse', () => {
     expect(httpItem.enclosure.link).toBe('https://cdn.example.com/a.mp3');
     expect(scriptItem.enclosure.link).toBe('');
   });
+
+  it('keeps guids unique when a feed repeats one, so each row has its own key', () => {
+    const items = parseFeedResponse({
+      items: [
+        { guid: 'same', title: 'Ep 3' },
+        { guid: 'same', title: 'Ep 2' },
+        { guid: 'same#2', title: 'Ep 1' },
+      ],
+    });
+
+    expect(items[0].guid).toBe('same');
+    expect(new Set(items.map((item) => item.guid)).size).toBe(3);
+  });
 });
 
 describe('parseDuration', () => {
