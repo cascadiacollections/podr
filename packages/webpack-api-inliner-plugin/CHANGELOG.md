@@ -5,6 +5,12 @@ All notable changes to the Webpack API Inliner Plugin will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Inlined data containing `</script>` or `<!--` no longer ends the inline script early; `<` is written as `\u003c`
+- Inlined data containing `$&`, `$'`, `` $` `` or `$$` is no longer rewritten by `String.prototype.replace`
+
 ## [1.0.2] - 2025-11-01
 
 ### Changed

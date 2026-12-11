@@ -7,6 +7,15 @@
 import { Compiler } from 'webpack';
 import { IApiInlinerConfiguration, IApiInlinerPlugin } from './interfaces';
 /**
+ * Serializes data for an inline `<script>`. JSON.stringify leaves `<` as it is,
+ * so a string holding `</script>` or `<!--` ended or derailed the element, and
+ * the rest of the string ran as markup. `\u003c` is the same character to
+ * JavaScript and never markup to the HTML parser.
+ * @param data - The data to inline
+ * @returns A JavaScript expression for the data
+ */
+export declare function toInlineScriptJson(data: unknown): string;
+/**
  * ApiInlinerPlugin for RushStack/Heft
  *
  * This plugin fetches API data during build time and makes it available to your app
