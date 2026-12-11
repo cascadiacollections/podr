@@ -43,6 +43,7 @@ var __exportStar = (this && this.__exportStar) || function(m, exports) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ApiInlinerPlugin = void 0;
+exports.toInlineScriptJson = toInlineScriptJson;
 const fs = __importStar(require("node:fs/promises"));
 const path = __importStar(require("node:path"));
 // Try to load HtmlWebpackPlugin (optional peer dependency)
@@ -72,6 +73,18 @@ const DEFAULT_CONFIG = {
     declarationFilePath: 'api-inliner.d.ts',
     defaultType: 'any'
 };
+/**
+ * Serializes data for an inline `<script>`. JSON.stringify leaves `<` as it is,
+ * so a string holding `</script>` or `<!--` ended or derailed the element, and
+ * the rest of the string ran as markup. `\u003c` is the same character to
+ * JavaScript and never markup to the HTML parser.
+ * @param data - The data to inline
+ * @returns A JavaScript expression for the data
+ */
+function toInlineScriptJson(data) {
+    var _a;
+    return ((_a = JSON.stringify(data)) !== null && _a !== void 0 ? _a : 'undefined').replace(/</g, '\\u003c');
+}
 /**
  * ApiInlinerPlugin for RushStack/Heft
  *
@@ -160,12 +173,13 @@ class ApiInlinerPlugin {
                         const variableName = endpoint.variableName ||
                             `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
                         // Create a script tag with the data
-                        const scriptContent = `window.${variableName} = ${JSON.stringify(entry.data)};`;
+                        const scriptContent = `window.${variableName} = ${toInlineScriptJson(entry.data)};`;
                         scriptTags.push(`<script>${scriptContent}</script>`);
                     });
                     // Inject all script tags before the closing head tag
                     if (scriptTags.length > 0) {
-                        data.html = data.html.replace('</head>', `${scriptTags.join('\n')}\n</head>`);
+                        // A function, so `$&`, `$'` and `$$` in the data are not replacement patterns
+                        data.html = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
                     }
                     callback(null, data);
                 });

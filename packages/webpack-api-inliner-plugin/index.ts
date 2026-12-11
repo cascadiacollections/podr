@@ -47,6 +47,18 @@ const DEFAULT_CONFIG: Partial<IApiInlinerConfiguration> = {
 };
 
 /**
+ * Serializes data for an inline `<script>`. JSON.stringify leaves `<` as it is,
+ * so a string holding `</script>` or `<!--` ended or derailed the element, and
+ * the rest of the string ran as markup. `\u003c` is the same character to
+ * JavaScript and never markup to the HTML parser.
+ * @param data - The data to inline
+ * @returns A JavaScript expression for the data
+ */
+export function toInlineScriptJson(data: unknown): string {
+  return (JSON.stringify(data) ?? 'undefined').replace(/</g, '\\u003c');
+}
+
+/**
  * ApiInlinerPlugin for RushStack/Heft
  * 
  * This plugin fetches API data during build time and makes it available to your app
@@ -152,13 +164,14 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
               `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
 
             // Create a script tag with the data
-            const scriptContent: string = `window.${variableName} = ${JSON.stringify(entry.data)};`;
+            const scriptContent: string = `window.${variableName} = ${toInlineScriptJson(entry.data)};`;
             scriptTags.push(`<script>${scriptContent}</script>`);
           });
           
           // Inject all script tags before the closing head tag
           if (scriptTags.length > 0) {
-            data.html = data.html.replace('</head>', `${scriptTags.join('\n')}\n</head>`);
+            // A function, so `$&`, `$'` and `$$` in the data are not replacement patterns
+            data.html = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
           }
           
           callback(null, data);
