@@ -132,9 +132,9 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
           lazy={false}
         />
         <div className="podcast-hero__text">
-          <h2 className="podcast-hero__title" id="podcast-heading" ref={headingRef} tabIndex={-1}>
+          <h1 className="podcast-hero__title" id="podcast-heading" ref={headingRef} tabIndex={-1}>
             {name}
-          </h2>
+          </h1>
           {author ? <p className="podcast-hero__author">{author}</p> : null}
           {details.description ? (
             <p className="podcast-hero__description">{details.description}</p>
@@ -176,9 +176,9 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
 
       <section className="section" aria-labelledby="episodes-heading">
         <div className="section__header">
-          <h3 className="section__title" id="episodes-heading">
+          <h2 className="section__title" id="episodes-heading">
             Episodes
-          </h3>
+          </h2>
           {isLoading && episodeCount > 0 ? (
             <span className="section__count">Refreshing…</span>
           ) : episodeCount > 0 ? (

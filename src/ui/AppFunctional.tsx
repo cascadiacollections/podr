@@ -145,14 +145,15 @@ const AppShell = (): JSX.Element => {
   return (
     <div>
       <header className="app-bar">
-        <h1 className="app-brand-heading">
+        {/* The view supplies the page h1. The brand is a home link, as on the privacy page. */}
+        <p className="app-brand-heading">
           <a className="app-brand" href="/">
             <span className="app-brand__mark" aria-hidden="true">
               🎧
             </span>
             <span>Podr</span>
           </a>
-        </h1>
+        </p>
         <Search
           onSearch={onSearchFromAnyView}
           querySignal={query}

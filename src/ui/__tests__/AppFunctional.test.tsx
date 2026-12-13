@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
 
 import { App } from '../AppFunctional';
+import { HOME_HEADING } from '../homeCopy';
 
 // Mock fetch for testing
 global.fetch = jest.fn() as jest.Mock;
@@ -221,6 +222,6 @@ describe('App component', () => {
     render(<App />);
 
     expect(await screen.findByText('Nothing saved yet.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Podr' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
   });
 });

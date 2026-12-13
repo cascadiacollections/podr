@@ -22,7 +22,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 
 const ROOT = path.join(__dirname, '..');
 
-const HOME_TITLE = 'Podr | Listen to your favorite podcasts';
+const HOME_TITLE = 'Podr | Free podcast player for the web';
 const HOME_OG_TITLE = 'Podr: an open source podcast player for the web';
 const HOME_OG_DESCRIPTION =
   'Search podcasts, star your favorites, and listen right in the browser. Free and MIT licensed.';

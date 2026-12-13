@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';
 import { BrowseView } from '../BrowseView';
-import { HOME_LEDE } from '../homeCopy';
+import { HOME_FEATURES, HOME_HEADING, HOME_LEDE } from '../homeCopy';
 import { NOT_FOUND_DOCUMENT_TITLE, NOT_FOUND_MESSAGE } from '../NotFound';
 import { PRIVACY_DOCUMENT_TITLE, PrivacyPolicy } from '../PrivacyPolicy';
 
@@ -28,7 +28,7 @@ function links(scope: ParentNode): string[] {
 }
 
 describe('prerendered copy', () => {
-  test('uses one homepage sentence in the app and in the prerendered document', () => {
+  test('uses one homepage heading, sentence, and feature list in the app and the document', () => {
     render(
       <BrowseView
         feeds={NO_FEEDS}
@@ -42,8 +42,24 @@ describe('prerendered copy', () => {
       />
     );
 
+    expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByText(HOME_LEDE)).toBeInTheDocument();
-    expect(fs.readFileSync(path.join(root, 'assets/prerender/home.html'), 'utf8')).toContain(HOME_LEDE);
+
+    for (const feature of HOME_FEATURES) {
+      expect(screen.getByText(feature)).toBeInTheDocument();
+    }
+
+    const html = fs.readFileSync(path.join(root, 'assets/prerender/home.html'), 'utf8');
+
+    expect(html).toContain(`<h1 class="home-title">${HOME_HEADING}</h1>`);
+    expect(html).toContain(HOME_LEDE);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toContain('href="/privacy"');
+
+    for (const feature of HOME_FEATURES) {
+      expect(html).toContain(`<li>${feature}</li>`);
+    }
   });
 
   test('the privacy document matches the page the app renders', () => {

@@ -245,14 +245,37 @@ button {
   padding: var(--space-5) var(--space-4);
 }
 
-/* The sentence crawlers see in the prerendered home document, and that the
+/* The intro crawlers see in the prerendered home document, and that the
    browse view keeps on screen after the app replaces that document. */
-.home-lede {
+.home-intro {
   max-width: 40rem;
   margin: 0 0 var(--space-5);
+}
+
+.home-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.home-lede {
+  margin: 0 0 var(--space-3);
   color: var(--text-muted);
   font-size: 1.0625rem;
   line-height: 1.5;
+}
+
+.home-features {
+  margin: 0;
+  padding-left: 1.15rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.home-features li + li {
+  margin-top: var(--space-1);
 }
 
 .app-footer {
