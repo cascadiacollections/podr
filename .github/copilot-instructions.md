@@ -108,15 +108,15 @@ yarn type-check        # TypeScript validation (via heft build)
 ## 🌐 Environment & Runtime
 
 ### Node.js Version
-- **Required**: Node.js 24+ LTS
+- **Required**: Node.js 26+ LTS
 - **Package Manager**: Yarn 1.22+ or Yarn 4+
-- **Dev Container**: Automatically configured with Node.js 24
+- **Dev Container**: Automatically configured with Node.js 26
 
 ### Deployment
 - **Platform**: Cloudflare Pages, which builds `main` through its GitHub integration (see `docs/CLOUDFLARE_PAGES.md`)
 - **Build Command**: `yarn build:ci`
 - **Publish Directory**: `dist/`
-- **Node Version**: 24 (`.node-version`; `NODE_VERSION` in the Pages project settings)
+- **Node Version**: 26 (`.node-version`; `NODE_VERSION` in the Pages project settings)
 - **Headers**: `deploy/cloudflare/_headers`, copied into `dist/` by the Pages build command
 
 ## 🎨 Component Patterns

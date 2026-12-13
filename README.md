@@ -102,7 +102,7 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 
 | Requirement | Version | Download |
 |-------------|---------|----------|
-| **Node.js** | 24+ LTS | [nodejs.org](https://nodejs.org/) |
+| **Node.js** | 26+ LTS | [nodejs.org](https://nodejs.org/) |
 | **Yarn** | 1.22+ or 4+ | [yarnpkg.com](https://yarnpkg.com/) |
 | **Git** | 2.0+ | [git-scm.com](https://git-scm.com/) |
 
@@ -249,7 +249,7 @@ code .                  # VS Code will prompt for container reopen
 ```
 
 **🎁 What's Included:**
-- ✅ **Node.js 24** - Latest LTS with optimal performance
+- ✅ **Node.js 26** - Latest LTS with optimal performance
 - ✅ **Yarn** - Fast, reliable package management
 - ✅ **Git + Git LFS** - Full version control with large files
 - ✅ **GitHub CLI** - Streamlined GitHub workflow

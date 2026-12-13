@@ -42,7 +42,7 @@
 		"ghcr.io/devcontainers/features/node:2": {
 			"nodeGypDependencies": true,
 			"installYarnUsingApt": true,
-			"version": "24"
+			"version": "26"
 		}
 	},
 	"mounts": [

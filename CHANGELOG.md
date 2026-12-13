@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Modern copilot instructions with security and performance sections
 
 ### Changed
+- Require Node.js 26 LTS. `.node-version` is 26.15.0, `.nvmrc` is 26, and GitHub Actions read `.nvmrc`.
 - Upgrade Preact from 11.2.0 to 11.3.0. Signals stays on the releases that already support Preact 11. Episode duration comparisons use Object.is, the search field listens to input directly, and the error boundary accepts the non-Error values Preact 11 passes through.
 - Updated all GitHub Actions workflows to use Node.js 24 LTS consistently
 - Updated GitHub Actions cache from v3 to v4
