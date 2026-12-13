@@ -84,11 +84,11 @@ Run the API process under the host's normal supervisor (a systemd service on
 Debian or `daemon(8)`/`runit` in a FreeBSD jail), and proxy it through the same
 nginx or Caddy virtual host.
 
-Podr needs Node 24 or newer (`engines` in `package.json`, `.node-version`).
+Podr needs Node 26 or newer (`engines` in `package.json`, `.node-version`).
 Debian stable ships an older Node LTS, so building on the host itself means
 installing Node from nodesource, `fnm`, or `nvm`.
 
-The simpler arrangement is to keep building in CI, where Node 24 is already
+The simpler arrangement is to keep building in CI, where Node 26 is already
 configured, and give the host only the finished `dist/`. The `Node.js CI`
 workflow already uploads it as the `www` artifact.
 

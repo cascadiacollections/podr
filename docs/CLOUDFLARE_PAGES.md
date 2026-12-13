@@ -25,7 +25,7 @@ Environment variables, for both production and preview:
 
 | Variable | Value | Why |
 | --- | --- | --- |
-| `NODE_VERSION` | `24` | Matches `.node-version` and `engines` in `package.json` |
+| `NODE_VERSION` | `26` | Matches `.node-version` and `engines` in `package.json`. Set in the Pages project, not in this repository. |
 | `NODE_ENV` | `production` | |
 | `NODE_OPTIONS` | `--max-old-space-size=4096` | |
 | `YARN_ENABLE_IMMUTABLE_INSTALLS` | `false` | |

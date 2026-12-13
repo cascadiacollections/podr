@@ -21,7 +21,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ### Prerequisites
 
-- **Node.js**: Version 24+ LTS (recommended)
+- **Node.js**: Version 26+ LTS (recommended)
 - **Yarn**: Version 1.22+ or 4+
 - **Git**: Version 2.0+
 - **GitHub Account**: For submitting pull requests
@@ -77,7 +77,7 @@ For a consistent development environment, use the dev container:
 # "Dev Containers: Reopen in Container"
 ```
 
-The dev container uses the Node.js 24 image and preinstalls GitHub CLI, Git LFS, and Yarn cache support. The root project uses Yarn; use npm only inside `packages/webpack-api-inliner-plugin/`, which has its own `package-lock.json` for publishing.
+The dev container uses the Node.js 26 image and preinstalls GitHub CLI, Git LFS, and Yarn cache support. The root project uses Yarn; use npm only inside `packages/webpack-api-inliner-plugin/`, which has its own `package-lock.json` for publishing.
 
 ## 🔧 Making Changes
 

@@ -45,7 +45,7 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version: 24
+        node-version-file: .nvmrc
         cache: 'npm'
         cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
 
@@ -94,7 +94,7 @@ jobs:
     - name: Setup Node
       uses: actions/setup-node@v7
       with:
-        node-version: 24
+        node-version-file: .nvmrc
         cache: 'npm'  
         cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
         registry-url: 'https://npm.pkg.github.com'

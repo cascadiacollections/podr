@@ -20,9 +20,12 @@ jobs:
     # the runner you register (Codeberg's hosted runners use codeberg-tiny etc.).
     runs-on: docker
     container:
-      image: node:24-bookworm # ships Yarn 1.22, same as GitHub's runner
+      # Official node:26 images do not ship Yarn. node:24-bookworm did (Yarn 1.22).
+      image: node:26-bookworm
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v4
+      - name: Install Yarn 1.22
+        run: npm install --global yarn@1.22.22
       - run: bash scripts/ci.sh install
       - run: bash scripts/ci.sh audit
         continue-on-error: true
