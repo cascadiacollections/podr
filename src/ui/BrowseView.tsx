@@ -1,7 +1,7 @@
 import { Fragment, FunctionComponent } from 'preact';
 
 import { IFeed } from '../utils/AppContext';
-import { HOME_LEDE } from './homeCopy';
+import { HOME_FEATURES, HOME_HEADING, HOME_LEDE } from './homeCopy';
 import { PodcastCard } from './PodcastCard';
 
 /**
@@ -106,7 +106,15 @@ export const BrowseView: FunctionComponent<IBrowseViewProps> = ({
 
   return (
     <Fragment>
-      <p className="home-lede">{HOME_LEDE}</p>
+      <div className="home-intro">
+        <h1 className="home-title">{HOME_HEADING}</h1>
+        <p className="home-lede">{HOME_LEDE}</p>
+        <ul className="home-features">
+          {HOME_FEATURES.map((feature: string) => (
+            <li key={feature}>{feature}</li>
+          ))}
+        </ul>
+      </div>
       {searchResults.length > 0 ? (
         <section className="section" aria-labelledby="search-results-heading">
           <div className="section__header">

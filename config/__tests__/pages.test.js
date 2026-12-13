@@ -61,6 +61,9 @@ describe('prerendered documents', () => {
 
     expect(home.body).toContain(HOME_DESCRIPTION);
     expect(home.description).toBe(HOME_DESCRIPTION);
+    expect(HOME_TITLE).toBe('Podr | Free podcast player for the web');
+    expect(home.body.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(home.body).toContain('<h1 class="home-title">Podr podcast player</h1>');
     expect(read('src/ui/homeCopy.ts')).toContain(`'${HOME_DESCRIPTION}'`);
     expect(home.body).toContain('>Podr</span>');
     expect(privacy.title).toBe(PRIVACY_TITLE);
