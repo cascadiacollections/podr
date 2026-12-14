@@ -23,8 +23,15 @@ const PIECES = [
   '&#65;', '&#x41;', '<', '>', '&', '<3', '<li>', '<ul>', '</ul>', '<select>', '<option>', '<div>', '</div>',
   '<listing>', '<body>', '<html>', '</body>',
   '<hr>', '<img src=x>', '<input>', '<span a=b>', '<image>', '<p/>', '</br>', '<math>',
+  // Tree rules, odd tag spellings, and character references the parser remaps
+  '<table>', '</table>', '<tr>', '<td>', '</td>', '<caption>', '<frameset>', '<noscript>', '<rb>',
+  '<P>', '</P >', '<p\n>', '<BR/>', '<SCRIPT>', '</>', '<a/b>', '<a title=\'>\'>', '<![CDATA[', 'x]]>',
+  '&amp', '&lt', '&not', '&notit;', '&ampere;', '&#0;', '&#128;', '&#x9F;', '&#150;', '&#xD800;',
+  '&#x110000;', '&#65', '&#;', '\t', '\r', '\f', '\u00a0',
 ];
 
+// HTML_SCAN_RUNS raises the number of fragments for a longer local search.
+const RUNS = Number(process.env.HTML_SCAN_RUNS ?? 3000);
 
 function textOf(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
@@ -63,11 +70,11 @@ describe('readHtmlText agrees with DOMParser', () => {
     expect(toPlainText('a<pre>\nb</pre>')).toBe('ab');
   });
 
-  it('agrees with DOMParser on 3000 seeded fragments', () => {
+  it(`agrees with DOMParser on ${RUNS} seeded fragments`, () => {
     const rand = mulberry32(0x5eed);
     const failures: Array<{ html: string; scan: string; dom: string }> = [];
 
-    for (let i = 0; i < 3000; i++) {
+    for (let i = 0; i < RUNS; i++) {
       const n = 1 + Math.floor(rand() * 8);
       let html = '';
       for (let j = 0; j < n; j++) {
