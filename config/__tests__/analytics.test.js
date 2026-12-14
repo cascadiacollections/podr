@@ -1,4 +1,9 @@
-const { resolveAnalyticsConfig, SUPPORTED_PROVIDERS } = require('../analytics');
+const {
+  GTAG_CONNECT_ORIGINS,
+  GTAG_SCRIPT_ORIGINS,
+  resolveAnalyticsConfig,
+  SUPPORTED_PROVIDERS,
+} = require('../analytics');
 
 describe('resolveAnalyticsConfig', () => {
   it('injects nothing when no provider is configured', () => {
@@ -28,7 +33,22 @@ describe('resolveAnalyticsConfig', () => {
     expect(provider).toBe('gtag');
     expect(snippet).toContain('https://www.googletagmanager.com/gtag/js?id=G-19Z3SPSJPY');
     expect(snippet).toContain("gtag('config', 'G-19Z3SPSJPY')");
-    expect(origins).toContain('https://www.googletagmanager.com');
+    // Apex hosts are required. `https://*.analytics.google.com` does not match
+    // the host gtag posts page_view to, and the collect fallback is www.google.com.
+    expect(origins).toEqual([
+      'https://www.googletagmanager.com',
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://analytics.google.com',
+      'https://www.google.com',
+    ]);
+    expect(GTAG_SCRIPT_ORIGINS).toEqual(['https://www.googletagmanager.com']);
+    expect(GTAG_CONNECT_ORIGINS).toEqual([
+      'https://*.google-analytics.com',
+      'https://*.analytics.google.com',
+      'https://analytics.google.com',
+      'https://www.google.com',
+    ]);
   });
 
   it('builds the Umami snippet and reports its origin for the CSP', () => {

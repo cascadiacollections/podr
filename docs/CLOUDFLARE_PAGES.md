@@ -39,8 +39,11 @@ Environment variables, for both production and preview:
   the file into `dist/`; webpack does not emit it. A test in
   `config/__tests__/securityHeaders.test.js` keeps its security headers in
   step with the self-hosted nginx and Caddy configurations in `deploy/`.
-  Anything only the hosted site allows (Google Analytics, AdSense, the hosted
-  API origin, HSTS preload) is declared in that test.
+  Anything only the hosted site allows (Google Analytics, including the
+  `analytics.google.com` and `www.google.com` collect hosts the `*.` sources
+  do not cover, AdSense, the Cloudflare Web Analytics beacon at
+  `https://static.cloudflareinsights.com` and `https://cloudflareinsights.com`,
+  the hosted API origin, HSTS preload) is declared in that test.
 - **`/` and `/privacy` are files.** The build emits `index.html`,
   `privacy.html`, and `privacy/index.html`, each with its own title,
   description, canonical, and visible text. `privacy.html` is what Pages
