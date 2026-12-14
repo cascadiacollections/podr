@@ -25,6 +25,7 @@ const PIECES = [
   '<hr>', '<img src=x>', '<input>', '<span a=b>', '<image>', '<p/>', '</br>', '<math>',
 ];
 
+
 function textOf(html: string): string {
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
@@ -41,6 +42,18 @@ describe('readHtmlText agrees with DOMParser', () => {
     ['Notes<!--x--!>Guest: Ada<!-- y -->', 'NotesGuest: Ada'],
   ])('keeps text after an abruptly closed comment: %s', (html: string, expected: string) => {
     expect(textOf(html)).toBe(expected);
+    expect(toPlainText(html)).toBe(expected);
+  });
+
+  // A table moves stray text out in front of it (foster parenting), and a
+  // frameset discards the text after it. Both are tree rules a scan can't
+  // follow, so the reader must refuse and let DOMParser decide.
+  it.each([
+    ['a<table>b<tr><td>c</td></tr>d</table>e', 'abdce'],
+    ['<frameset>Guest list', ''],
+  ])('leaves %s to the parser', (html: string, expected: string) => {
+    expect(readHtmlText(html)).toBeNull();
+    expect(norm(textOf(html))).toBe(expected);
     expect(toPlainText(html)).toBe(expected);
   });
 
