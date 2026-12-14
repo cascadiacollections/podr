@@ -15,6 +15,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { GTAG_CONNECT_ORIGINS, GTAG_SCRIPT_ORIGINS } = require('../analytics');
 
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -38,16 +39,20 @@ const ADSENSE_SOURCES = [
 const HOSTED_ONLY_SOURCES = {
   'script-src': [
     // Google Analytics (gtag), configured for podrapp.com only.
-    'https://www.googletagmanager.com',
+    ...GTAG_SCRIPT_ORIGINS,
+    // Cloudflare Web Analytics beacon.min.js, injected by Pages.
+    'https://static.cloudflareinsights.com',
     ...ADSENSE_SOURCES,
   ],
   'img-src': ADSENSE_SOURCES,
   'connect-src': [
     // The hosted Podr API; self-hosted builds serve it same-origin.
     'https://podr-service.cascadiacollections.workers.dev',
-    // Google Analytics collect endpoints.
-    'https://*.google-analytics.com',
-    'https://*.analytics.google.com',
+    // gtag collect hosts, from config/analytics.js. The apex hosts are
+    // required: `*.analytics.google.com` does not match analytics.google.com.
+    ...GTAG_CONNECT_ORIGINS,
+    // Cloudflare Web Analytics beacon, injected by Pages rather than the build.
+    'https://cloudflareinsights.com',
     ...ADSENSE_SOURCES,
   ],
   'frame-src': [

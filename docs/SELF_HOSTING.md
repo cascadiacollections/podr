@@ -273,15 +273,22 @@ A misconfiguration fails the build rather than shipping a broken snippet — a
 provider with no host, a non-HTTPS host, or a missing site id all stop the build
 with a message naming the variable.
 
-The build prints the origin your Content-Security-Policy has to allow:
+The build prints every origin your Content-Security-Policy has to allow:
 
 ```
 [podr] analytics provider: umami (Content-Security-Policy must allow https://stats.example.org)
 ```
 
-Add that origin to both `script-src` and `connect-src` in whichever server
-configuration you installed. The shipped configurations list no analytics origin,
-matching the tracker-free default.
+Umami, Plausible, and GoatCounter serve the script and the collect endpoint
+from that one origin, so add it to both `script-src` and `connect-src`. `gtag`
+prints several hosts, and a `https://*.example.com` source does not match
+`example.com` itself. Allow `https://www.googletagmanager.com` in `script-src`
+only. Allow `https://*.google-analytics.com`,
+`https://*.analytics.google.com`, `https://analytics.google.com`, and
+`https://www.google.com` in `connect-src` only: gtag posts `page_view` to
+`https://analytics.google.com/g/collect` and falls back to
+`https://www.google.com/g/collect`. The shipped configurations list no
+analytics origin, matching the tracker-free default.
 
 ## Content Security Policy for a self-hosted service
 
