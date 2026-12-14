@@ -34,6 +34,13 @@ const RAW_TAGS = new Set([
 const LEADING_NEWLINE_TAGS = new Set(['pre', 'listing']);
 
 /**
+ * Tags whose tree rules move or drop text: a table moves stray text out in
+ * front of itself (foster parenting), and a frameset discards the text after
+ * it. A scan can't follow either, so they refuse it.
+ */
+const TREE_TAGS = new Set(['table', 'frameset']);
+
+/**
  * Named character references this scan will decode. Anything else, including a
  * name that is only a prefix of a real reference (`&ampere;`), refuses the
  * scan so the HTML parser can apply the longest-match rule.
@@ -329,7 +336,7 @@ function skipTag(value: string, index: number): number | null {
 
   const name = value.slice(nameStart, cursor).toLowerCase();
 
-  if (RAW_TAGS.has(name) || LEADING_NEWLINE_TAGS.has(name)) {
+  if (RAW_TAGS.has(name) || LEADING_NEWLINE_TAGS.has(name) || TREE_TAGS.has(name)) {
     return null;
   }
 
