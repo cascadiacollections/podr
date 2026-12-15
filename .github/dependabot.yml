@@ -8,28 +8,28 @@
 version: 2
 
 updates:
-  - package-ecosystem: "npm"
+  - package-ecosystem: 'npm'
     directories:
-      - "/"
-      - "/packages/webpack-api-inliner-plugin"
+      - '/'
+      - '/packages/webpack-api-inliner-plugin'
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "America/Los_Angeles"
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'America/Los_Angeles'
     assignees:
-      - "KevinTCoughlin"
+      - 'KevinTCoughlin'
     labels:
-      - "dependencies"
+      - 'dependencies'
     commit-message:
-      prefix: "deps"
-      prefix-development: "deps-dev"
-      include: "scope"
+      prefix: 'deps'
+      prefix-development: 'deps-dev'
+      include: 'scope'
     open-pull-requests-limit: 10
-    versioning-strategy: "increase"
+    versioning-strategy: 'increase'
     groups:
       npm:
-        patterns: ["*"]
+        patterns: ['*']
     # `typescript` is pinned to @typescript/typescript6 (the compiler API).
     # Heft, typescript-eslint, ts-jest, and ts-node import that package and
     # cannot use TypeScript 7.1's API yet. `@typescript/native` is the exact
@@ -37,52 +37,52 @@ updates:
     # when that release ships. The published plugin under
     # packages/webpack-api-inliner-plugin pins the same RC.
     ignore:
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@typescript/native"
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@typescript/native'
     cooldown:
       default-days: 7
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
-      day: "tuesday"
-      time: "10:00"
-      timezone: "America/Los_Angeles"
+      interval: 'weekly'
+      day: 'tuesday'
+      time: '10:00'
+      timezone: 'America/Los_Angeles'
     assignees:
-      - "KevinTCoughlin"
+      - 'KevinTCoughlin'
     labels:
-      - "dependencies"
+      - 'dependencies'
     commit-message:
-      prefix: "ci"
-      include: "scope"
+      prefix: 'ci'
+      include: 'scope'
     open-pull-requests-limit: 3
     groups:
       github-actions:
-        patterns: ["*"]
+        patterns: ['*']
     cooldown:
       default-days: 7
 
   # The dev container uses an image reference in devcontainer.json (no
   # Dockerfile), which the docker ecosystem cannot read.
-  - package-ecosystem: "devcontainers"
-    directory: "/"
+  - package-ecosystem: 'devcontainers'
+    directory: '/'
     schedule:
-      interval: "weekly"
-      day: "wednesday"
-      time: "11:00"
-      timezone: "America/Los_Angeles"
+      interval: 'weekly'
+      day: 'wednesday'
+      time: '11:00'
+      timezone: 'America/Los_Angeles'
     assignees:
-      - "KevinTCoughlin"
+      - 'KevinTCoughlin'
     labels:
-      - "dependencies"
+      - 'dependencies'
     commit-message:
-      prefix: "docker"
-      include: "scope"
+      prefix: 'docker'
+      include: 'scope'
     open-pull-requests-limit: 2
     groups:
       devcontainers:
-        patterns: ["*"]
+        patterns: ['*']
     cooldown:
       default-days: 7

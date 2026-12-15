@@ -36,7 +36,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
 
   // Waiting for load keeps registration off the critical path
   if (document.readyState !== 'complete') {
-    await new Promise<void>((resolve) => {
+    await new Promise<void>(resolve => {
       window.addEventListener('load', () => resolve(), { once: true });
     });
   }
@@ -59,7 +59,7 @@ export async function unregisterServiceWorker(): Promise<void> {
 
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map((registration) => registration.unregister()));
+    await Promise.all(registrations.map(registration => registration.unregister()));
   } catch {
     // Nothing to clean up
   }

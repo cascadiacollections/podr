@@ -2,10 +2,7 @@ module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'jsdom',
   roots: ['<rootDir>/src'],
-  testMatch: [
-    '**/__tests__/**/*.test.(ts|tsx|js|jsx)',
-    '**/?(*.)+(spec|test).(ts|tsx|js|jsx)'
-  ],
+  testMatch: ['**/__tests__/**/*.test.(ts|tsx|js|jsx)', '**/?(*.)+(spec|test).(ts|tsx|js|jsx)'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'mjs'],
   extensionsToTreatAsEsm: ['.ts', '.tsx'],
 
@@ -23,33 +20,24 @@ module.exports = {
       branches: 30,
       functions: 25,
       lines: 30,
-      statements: 30
-    }
+      statements: 30,
+    },
   },
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
     '!src/**/__tests__/**',
     '!src/**/*.test.{ts,tsx}',
-    '!**/node_modules/**'
+    '!**/node_modules/**',
   ],
-  testPathIgnorePatterns: [
-    '/node_modules/',
-    '/dist/',
-    '/lib/'
-  ],
+  testPathIgnorePatterns: ['/node_modules/', '/dist/', '/lib/'],
   transform: {
-    '^.+\\.(ts|tsx|js|jsx|mjs)$': 'babel-jest'
+    '^.+\\.(ts|tsx|js|jsx|mjs)$': 'babel-jest',
   },
-  transformIgnorePatterns: [
-    'node_modules/(?!(preact|@preact|@testing-library)/)'
-  ],
+  transformIgnorePatterns: ['node_modules/(?!(preact|@preact|@testing-library)/)'],
   moduleNameMapper: {
     '\\.(css|less|scss|sass)$': '<rootDir>/__mocks__/styleMock.js',
-    '\\.(gif|ttf|eot|svg|png)$': '<rootDir>/__mocks__/fileMock.js'
+    '\\.(gif|ttf|eot|svg|png)$': '<rootDir>/__mocks__/fileMock.js',
   },
-  setupFilesAfterEnv: [
-    '<rootDir>/config/jest.setup.js',
-    '<rootDir>/src/ui/__tests__/setup.ts'
-  ]
+  setupFilesAfterEnv: ['<rootDir>/config/jest.setup.js', '<rootDir>/src/ui/__tests__/setup.ts'],
 };

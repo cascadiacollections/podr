@@ -7,7 +7,7 @@ import {
   getLinkedFeedUrl,
   getPageUrl,
   IPodcastHistoryState,
-  scrollToPosition
+  scrollToPosition,
 } from './appModel';
 
 export interface IPodcastNavigation {
@@ -36,18 +36,21 @@ export const usePodcastNavigation = (
     scrollToPosition(browseScrollRef.current);
   }, [browseScrollRef, selectedFeed]);
 
-  const openPodcast = useCallback((feed: IFeed) => {
-    browseScrollRef.current = window.scrollY;
+  const openPodcast = useCallback(
+    (feed: IFeed) => {
+      browseScrollRef.current = window.scrollY;
 
-    window.history.pushState(
-      { podrFeed: feed, podrPushed: true } satisfies IPodcastHistoryState,
-      '',
-      getPageUrl(feed.feedUrl)
-    );
+      window.history.pushState(
+        { podrFeed: feed, podrPushed: true } satisfies IPodcastHistoryState,
+        '',
+        getPageUrl(feed.feedUrl)
+      );
 
-    selectedFeed.value = feed;
-    scrollToPosition(0);
-  }, [browseScrollRef, selectedFeed]);
+      selectedFeed.value = feed;
+      scrollToPosition(0);
+    },
+    [browseScrollRef, selectedFeed]
+  );
 
   const closePodcast = useCallback(() => {
     if ((window.history.state as IPodcastHistoryState | null)?.podrPushed) {
@@ -70,7 +73,7 @@ export const usePodcastNavigation = (
         collectionName: '',
         feedUrl: linkedFeedUrl,
         artworkUrl100: '',
-        artworkUrl600: ''
+        artworkUrl600: '',
       };
 
       window.history.replaceState({ podrFeed: linked } satisfies IPodcastHistoryState, '');

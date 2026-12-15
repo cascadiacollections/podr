@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { act } from 'preact/test-utils';
+
 import { debugFlags } from '../debug';
 import { changedProps, describeRender, installRenderLogger } from '../renderLogger';
 

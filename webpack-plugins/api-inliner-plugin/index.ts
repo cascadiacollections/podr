@@ -7,13 +7,10 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+
 import type { Compilation, Compiler } from 'webpack';
 
-import type {
-  IApiInlinerConfiguration,
-  IApiInlinerPlugin,
-  IEndpointConfig
-} from './interfaces';
+import type { IApiInlinerConfiguration, IApiInlinerPlugin, IEndpointConfig } from './interfaces';
 
 // Try to load HtmlWebpackPlugin (optional peer dependency)
 let HtmlWebpackPlugin: unknown;
@@ -22,7 +19,9 @@ try {
   HtmlWebpackPlugin = require('html-webpack-plugin');
 } catch {
   // HtmlWebpackPlugin is optional - inlining as window variables won't work without it
-  console.warn('ApiInlinerPlugin: html-webpack-plugin not found, window variable inlining will be disabled.');
+  console.warn(
+    'ApiInlinerPlugin: html-webpack-plugin not found, window variable inlining will be disabled.'
+  );
 }
 
 /**
@@ -40,7 +39,7 @@ const DEFAULT_CONFIG = {
   outputPath: '',
   emitDeclarationFile: false,
   declarationFilePath: 'api-inliner.d.ts',
-  defaultType: 'any'
+  defaultType: 'any',
 } as const satisfies Partial<IApiInlinerConfiguration>;
 
 /**
@@ -84,7 +83,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     // Initialize immutable state
     this.#state = Object.freeze({
       options: mergedOptions,
-      dataStore: new Map<string, ReadonlyDataStoreEntry>()
+      dataStore: new Map<string, ReadonlyDataStoreEntry>(),
     });
   }
 
@@ -94,14 +93,16 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
   #createImmutableConfig(options: IApiInlinerConfiguration): Readonly<IApiInlinerConfiguration> {
     const endpoints = Array.isArray(options.endpoints)
       ? [...options.endpoints].map(endpoint => Object.freeze({ ...endpoint }))
-      : (options.endpoints && typeof options.endpoints === 'object' && !Array.isArray(options.endpoints))
+      : options.endpoints &&
+          typeof options.endpoints === 'object' &&
+          !Array.isArray(options.endpoints)
         ? [Object.freeze({ ...(options.endpoints as IEndpointConfig) })]
         : [];
 
     return Object.freeze({
       ...DEFAULT_CONFIG,
       ...options,
-      endpoints
+      endpoints,
     });
   }
 
@@ -161,13 +162,16 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     }
 
     // After the emit phase, generate the TypeScript declaration file if enabled
-    compiler.hooks.afterEmit.tapAsync('ApiInlinerPlugin', async (compilation: Compilation, callback: () => void) => {
-      if (this.#state.options.emitDeclarationFile && this.#state.dataStore.size > 0) {
-        await this.#generateDeclarationFile(webpackOutputPath);
-      }
+    compiler.hooks.afterEmit.tapAsync(
+      'ApiInlinerPlugin',
+      async (compilation: Compilation, callback: () => void) => {
+        if (this.#state.options.emitDeclarationFile && this.#state.dataStore.size > 0) {
+          await this.#generateDeclarationFile(webpackOutputPath);
+        }
 
-      callback();
-    });
+        callback();
+      }
+    );
   }
 
   /**
@@ -183,7 +187,10 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       // Hook into the HTML generation process
       hooks.beforeEmit.tapAsync(
         'ApiInlinerPlugin',
-        (data: { html: string }, callback: (error: Error | null, data: { html: string }) => void) => {
+        (
+          data: { html: string },
+          callback: (error: Error | null, data: { html: string }) => void
+        ) => {
           const updatedData = this.#injectScriptTags(data);
           callback(null, updatedData);
         }
@@ -205,10 +212,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       return data;
     }
 
-    const injectedHtml = data.html.replace(
-      '</head>',
-      `${scriptTags.join('\n')}\n</head>`
-    );
+    const injectedHtml = data.html.replace('</head>', `${scriptTags.join('\n')}\n</head>`);
 
     return { ...data, html: injectedHtml };
   }
@@ -226,9 +230,11 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
    * Check if an endpoint should be inlined
    */
   #shouldInlineEndpoint(endpoint: Readonly<IEndpointConfig>): boolean {
-    return endpoint.inlineAsVariable ??
-           this.#state.options.inlineAsVariable ??
-           DEFAULT_CONFIG.inlineAsVariable;
+    return (
+      endpoint.inlineAsVariable ??
+      this.#state.options.inlineAsVariable ??
+      DEFAULT_CONFIG.inlineAsVariable
+    );
   }
 
   /**
@@ -240,19 +246,22 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       (Array.isArray(this.#state.options.endpoints)
         ? this.#state.options.endpoints
         : [this.#state.options.endpoints]
-      ).map(endpoint =>
-        this.#processEndpoint(endpoint, webpackOutputPath)
-      )
+      ).map(endpoint => this.#processEndpoint(endpoint, webpackOutputPath))
     );
 
     // Update data store immutably with successful results
     const newEntries = endpointResults
       .map((result, index) => ({
         result,
-        endpoint: this.#state.options.endpoints[index]!
+        endpoint: this.#state.options.endpoints[index]!,
       }))
-      .filter((item): item is { result: PromiseFulfilledResult<ReadonlyDataStoreEntry>; endpoint: Readonly<IEndpointConfig> } =>
-        item.result.status === 'fulfilled'
+      .filter(
+        (
+          item
+        ): item is {
+          result: PromiseFulfilledResult<ReadonlyDataStoreEntry>;
+          endpoint: Readonly<IEndpointConfig>;
+        } => item.result.status === 'fulfilled'
       )
       .map(({ result, endpoint }) => [endpoint.url, result.value] as const);
 
@@ -270,9 +279,8 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     webpackOutputPath: string
   ): Promise<ReadonlyDataStoreEntry> {
     const shouldFetchFromApi = this.#shouldFetchFromApi(endpoint);
-    const shouldSaveAsFile = endpoint.saveAsFile ??
-                           this.#state.options.saveAsFile ??
-                           DEFAULT_CONFIG.saveAsFile;
+    const shouldSaveAsFile =
+      endpoint.saveAsFile ?? this.#state.options.saveAsFile ?? DEFAULT_CONFIG.saveAsFile;
 
     // Generate output path for this endpoint
     const outputPath = await this.#prepareOutputPath(endpoint, shouldSaveAsFile, webpackOutputPath);
@@ -286,7 +294,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     // Create immutable data store entry
     const entry: ReadonlyDataStoreEntry = Object.freeze({
       data,
-      endpoint: Object.freeze({ ...endpoint })
+      endpoint: Object.freeze({ ...endpoint }),
     });
 
     // Process the data (save to file, log, call callbacks)
@@ -299,13 +307,11 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
    * Determine if we should fetch from API based on configuration
    */
   #shouldFetchFromApi(endpoint: Readonly<IEndpointConfig>): boolean {
-    const alwaysFetchFromApi = endpoint.alwaysFetchFromApi ??
-                              this.#state.options.alwaysFetchFromApi ??
-                              true;
+    const alwaysFetchFromApi =
+      endpoint.alwaysFetchFromApi ?? this.#state.options.alwaysFetchFromApi ?? true;
 
-    const production = endpoint.production ??
-                      this.#state.options.production ??
-                      DEFAULT_CONFIG.production;
+    const production =
+      endpoint.production ?? this.#state.options.production ?? DEFAULT_CONFIG.production;
 
     return alwaysFetchFromApi || production;
   }
@@ -323,11 +329,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     }
 
     const outputPathBase = this.#state.options.outputPath ?? '';
-    const outputPath = path.resolve(
-      webpackOutputPath,
-      outputPathBase,
-      endpoint.outputFile
-    );
+    const outputPath = path.resolve(webpackOutputPath, outputPathBase, endpoint.outputFile);
 
     // Ensure the output directory exists
     await fs.mkdir(path.dirname(outputPath), { recursive: true });
@@ -349,7 +351,10 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
   /**
    * Fetch data from API or use fallback
    */
-  async #fetchData(endpoint: Readonly<IEndpointConfig>, shouldFetchFromApi: boolean): Promise<unknown> {
+  async #fetchData(
+    endpoint: Readonly<IEndpointConfig>,
+    shouldFetchFromApi: boolean
+  ): Promise<unknown> {
     if (!shouldFetchFromApi) {
       return endpoint.fallbackData ?? {};
     }
@@ -362,7 +367,10 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
         this.#state.options.retryCount
       );
     } catch (error) {
-      console.error(`ApiInlinerPlugin: Error fetching from ${endpoint.url}:`, (error as Error).message);
+      console.error(
+        `ApiInlinerPlugin: Error fetching from ${endpoint.url}:`,
+        (error as Error).message
+      );
 
       // Call onError callback if provided
       this.#state.options.onError?.(error as Error, endpoint);
@@ -406,8 +414,10 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
    * Get variable name for an endpoint
    */
   #getVariableName(endpoint: Readonly<IEndpointConfig>): string {
-    return endpoint.variableName ??
-           `${this.#state.options.variablePrefix}_${this.#getVariableNameFromUrl(endpoint.url)}`;
+    return (
+      endpoint.variableName ??
+      `${this.#state.options.variablePrefix}_${this.#getVariableNameFromUrl(endpoint.url)}`
+    );
   }
 
   /**
@@ -421,10 +431,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
 
     // Get declaration file path
     const declarationFilePathBase = this.#state.options.declarationFilePath ?? '';
-    const declarationFilePath = path.resolve(
-      webpackOutputPath,
-      declarationFilePathBase
-    );
+    const declarationFilePath = path.resolve(webpackOutputPath, declarationFilePathBase);
 
     // Create directory if it doesn't exist
     await fs.mkdir(path.dirname(declarationFilePath), { recursive: true });
@@ -461,9 +468,7 @@ export {}; // This file is a module
       .filter(entry => this.#shouldInlineEndpoint(entry.endpoint))
       .map(entry => {
         const variableName = this.#getVariableName(entry.endpoint);
-        const typeRef = entry.endpoint.typeReference ??
-                       this.#state.options.defaultType ??
-                       'any';
+        const typeRef = entry.endpoint.typeReference ?? this.#state.options.defaultType ?? 'any';
 
         return `    ${variableName}: ${typeRef};`;
       })
@@ -487,10 +492,10 @@ export {}; // This file is a module
       method: 'GET',
       ...requestOptions,
       headers: Object.freeze({
-        'Accept': 'application/json',
-        ...((requestOptions as any).headers ?? {})
+        Accept: 'application/json',
+        ...((requestOptions as any).headers ?? {}),
       }),
-      ...(typeof timeout === 'number' ? { signal: AbortSignal.timeout(timeout) } : {})
+      ...(typeof timeout === 'number' ? { signal: AbortSignal.timeout(timeout) } : {}),
     });
 
     // Function to attempt the fetch with retries and exponential backoff
@@ -505,7 +510,9 @@ export {}; // This file is a module
           // Retry on 5xx errors if we have retries left
           if (response.status >= 500 && retriesLeft > 0) {
             const delay = Math.min(1000 * Math.pow(2, attempt), 5000); // Exponential backoff, max 5s
-            console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error in ${delay}ms (${retriesLeft} attempts left)`);
+            console.log(
+              `ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error in ${delay}ms (${retriesLeft} attempts left)`
+            );
             await new Promise(resolve => setTimeout(resolve, delay));
             return fetchWithRetry(retriesLeft - 1, attempt + 1);
           }
@@ -515,12 +522,13 @@ export {}; // This file is a module
 
         // Parse JSON response
         return await response.json();
-
       } catch (error) {
         // Handle network errors and retries
         if (retriesLeft > 0 && !(error instanceof SyntaxError)) {
           const delay = Math.min(1000 * Math.pow(2, attempt), 5000); // Exponential backoff, max 5s
-          console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${(error as Error).message} in ${delay}ms (${retriesLeft} attempts left)`);
+          console.log(
+            `ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${(error as Error).message} in ${delay}ms (${retriesLeft} attempts left)`
+          );
           await new Promise(resolve => setTimeout(resolve, delay));
           return fetchWithRetry(retriesLeft - 1, attempt + 1);
         }
@@ -541,9 +549,7 @@ export {}; // This file is a module
       const pathSegments = url.pathname.split('/').filter(Boolean);
 
       // Use the last segment of the path, or hostname if path is empty
-      const baseSegment = pathSegments.length > 0
-        ? pathSegments.at(-1)!
-        : url.hostname;
+      const baseSegment = pathSegments.length > 0 ? pathSegments.at(-1)! : url.hostname;
 
       // Replace non-alphanumeric characters with underscores and convert to uppercase
       return baseSegment

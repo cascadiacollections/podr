@@ -443,7 +443,9 @@ button {
   color: var(--text);
   font-size: 1.25rem;
   line-height: 1;
-  transition: color var(--duration) ease, border-color var(--duration) ease;
+  transition:
+    color var(--duration) ease,
+    border-color var(--duration) ease;
 }
 
 .promo-banner__dismiss:hover {
@@ -627,7 +629,9 @@ button {
   color: var(--text-muted);
   font-size: 0.9375rem;
   line-height: 1;
-  transition: color var(--duration) ease, border-color var(--duration) ease;
+  transition:
+    color var(--duration) ease,
+    border-color var(--duration) ease;
 }
 
 @supports not (background-color: color-mix(in srgb, white 50%, transparent)) {
@@ -675,7 +679,9 @@ button {
   color: var(--text-muted);
   font-size: 0.9375rem;
   font-weight: 550;
-  transition: color var(--duration) ease, background-color var(--duration) ease;
+  transition:
+    color var(--duration) ease,
+    background-color var(--duration) ease;
 }
 
 .back-button:hover {
@@ -756,7 +762,9 @@ button {
   background-color: var(--surface);
   font-size: 0.875rem;
   font-weight: 600;
-  transition: border-color var(--duration) ease, color var(--duration) ease;
+  transition:
+    border-color var(--duration) ease,
+    color var(--duration) ease;
 }
 
 .pill-button:hover {
@@ -870,7 +878,9 @@ button {
   font-size: 0.75rem;
   /* The play triangle reads as off-centre at its geometric centre */
   text-indent: 0.125em;
-  transition: background-color var(--duration) ease, color var(--duration) ease;
+  transition:
+    background-color var(--duration) ease,
+    color var(--duration) ease;
 }
 
 .episode:not(.episode--unavailable):hover .episode__play,
@@ -935,7 +945,9 @@ button {
   color: var(--text);
   font-size: 0.875rem;
   font-weight: 550;
-  transition: border-color var(--duration) ease, color var(--duration) ease;
+  transition:
+    border-color var(--duration) ease,
+    color var(--duration) ease;
 }
 
 .button-quiet:hover {

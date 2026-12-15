@@ -73,7 +73,7 @@ function useApiInliner(variableName, jsonPath, options) {
     const [error, setError] = useState(null);
     // Memoize options stringification to avoid recomputation on every render
     // This is more efficient than stringifying in the dependency array
-    const optionsKey = useMemo(() => options ? JSON.stringify(options) : undefined, [options]);
+    const optionsKey = useMemo(() => (options ? JSON.stringify(options) : undefined), [options]);
     // Memoize the stable options object
     const stableOptions = useMemo(() => options, [optionsKey]);
     useEffect(() => {
@@ -99,7 +99,7 @@ function useApiInliner(variableName, jsonPath, options) {
         // Fall back to static JSON file
         fetch(`/${jsonPath}`, {
             ...stableOptions,
-            signal: abortController.signal
+            signal: abortController.signal,
         })
             .then(response => {
             if (!response.ok) {

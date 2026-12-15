@@ -214,7 +214,11 @@ export function parseDuration(value: unknown): number {
  * @param usedGuids - Guids already given to earlier entries of the same feed
  * @returns A normalized feed item
  */
-function toFeedItem(entry: Record<string, unknown>, index: number, usedGuids: Set<string>): IFeedItem {
+function toFeedItem(
+  entry: Record<string, unknown>,
+  index: number,
+  usedGuids: Set<string>
+): IFeedItem {
   const enclosure = isRecord(entry.enclosure) ? entry.enclosure : {};
   const rawTitle = toText(entry.title);
   const title = rawTitle || 'Untitled episode';

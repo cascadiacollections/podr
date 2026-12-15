@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
     paths:
-      - ".devcontainer/**"
-      - ".github/workflows/codespaces-prebuilds-manual.yml"
+      - '.devcontainer/**'
+      - '.github/workflows/codespaces-prebuilds-manual.yml'
 
 permissions:
   contents: read

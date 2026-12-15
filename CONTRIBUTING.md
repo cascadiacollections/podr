@@ -139,6 +139,7 @@ type(scope): description
 ```
 
 **Types:**
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation changes
@@ -211,9 +212,9 @@ interface ComponentProps {
   onAction?: () => void;
 }
 
-export const Component: FunctionComponent<ComponentProps> = ({ 
-  title, 
-  onAction 
+export const Component: FunctionComponent<ComponentProps> = ({
+  title,
+  onAction
 }) => {
   const [state, setState] = useState<string>('');
 
@@ -247,14 +248,14 @@ export const Component: FunctionComponent<ComponentProps> = ({
   &__input {
     // Styles
   }
-  
+
   &__button {
     // Styles
   }
 }
 
 // Avoid ❌
-div.search form input[type="text"] {
+div.search form input[type='text'] {
   // Too specific
 }
 ```
@@ -278,10 +279,10 @@ describe('Search Component', () => {
   it('should render search input', () => {
     // Arrange
     const props = { placeholder: 'Search podcasts' };
-    
+
     // Act
     render(<Search {...props} />);
-    
+
     // Assert
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Search podcasts')).toBeInTheDocument();
@@ -291,12 +292,12 @@ describe('Search Component', () => {
     // Arrange
     const onSearch = jest.fn();
     render(<Search onSearch={onSearch} />);
-    
+
     // Act
     const input = screen.getByRole('searchbox');
     fireEvent.change(input, { target: { value: 'test' } });
     fireEvent.submit(screen.getByRole('form'));
-    
+
     // Assert
     expect(onSearch).toHaveBeenCalledWith('test');
   });
@@ -333,30 +334,28 @@ yarn test --testNamePattern="search"
 
 ### Documentation Style
 
-```typescript
+````typescript
 /**
  * Searches for podcasts matching the query
- * 
+ *
  * @param query - Search term to filter podcasts
  * @param options - Optional search configuration
  * @returns Array of matching podcast results
- * 
+ *
  * @example
  * ```typescript
  * const results = await searchPodcasts('javascript', { limit: 10 });
  * ```
  */
-export async function searchPodcasts(
-  query: string,
-  options?: SearchOptions
-): Promise<Podcast[]> {
+export async function searchPodcasts(query: string, options?: SearchOptions): Promise<Podcast[]> {
   // Implementation
 }
-```
+````
 
 ## 🏆 Recognition
 
 Contributors will be recognized in:
+
 - GitHub contributor list
 - Release notes (for significant contributions)
 - Project documentation

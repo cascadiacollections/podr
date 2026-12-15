@@ -1,5 +1,5 @@
-import { createRef } from 'preact';
 import { render, screen } from '@testing-library/preact';
+import { createRef } from 'preact';
 
 import { PlayerBar } from '../PlayerBar';
 
@@ -31,7 +31,7 @@ describe('PlayerBar', () => {
           feedUrl: 'https://feeds.example/history',
           title: 'The Great Fire of London',
           podcastName: 'The Rest Is History',
-          artworkUrl: 'https://example.com/artwork.jpg'
+          artworkUrl: 'https://example.com/artwork.jpg',
         }}
       />
     );
@@ -50,7 +50,7 @@ describe('PlayerBar', () => {
           feedUrl: 'https://feeds.example/history',
           title: 'The Great Fire of London',
           podcastName: 'The Rest Is History',
-          artworkUrl: 'https://example.com/artwork.jpg'
+          artworkUrl: 'https://example.com/artwork.jpg',
         }}
       />
     );
@@ -68,15 +68,20 @@ describe('PlayerBar', () => {
       feedUrl: 'https://feeds.example/history',
       title: 'The Great Fire of London',
       podcastName: 'The Rest Is History',
-      artworkUrl: ''
+      artworkUrl: '',
     };
-    const { container, rerender } = render(<PlayerBar audioRef={audioRef} nowPlaying={nowPlaying} />);
+    const { container, rerender } = render(
+      <PlayerBar audioRef={audioRef} nowPlaying={nowPlaying} />
+    );
 
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.artwork-fallback')).toBeInTheDocument();
 
     rerender(
-      <PlayerBar audioRef={audioRef} nowPlaying={{ ...nowPlaying, artworkUrl: 'javascript:alert(1)' }} />
+      <PlayerBar
+        audioRef={audioRef}
+        nowPlaying={{ ...nowPlaying, artworkUrl: 'javascript:alert(1)' }}
+      />
     );
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('.artwork-fallback')).toBeInTheDocument();

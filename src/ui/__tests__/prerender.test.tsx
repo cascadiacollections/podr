@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+
 import { render, screen } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';
@@ -14,7 +15,10 @@ const NO_FAVORITES: ReadonlySet<string> = new Set();
 
 /** Words in order, so newlines between tags do not count as different copy. */
 function normalizeText(value: string): string {
-  return value.replace(/\s+/g, ' ').replace(/\s+([,.;])/g, '$1').trim();
+  return value
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;])/g, '$1')
+    .trim();
 }
 
 function compactText(value: string): string {
@@ -22,7 +26,7 @@ function compactText(value: string): string {
 }
 
 function links(scope: ParentNode): string[] {
-  return [...scope.querySelectorAll('a')].map((anchor) => {
+  return [...scope.querySelectorAll('a')].map(anchor => {
     return `${normalizeText(anchor.textContent || '')} -> ${anchor.getAttribute('href')}`;
   });
 }
@@ -71,7 +75,9 @@ describe('prerendered copy', () => {
 
     expect(rendered).not.toBeNull();
     expect(prerendered).not.toBeNull();
-    expect(compactText(prerendered?.textContent || '')).toBe(compactText(rendered?.textContent || ''));
+    expect(compactText(prerendered?.textContent || '')).toBe(
+      compactText(rendered?.textContent || '')
+    );
     expect(links(prerendered as Element)).toEqual(links(rendered as Element));
     expect(document.title).toBe(PRIVACY_DOCUMENT_TITLE);
   });

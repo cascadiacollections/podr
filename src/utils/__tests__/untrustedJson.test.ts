@@ -1,12 +1,17 @@
+import { trimPersistedQueryData } from '../../query/persister';
 /**
  * Seeded (deterministic) fuzz of everything that reads untrusted JSON (feed
  * responses and localStorage) plus the trimming done before episodes are
  * persisted.
  */
 import { parseResultsFeed, toPersistedEpisodes } from '../../ui/appModel';
-import { parseFeedDetails, parseFeedResponse, parseStoredFeedItems, FeedResponseError } from '../feed';
+import {
+  parseFeedDetails,
+  parseFeedResponse,
+  parseStoredFeedItems,
+  FeedResponseError,
+} from '../feed';
 import { parseStoredFeeds } from '../helpers';
-import { trimPersistedQueryData } from '../../query/persister';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -19,17 +24,57 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-const KEYS = ['items', 'feed', 'status', 'message', 'guid', 'title', 'pubDate', 'link', 'enclosure', 'duration',
-  'description', 'feedUrl', 'collectionName', 'artworkUrl100', 'artworkUrl600', 'artistName', 'image', 'url',
-  'author', 'redirectedUrl', '__proto__', 'constructor', 'toString'];
-const STRINGS = ['', ' ', 'error', 'https://x.test/a', 'http://x.test/b', 'javascript:alert(1)', '//cdn/x', '1:02:03',
-  '<p>hi</p>', '&amp;', '<!-->x', '\u0000', '😀'.repeat(200), 'NaN', '-1', 'Infinity'];
+const KEYS = [
+  'items',
+  'feed',
+  'status',
+  'message',
+  'guid',
+  'title',
+  'pubDate',
+  'link',
+  'enclosure',
+  'duration',
+  'description',
+  'feedUrl',
+  'collectionName',
+  'artworkUrl100',
+  'artworkUrl600',
+  'artistName',
+  'image',
+  'url',
+  'author',
+  'redirectedUrl',
+  '__proto__',
+  'constructor',
+  'toString',
+];
+const STRINGS = [
+  '',
+  ' ',
+  'error',
+  'https://x.test/a',
+  'http://x.test/b',
+  'javascript:alert(1)',
+  '//cdn/x',
+  '1:02:03',
+  '<p>hi</p>',
+  '&amp;',
+  '<!-->x',
+  '\u0000',
+  '😀'.repeat(200),
+  'NaN',
+  '-1',
+  'Infinity',
+];
 
 function value(rand: () => number, depth: number): unknown {
   const r = rand();
   if (depth > 3 || r < 0.3) {
     const pick = Math.floor(rand() * 8);
-    return [null, true, 0, -1, NaN, Infinity, 1e308, STRINGS[Math.floor(rand() * STRINGS.length)]][pick];
+    return [null, true, 0, -1, NaN, Infinity, 1e308, STRINGS[Math.floor(rand() * STRINGS.length)]][
+      pick
+    ];
   }
   if (r < 0.55) {
     return Array.from({ length: Math.floor(rand() * 4) }, () => value(rand, depth + 1));
@@ -53,7 +98,11 @@ describe('untrusted JSON readers', () => {
           expect(typeof item.description).toBe('string');
           expect(typeof item.guid).toBe('string');
           expect(Number.isFinite(item.enclosure.duration)).toBe(true);
-          expect(item.enclosure.link === '' || item.enclosure.link.startsWith('https://') || !/^[a-z]+:/i.test(item.enclosure.link)).toBe(true);
+          expect(
+            item.enclosure.link === '' ||
+              item.enclosure.link.startsWith('https://') ||
+              !/^[a-z]+:/i.test(item.enclosure.link)
+          ).toBe(true);
         }
         toPersistedEpisodes(items);
       } catch (error) {

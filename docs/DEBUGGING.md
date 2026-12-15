@@ -26,13 +26,13 @@ http://localhost:9000/?debug=renders,signals
 
 ```js
 localStorage.podrDebug = 'renders,signals'; // or 'all'
-localStorage.removeItem('podrDebug');       // turn off
+localStorage.removeItem('podrDebug'); // turn off
 ```
 
-| Flag | What it logs |
-|------|--------------|
+| Flag      | What it logs                                                                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `renders` | Every component re-render (not first mounts) and why, as a lightweight Preact take on [why-did-you-render](https://github.com/welldone-software/why-did-you-render), which only works with React. See below. |
-| `signals` | [`@preact/signals-debug`](https://github.com/preactjs/signals/tree/main/packages/debug): grouped console output for each signal write, plus the computeds and effects it triggered. |
+| `signals` | [`@preact/signals-debug`](https://github.com/preactjs/signals/tree/main/packages/debug): grouped console output for each signal write, plus the computeds and effects it triggered.                          |
 
 ### Reading the render log
 

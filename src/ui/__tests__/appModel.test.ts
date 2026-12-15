@@ -1,5 +1,5 @@
-import { describeSearchStatus, toPersistedEpisodes } from '../appModel';
 import { parseFeedResponse } from '../../utils/feed';
+import { describeSearchStatus, toPersistedEpisodes } from '../appModel';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
 

@@ -25,7 +25,7 @@ export const Artwork: FunctionComponent<IArtworkProps> = ({
   width,
   height,
   lazy = true,
-  draggable
+  draggable,
 }: IArtworkProps) => {
   const artwork = toSecureHttpUrl(src);
   const artworkLarge = toSecureHttpUrl(largeSrc);

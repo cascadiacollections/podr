@@ -4,22 +4,17 @@ const os = require('os');
 const path = require('path');
 
 const { ADS_TXT_PLACEHOLDER, applyAdsPublisherId, resolveAdsConfig } = require('../ads');
-const {
-  PRIVACY_LASTMOD,
-  PRIVACY_PATH,
-  renderRobots,
-  renderSitemap
-} = require('../sitemap');
+const { PRIVACY_LASTMOD, PRIVACY_PATH, renderRobots, renderSitemap } = require('../sitemap');
 const { DEFAULT_SITE_ORIGIN, resolveSiteConfig } = require('../site');
 
 /** Every <loc> in a sitemap, in order. */
 function locs(sitemap) {
-  return [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  return [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
 }
 
 /** Every <lastmod> in a sitemap, in order. */
 function lastmods(sitemap) {
-  return [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((match) => match[1]);
+  return [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
 }
 
 describe('resolveSiteConfig', () => {
@@ -41,8 +36,8 @@ describe('resolveSiteConfig', () => {
     'podrapp.com',
     'http://podr.example.org',
     'https://podrapp.com/sitemap.xml',
-    'https://podrapp.com/?feed=1'
-  ])('rejects an origin that is not just an origin: %s', (url) => {
+    'https://podrapp.com/?feed=1',
+  ])('rejects an origin that is not just an origin: %s', url => {
     expect(() => resolveSiteConfig({ PODR_SITE_ORIGIN: url })).toThrow(/PODR_SITE_ORIGIN/);
   });
 });
@@ -53,22 +48,19 @@ describe('sitemap and robots documents', () => {
   it('lists only the home page and the privacy policy', () => {
     const sitemap = renderSitemap({ origin: 'https://podrapp.com', now });
 
-    expect(locs(sitemap)).toEqual([
-      'https://podrapp.com/',
-      `https://podrapp.com${PRIVACY_PATH}`
-    ]);
+    expect(locs(sitemap)).toEqual(['https://podrapp.com/', `https://podrapp.com${PRIVACY_PATH}`]);
     expect(sitemap).not.toContain('?feed=');
     expect(sitemap).not.toContain('feed=');
     expect(lastmods(sitemap)).toEqual(['2026-12-09', PRIVACY_LASTMOD]);
     expect(sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    expect(locs(sitemap).every((loc) => new URL(loc).search === '')).toBe(true);
+    expect(locs(sitemap).every(loc => new URL(loc).search === '')).toBe(true);
   });
 
   it('never emits a lastmod after the build day', () => {
     const sitemap = renderSitemap({
       origin: 'https://podrapp.com',
       now: new Date('2026-01-15T12:00:00.000Z'),
-      privacyLastmod: '2099-12-02'
+      privacyLastmod: '2099-12-02',
     });
 
     expect(lastmods(sitemap)).toEqual(['2026-01-15', '2026-01-15']);
@@ -80,7 +72,7 @@ describe('sitemap and robots documents', () => {
     const sitemap = renderSitemap({
       origin: 'https://podrapp.com',
       now,
-      privacyLastmod: 'November 13, 2026'
+      privacyLastmod: 'November 13, 2026',
     });
 
     expect(lastmods(sitemap)).toEqual(['2026-12-09', '2026-12-09']);
@@ -93,10 +85,7 @@ describe('sitemap and robots documents', () => {
   });
 
   it('keeps the privacy path and update date aligned with the page', () => {
-    const source = fs.readFileSync(
-      path.join(__dirname, '../../src/ui/PrivacyPolicy.tsx'),
-      'utf8'
-    );
+    const source = fs.readFileSync(path.join(__dirname, '../../src/ui/PrivacyPolicy.tsx'), 'utf8');
 
     expect(source).toContain(`PRIVACY_PATH = '${PRIVACY_PATH}'`);
     expect(source).toContain("const LAST_UPDATED = 'December 9, 2026'");
@@ -114,17 +103,19 @@ describe('ads.txt publisher id', () => {
 
   it('replaces the placeholder with a real publisher id', () => {
     expect(resolveAdsConfig({ PODR_ADSENSE_PUBLISHER_ID: 'pub-1234567890123456' })).toEqual({
-      publisherId: 'pub-1234567890123456'
+      publisherId: 'pub-1234567890123456',
     });
     expect(applyAdsPublisherId(template, 'pub-1234567890123456')).toBe(
       'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n'
     );
-    expect(applyAdsPublisherId(template, 'pub-1234567890123456')).not.toContain(ADS_TXT_PLACEHOLDER);
+    expect(applyAdsPublisherId(template, 'pub-1234567890123456')).not.toContain(
+      ADS_TXT_PLACEHOLDER
+    );
   });
 
   it.each(['pub-123', 'ca-pub-1234567890123456', 'PUB-1234567890123456'])(
     'rejects an id that is not pub- and 16 digits: %s',
-    (publisherId) => {
+    publisherId => {
       expect(() => resolveAdsConfig({ PODR_ADSENSE_PUBLISHER_ID: publisherId })).toThrow(
         /PODR_ADSENSE_PUBLISHER_ID/
       );
@@ -183,11 +174,11 @@ describe('sitemap emission', () => {
     fs.writeFileSync(path.join(directory, 'compile.js'), script);
 
     const result = spawnSync(process.execPath, [path.join(directory, 'compile.js')], {
-      encoding: 'utf8'
+      encoding: 'utf8',
     });
 
     expect({ status: result.status, stderr: result.stderr, stdout: result.stdout }).toMatchObject({
-      status: 0
+      status: 0,
     });
 
     const dist = path.join(directory, 'dist');

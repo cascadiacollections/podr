@@ -59,6 +59,7 @@ Prevents creating new functions in JSX props, which causes child components to r
 ```
 
 **Configuration:**
+
 ```javascript
 'react/jsx-no-bind': ['error', {
   allowArrowFunctions: false,
@@ -75,7 +76,7 @@ Prevents passing new array literals as JSX props.
 
 ```tsx
 ❌ <Component items={[]} />
-✅ const EMPTY_ITEMS = []; 
+✅ const EMPTY_ITEMS = [];
    <Component items={EMPTY_ITEMS} />
 ```
 
@@ -85,7 +86,7 @@ Prevents passing new object literals as JSX props.
 
 ```tsx
 ❌ <Component style={{ color: 'red' }} />
-✅ const STYLE = { color: 'red' }; 
+✅ const STYLE = { color: 'red' };
    <Component style={STYLE} />
 
 // Or for dynamic values:
@@ -106,6 +107,7 @@ Prevents passing new function expressions as JSX props (complements `jsx-no-bind
 ### Test File Configuration
 
 For test files (`__tests__/`, `*.test.*`), the rules are relaxed:
+
 - `react/jsx-no-bind`: Disabled (off)
 - `react-perf/jsx-no-new-object-as-prop`: Warning only
 - `react-perf/jsx-no-new-array-as-prop`: Warning only
@@ -142,11 +144,14 @@ function Component({ color }) {
 import { useMemo } from 'preact/hooks';
 
 function Component({ color }) {
-  const style = useMemo(() => ({
-    color,
-    backgroundColor: 'white'
-  }), [color]);
-  
+  const style = useMemo(
+    () => ({
+      color,
+      backgroundColor: 'white',
+    }),
+    [color]
+  );
+
   return <div style={style} />;
 }
 ```
@@ -166,7 +171,7 @@ function Component() {
   const handleClick = useCallback(() => {
     console.log('clicked');
   }, []);
-  
+
   return <button onClick={handleClick}>Click</button>;
 }
 ```
@@ -174,6 +179,7 @@ function Component() {
 ## Current Status
 
 As of the latest lint run:
+
 - **Multiple errors detected** in production code
 - Most errors are in:
   - `src/ui/App.tsx` - Inline arrow functions in JSX
@@ -185,6 +191,7 @@ These should be addressed to improve application performance and prevent unneces
 ## Performance Impact
 
 ESLint runs are typically fast:
+
 - Initial run: ~2-3 seconds
 - Subsequent runs with cache: <1 second
 
@@ -198,7 +205,7 @@ The `.eslintcache` file is git-ignored to speed up repeated lints.
 // ❌ BAD - Child re-renders on every parent render
 function Parent() {
   const [count, setCount] = useState(0);
-  
+
   return (
     <>
       <button onClick={() => setCount(count + 1)}>Count: {count}</button>
@@ -212,7 +219,7 @@ function Parent() {
   const [count, setCount] = useState(0);
   const handleIncrement = useCallback(() => setCount(c => c + 1), []);
   const handleChildClick = useCallback(() => console.log('click'), []);
-  
+
   return (
     <>
       <button onClick={handleIncrement}>Count: {count}</button>

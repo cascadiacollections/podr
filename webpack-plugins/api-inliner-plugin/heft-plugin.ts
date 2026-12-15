@@ -4,12 +4,13 @@
  * This file demonstrates how to integrate ApiInlinerPlugin with Heft's plugin system.
  */
 
+import * as fs from 'fs';
+import * as path from 'path';
+
 import type { IHeftTaskSession } from '@rushstack/heft';
 import { HeftConfiguration } from '@rushstack/heft';
 import type { IScopedLogger } from '@rushstack/heft/lib/pluginFramework/logging/ScopedLogger';
 import * as Ajv from 'ajv';
-import * as fs from 'fs';
-import * as path from 'path';
 import type { Configuration as WebpackConfiguration } from 'webpack';
 
 import { ApiInlinerPlugin, IApiInlinerConfiguration } from './index';
@@ -23,10 +24,7 @@ export class ApiInlinerHeftPlugin {
   /**
    * Applies this plugin to the Heft session
    */
-  public static apply(
-    heftSession: IHeftTaskSession,
-    heftConfiguration: HeftConfiguration
-  ): void {
+  public static apply(heftSession: IHeftTaskSession, heftConfiguration: HeftConfiguration): void {
     // Get a logger for this plugin
     const logger: IScopedLogger = heftSession.logger;
 
@@ -36,10 +34,15 @@ export class ApiInlinerHeftPlugin {
     if (bundleHooks && bundleHooks.webpackConfiguration) {
       bundleHooks.webpackConfiguration.tap(PLUGIN_NAME, (options: any) => {
         // Find the configuration file
-        const configPath: string = path.resolve(heftConfiguration.buildFolderPath, 'api-inliner.json');
+        const configPath: string = path.resolve(
+          heftConfiguration.buildFolderPath,
+          'api-inliner.json'
+        );
         // Skip if no configuration file exists
         if (!fs.existsSync(configPath)) {
-          logger.terminal.writeLine(`No api-inliner.json configuration found at ${configPath}, skipping plugin activation`);
+          logger.terminal.writeLine(
+            `No api-inliner.json configuration found at ${configPath}, skipping plugin activation`
+          );
           return;
         }
         try {
@@ -65,7 +68,9 @@ export class ApiInlinerHeftPlugin {
           }
           // Add production flag from Heft
           config.production = options.webpack.mode === 'production';
-          logger.terminal.writeLine(`API Inliner Plugin activated with ${config.endpoints.length} endpoints`);
+          logger.terminal.writeLine(
+            `API Inliner Plugin activated with ${config.endpoints.length} endpoints`
+          );
           // Add the ApiInlinerPlugin to webpack config
           const webpackConfig: WebpackConfiguration = options.webpackConfig;
           if (!webpackConfig.plugins) {
@@ -73,17 +78,24 @@ export class ApiInlinerHeftPlugin {
           }
           webpackConfig.plugins.push(new ApiInlinerPlugin(config));
         } catch (error) {
-          logger.terminal.writeErrorLine(`Error loading API Inliner configuration: ${(error as Error).message}`);
+          logger.terminal.writeErrorLine(
+            `Error loading API Inliner configuration: ${(error as Error).message}`
+          );
         }
       });
     } else {
       // Fallback: log warning if hooks are not available
-      logger.terminal.writeWarningLine('Heft bundle hooks for webpackConfiguration not found. API Inliner plugin not activated.');
+      logger.terminal.writeWarningLine(
+        'Heft bundle hooks for webpackConfiguration not found. API Inliner plugin not activated.'
+      );
     }
-    };
   }
+}
 
 // Export a function to setup the Heft plugin
-export function setupApiInlinerPlugin(heftSession: IHeftTaskSession, heftConfiguration: HeftConfiguration): void {
+export function setupApiInlinerPlugin(
+  heftSession: IHeftTaskSession,
+  heftConfiguration: HeftConfiguration
+): void {
   ApiInlinerHeftPlugin.apply(heftSession, heftConfiguration);
 }

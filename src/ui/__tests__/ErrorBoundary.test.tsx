@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/preact';
+
 import { ErrorBoundary } from '../ErrorBoundary';
 
 // Create an error-throwing component for testing
@@ -30,7 +31,7 @@ describe('ErrorBoundary', () => {
         <div>Test Content</div>
       </ErrorBoundary>
     );
-    
+
     expect(screen.getByText('Test Content')).toBeInTheDocument();
     expect(container).toMatchSnapshot();
   });
@@ -41,7 +42,7 @@ describe('ErrorBoundary', () => {
         <ErrorThrowingComponent />
       </ErrorBoundary>
     );
-    
+
     expect(screen.getByText('Something went wrong')).toBeInTheDocument();
     expect(screen.getByText('Please refresh the page to try again.')).toBeInTheDocument();
     expect(screen.getByText('Error Details')).toBeInTheDocument();
@@ -54,7 +55,7 @@ describe('ErrorBoundary', () => {
         <ErrorThrowingComponent />
       </ErrorBoundary>
     );
-    
+
     expect(screen.getByText('Custom Error UI')).toBeInTheDocument();
     expect(container).toMatchSnapshot();
   });
@@ -89,10 +90,14 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(gtag).toHaveBeenCalledWith('event', 'exception', expect.objectContaining({
-      description: 'error_boundary_Unknown error',
-      fatal: false
-    }));
+    expect(gtag).toHaveBeenCalledWith(
+      'event',
+      'exception',
+      expect.objectContaining({
+        description: 'error_boundary_Unknown error',
+        fatal: false,
+      })
+    );
   });
 
   test('reports the failure through the shared analytics reporter', () => {
@@ -105,9 +110,13 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(gtag).toHaveBeenCalledWith('event', 'exception', expect.objectContaining({
-      description: 'error_boundary_Test error',
-      fatal: false
-    }));
+    expect(gtag).toHaveBeenCalledWith(
+      'event',
+      'exception',
+      expect.objectContaining({
+        description: 'error_boundary_Test error',
+        fatal: false,
+      })
+    );
   });
 });

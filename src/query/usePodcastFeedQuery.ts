@@ -9,7 +9,7 @@ import {
   parseResultsFeed,
   toPersistedEpisodes,
   withFeedDetails,
-  withResolvedMetadata
+  withResolvedMetadata,
 } from '../ui/appModel';
 import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
 import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedItems } from '../utils/feed';
@@ -32,8 +32,10 @@ function readStoredFeed(): IStoredFeed {
   const stored = parseResultsFeed(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, null));
   return {
     feedUrl: stored.feedUrl,
-    episodes: parseStoredFeedItems(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, EMPTY_ARRAY)),
-    details: stored
+    episodes: parseStoredFeedItems(
+      readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, EMPTY_ARRAY)
+    ),
+    details: stored,
   };
 }
 
@@ -51,11 +53,16 @@ export function feedDataMatches(feed: IFeed, data: IPodcastFeedData): boolean {
  */
 export function presentFeed(feed: IFeed, data: IPodcastFeedData): IFeed {
   const withMeta = withResolvedMetadata(feed, data.resolved);
-  const addressed = data.feedUrl !== withMeta.feedUrl ? { ...withMeta, feedUrl: data.feedUrl } : withMeta;
+  const addressed =
+    data.feedUrl !== withMeta.feedUrl ? { ...withMeta, feedUrl: data.feedUrl } : withMeta;
   return withFeedDetails(addressed, data.details);
 }
 
-function rememberFeed(next: IFeed, previousUrl: string, favorited: Signal<ReadonlySet<IFeed>>): void {
+function rememberFeed(
+  next: IFeed,
+  previousUrl: string,
+  favorited: Signal<ReadonlySet<IFeed>>
+): void {
   const historyState = window.history.state as IPodcastHistoryState | null;
   const hasMoved = previousUrl !== next.feedUrl;
 
@@ -140,11 +147,11 @@ export function usePodcastFeedQuery(
           details: stored.feedUrl ? stored.details : EMPTY_FEED_DETAILS,
           feedUrl: stored.feedUrl,
           requestedUrl: feedUrl,
-          resolved: { feedUrl: stored.feedUrl }
+          resolved: { feedUrl: stored.feedUrl },
         }
       : undefined,
     // Saved episodes are shown at once and refreshed in the background
-    initialDataUpdatedAt: hasStored ? 0 : undefined
+    initialDataUpdatedAt: hasStored ? 0 : undefined,
   });
 
   useEffect(() => {
@@ -179,7 +186,7 @@ export function usePodcastFeedQuery(
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, toPersistedEpisodes(data.episodes));
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, {
       ...data.details,
-      feedUrl: data.feedUrl
+      feedUrl: data.feedUrl,
     });
   }, [favorited, lastOpenedUrl, query.data, queryClient, selectedFeed]);
 

@@ -14,16 +14,16 @@ and install it.
 
 ## What is in `deploy/`
 
-| Path | Purpose |
-| --- | --- |
-| `deploy/nginx/podr.conf` | nginx server block: TLS, real 404s, security headers, cache tiers |
-| `deploy/nginx/snippets/podr-security-headers.conf` | The security headers, included by every location in the server block |
-| `deploy/caddy/Caddyfile` | The same deployment for Caddy, which provisions TLS itself |
-| `deploy/bin/podr-deploy.sh` | Fetches a build artifact and swaps it in atomically; also `rollback` and `list` |
-| `deploy/systemd/podr-deploy.{service,timer}` | Debian: run the deploy daily |
-| `deploy/debian/default/podr` | Debian: deploy settings, installed as `/etc/default/podr` |
-| `deploy/freebsd/periodic/daily/500.podr-deploy` | FreeBSD: run the deploy daily via `periodic(8)` |
-| `deploy/freebsd/podr.conf` | FreeBSD: deploy settings, installed as `/usr/local/etc/podr.conf` |
+| Path                                               | Purpose                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `deploy/nginx/podr.conf`                           | nginx server block: TLS, real 404s, security headers, cache tiers               |
+| `deploy/nginx/snippets/podr-security-headers.conf` | The security headers, included by every location in the server block            |
+| `deploy/caddy/Caddyfile`                           | The same deployment for Caddy, which provisions TLS itself                      |
+| `deploy/bin/podr-deploy.sh`                        | Fetches a build artifact and swaps it in atomically; also `rollback` and `list` |
+| `deploy/systemd/podr-deploy.{service,timer}`       | Debian: run the deploy daily                                                    |
+| `deploy/debian/default/podr`                       | Debian: deploy settings, installed as `/etc/default/podr`                       |
+| `deploy/freebsd/periodic/daily/500.podr-deploy`    | FreeBSD: run the deploy daily via `periodic(8)`                                 |
+| `deploy/freebsd/podr.conf`                         | FreeBSD: deploy settings, installed as `/usr/local/etc/podr.conf`               |
 
 The nginx and Caddy configurations do what the hosted site does, and they were
 verified by serving a real build: the same 404 for unknown paths and the same
@@ -250,11 +250,11 @@ build makes no third-party requests for telemetry at all.
 
 Three environment variables select a provider (see `config/analytics.js`):
 
-| Variable | Meaning |
-| --- | --- |
-| `PODR_ANALYTICS_PROVIDER` | `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag` |
-| `PODR_ANALYTICS_HOST` | Origin of your instance, e.g. `https://stats.example.org`. Required for the self-hosted providers; must be HTTPS unless it is localhost |
-| `PODR_ANALYTICS_SITE_ID` | Umami website id, Plausible domain, or GA measurement id. Not used by GoatCounter |
+| Variable                  | Meaning                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `PODR_ANALYTICS_PROVIDER` | `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag`                                                                        |
+| `PODR_ANALYTICS_HOST`     | Origin of your instance, e.g. `https://stats.example.org`. Required for the self-hosted providers; must be HTTPS unless it is localhost |
+| `PODR_ANALYTICS_SITE_ID`  | Umami website id, Plausible domain, or GA measurement id. Not used by GoatCounter                                                       |
 
 [Umami](https://umami.is/), [Plausible](https://plausible.io/self-hosted-web-analytics),
 and [GoatCounter](https://www.goatcounter.com/) are all self-hostable free

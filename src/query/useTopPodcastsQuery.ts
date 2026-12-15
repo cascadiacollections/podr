@@ -27,7 +27,9 @@ function inlinedChart(): readonly ITopPodcast[] | undefined {
  * then the API. A constrained connection keeps the copy it already has and
  * skips the background refresh.
  */
-export function useTopPodcastsQuery(preferSmallArtwork: boolean): UseQueryResult<readonly ITopPodcast[], Error> {
+export function useTopPodcastsQuery(
+  preferSmallArtwork: boolean
+): UseQueryResult<readonly ITopPodcast[], Error> {
   const inlined = inlinedChart();
 
   return useQuery({
@@ -43,6 +45,6 @@ export function useTopPodcastsQuery(preferSmallArtwork: boolean): UseQueryResult
     initialDataUpdatedAt: inlined && !preferSmallArtwork ? 0 : undefined,
     staleTime: preferSmallArtwork ? Infinity : APP_CONFIG.PERFORMANCE.CACHE_TTL_MS,
     refetchOnWindowFocus: !preferSmallArtwork,
-    refetchOnReconnect: !preferSmallArtwork
+    refetchOnReconnect: !preferSmallArtwork,
   });
 }

@@ -128,9 +128,7 @@ function resolveAnalyticsConfig(env = process.env) {
 
   switch (provider) {
     case 'gtag': {
-      const measurementId = escapeAttribute(
-        requireSiteId('PODR_ANALYTICS_SITE_ID', siteId)
-      );
+      const measurementId = escapeAttribute(requireSiteId('PODR_ANALYTICS_SITE_ID', siteId));
 
       return {
         provider,

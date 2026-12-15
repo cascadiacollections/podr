@@ -38,17 +38,17 @@ export const BrowseView: FunctionComponent<IBrowseViewProps> = ({
   favoriteUrls,
   lastOpenedUrl,
   onOpen,
-  onToggleFavorite
+  onToggleFavorite,
 }: IBrowseViewProps) => {
   const hasLibrary = feeds.length > 0;
 
   const librarySection = (
     <section className="section" aria-labelledby="library-heading">
       <div className="section__header">
-        <h2 className="section__title" id="library-heading">Your library</h2>
-        {feeds.length > 0 ? (
-          <span className="section__count">{feeds.length}</span>
-        ) : null}
+        <h2 className="section__title" id="library-heading">
+          Your library
+        </h2>
+        {feeds.length > 0 ? <span className="section__count">{feeds.length}</span> : null}
       </div>
       {feeds.length > 0 ? (
         <ul className="card-grid">
@@ -76,7 +76,9 @@ export const BrowseView: FunctionComponent<IBrowseViewProps> = ({
   const discoverSection = (
     <section className="section" aria-labelledby="top-podcasts-heading">
       <div className="section__header">
-        <h2 className="section__title" id="top-podcasts-heading">Top podcasts</h2>
+        <h2 className="section__title" id="top-podcasts-heading">
+          Top podcasts
+        </h2>
       </div>
       {topFeeds.length > 0 ? (
         <ul className="card-grid">

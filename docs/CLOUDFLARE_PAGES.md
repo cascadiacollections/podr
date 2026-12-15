@@ -15,23 +15,23 @@ redeploy production without a commit.
 
 The settings live in the Pages project, not in this repository.
 
-| Setting | Value |
-| --- | --- |
-| Production branch | `main` |
-| Build command | `yarn install --production=false --frozen-lockfile && yarn build:ci && cp deploy/cloudflare/_headers dist/_headers` |
-| Build output directory | `dist` |
+| Setting                | Value                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Production branch      | `main`                                                                                                              |
+| Build command          | `yarn install --production=false --frozen-lockfile && yarn build:ci && cp deploy/cloudflare/_headers dist/_headers` |
+| Build output directory | `dist`                                                                                                              |
 
 Environment variables, for both production and preview:
 
-| Variable | Value | Why |
-| --- | --- | --- |
-| `NODE_VERSION` | `26` | Matches `.node-version` and `engines` in `package.json`. Set in the Pages project, not in this repository. |
-| `NODE_ENV` | `production` | |
-| `NODE_OPTIONS` | `--max-old-space-size=4096` | |
-| `YARN_ENABLE_IMMUTABLE_INSTALLS` | `false` | |
-| `PODR_ANALYTICS_PROVIDER` | `gtag` | Analytics is opt-in per deployment (`config/analytics.js`) |
-| `PODR_ANALYTICS_SITE_ID` | `G-19Z3SPSJPY` | |
-| `SKIP_DEPENDENCY_INSTALL` | `1` | Stops Pages running its own `yarn install` before the build command, which installs the dependencies itself |
+| Variable                         | Value                       | Why                                                                                                         |
+| -------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `NODE_VERSION`                   | `26`                        | Matches `.node-version` and `engines` in `package.json`. Set in the Pages project, not in this repository.  |
+| `NODE_ENV`                       | `production`                |                                                                                                             |
+| `NODE_OPTIONS`                   | `--max-old-space-size=4096` |                                                                                                             |
+| `YARN_ENABLE_IMMUTABLE_INSTALLS` | `false`                     |                                                                                                             |
+| `PODR_ANALYTICS_PROVIDER`        | `gtag`                      | Analytics is opt-in per deployment (`config/analytics.js`)                                                  |
+| `PODR_ANALYTICS_SITE_ID`         | `G-19Z3SPSJPY`              |                                                                                                             |
+| `SKIP_DEPENDENCY_INSTALL`        | `1`                         | Stops Pages running its own `yarn install` before the build command, which installs the dependencies itself |
 
 ## How the site is served
 

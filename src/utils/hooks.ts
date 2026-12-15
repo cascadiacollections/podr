@@ -10,36 +10,33 @@ import { trackEvent as reportEvent } from './analytics';
  * Analytics, a self-hosted Umami/Plausible/GoatCounter, or nothing at all.
  */
 export function useAnalytics() {
-  const trackEvent = useCallback((
-    category: string,
-    action: string,
-    label?: string,
-    value?: number
-  ) => {
-    const eventData: Record<string, unknown> = {
-      event_category: category,
-      event_label: label,
-      transport_type: 'beacon',
-    };
+  const trackEvent = useCallback(
+    (category: string, action: string, label?: string, value?: number) => {
+      const eventData: Record<string, unknown> = {
+        event_category: category,
+        event_label: label,
+        transport_type: 'beacon',
+      };
 
-    if (value !== undefined) {
-      eventData.value = value;
-    }
+      if (value !== undefined) {
+        eventData.value = value;
+      }
 
-    reportEvent(action, eventData);
-  }, []);
+      reportEvent(action, eventData);
+    },
+    []
+  );
 
-  const trackException = useCallback((
-    description: string,
-    fatal: boolean = false,
-    category: string = 'error'
-  ) => {
-    reportEvent('exception', {
-      description,
-      fatal,
-      event_category: category,
-    });
-  }, []);
+  const trackException = useCallback(
+    (description: string, fatal: boolean = false, category: string = 'error') => {
+      reportEvent('exception', {
+        description,
+        fatal,
+        event_category: category,
+      });
+    },
+    []
+  );
 
   // Reports that a search happened, never what was searched: search text stays
   // out of analytics, as the privacy policy states
@@ -56,17 +53,16 @@ export function useAnalytics() {
     reportEvent('search', eventData);
   }, []);
 
-  const trackPerformance = useCallback((
-    name: string,
-    duration: number,
-    category: string = 'performance'
-  ) => {
-    reportEvent('timing_complete', {
-      name,
-      value: Math.round(duration),
-      event_category: category,
-    });
-  }, []);
+  const trackPerformance = useCallback(
+    (name: string, duration: number, category: string = 'performance') => {
+      reportEvent('timing_complete', {
+        name,
+        value: Math.round(duration),
+        event_category: category,
+      });
+    },
+    []
+  );
 
   return {
     trackEvent,

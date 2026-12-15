@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/preact';
+
 import { formatDuration, formatPubDate, Result, IFeedItem } from '../Result';
 
 describe('Result component', () => {
@@ -9,8 +10,8 @@ describe('Result component', () => {
     pubDate: '2023-05-15T12:00:00Z',
     enclosure: {
       duration: 3600, // 1 hour
-      link: 'https://example.com/episode.mp3'
-    }
+      link: 'https://example.com/episode.mp3',
+    },
   };
 
   test('renders correctly', () => {
@@ -31,10 +32,10 @@ describe('Result component', () => {
       pubDate: '',
       enclosure: {
         ...mockFeedItem.enclosure,
-        duration: 0
-      }
+        duration: 0,
+      },
     };
-    
+
     const { container } = render(
       <ol>
         <Result result={emptyFeedItem} onClick={onClick} />
@@ -47,9 +48,9 @@ describe('Result component', () => {
     const { container } = render(
       <ol>
         <Result
-            result={{ ...mockFeedItem, title: '<img src=x onerror=alert(1)>' }}
-            onClick={jest.fn()}
-          />
+          result={{ ...mockFeedItem, title: '<img src=x onerror=alert(1)>' }}
+          onClick={jest.fn()}
+        />
       </ol>
     );
 
@@ -143,7 +144,10 @@ describe('Result component', () => {
   test('disables an episode with no audio and says why', () => {
     const { getByRole } = render(
       <ol>
-        <Result result={{ ...mockFeedItem, enclosure: { link: '', duration: 0 } }} onClick={jest.fn()} />
+        <Result
+          result={{ ...mockFeedItem, enclosure: { link: '', duration: 0 } }}
+          onClick={jest.fn()}
+        />
       </ol>
     );
 
@@ -155,7 +159,14 @@ describe('Result component', () => {
   test('leaves out the description when there is no date or length', () => {
     const { getByRole } = render(
       <ol>
-        <Result result={{ ...mockFeedItem, pubDate: '', enclosure: { ...mockFeedItem.enclosure, duration: 0 } }} onClick={jest.fn()} />
+        <Result
+          result={{
+            ...mockFeedItem,
+            pubDate: '',
+            enclosure: { ...mockFeedItem.enclosure, duration: 0 },
+          }}
+          onClick={jest.fn()}
+        />
       </ol>
     );
 
@@ -172,7 +183,7 @@ describe('formatDuration', () => {
     [42 * 60 + 15, '42 min'],
     [3600, '1 hr'],
     [3600 + 5 * 60, '1 hr 5 min'],
-    [2 * 3600 + 59 * 60 + 40, '3 hr']
+    [2 * 3600 + 59 * 60 + 40, '3 hr'],
   ])('formats %p seconds as %p', (seconds: number, expected: string) => {
     expect(formatDuration(seconds)).toBe(expected);
   });
@@ -181,7 +192,7 @@ describe('formatDuration', () => {
 describe('formatPubDate', () => {
   const now = new Date('2026-10-17T12:00:00Z');
 
-  test('leaves out the year for this year\'s episodes', () => {
+  test("leaves out the year for this year's episodes", () => {
     expect(formatPubDate('2026-03-04T12:00:00Z', now)).not.toMatch(/2026/);
   });
 

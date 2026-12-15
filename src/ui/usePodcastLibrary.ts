@@ -14,19 +14,22 @@ export const usePodcastLibrary = (
   // memoized read would toggle against the original library.
   'use no memo';
 
-  return useCallback((feed: IFeed): void => {
-    const pinned = Array.from(favorited.value);
-    // Favorites are a Set of objects, so identical feeds from separate fetches are
-    // distinct references - compare on feedUrl instead
-    const withoutFeed = pinned.filter((candidate: IFeed) => candidate.feedUrl !== feed.feedUrl);
-    const wasFavorite = withoutFeed.length !== pinned.length;
+  return useCallback(
+    (feed: IFeed): void => {
+      const pinned = Array.from(favorited.value);
+      // Favorites are a Set of objects, so identical feeds from separate fetches are
+      // distinct references - compare on feedUrl instead
+      const withoutFeed = pinned.filter((candidate: IFeed) => candidate.feedUrl !== feed.feedUrl);
+      const wasFavorite = withoutFeed.length !== pinned.length;
 
-    favorited.value = new Set(wasFavorite ? withoutFeed : [...pinned, feed]);
+      favorited.value = new Set(wasFavorite ? withoutFeed : [...pinned, feed]);
 
-    trackEvent('Feed', {
-      eventAction: wasFavorite ? 'unfavorite' : 'favorite',
-      eventLabel: feed.feedUrl,
-      transport: 'beacon'
-    });
-  }, [favorited]);
+      trackEvent('Feed', {
+        eventAction: wasFavorite ? 'unfavorite' : 'favorite',
+        eventLabel: feed.feedUrl,
+        transport: 'beacon',
+      });
+    },
+    [favorited]
+  );
 };

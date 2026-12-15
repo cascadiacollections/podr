@@ -39,10 +39,7 @@ const SHELL_URLS = ['/', '/index.html', '/top-podcasts.json', '/site.webmanifest
 /**
  * Hosts whose responses are podcast data worth keeping for offline reads
  */
-const DATA_HOSTS = [
-  self.__PODR_API_HOST__,
-  'itunes.apple.com',
-];
+const DATA_HOSTS = [self.__PODR_API_HOST__, 'itunes.apple.com'];
 
 /**
  * Extensions treated as immutable, content-hashed app assets
@@ -51,20 +48,24 @@ const ASSET_PATTERN = /\.(?:js|css|woff2?|ttf|png|svg|ico|webp)$/i;
 
 const AUDIO_PATTERN = /\.(?:mp3|m4a|aac|ogg|opus|wav|mp4|m4v)(?:$|\?)/i;
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', event => {
   event.waitUntil(
     (async () => {
       const shell = await caches.open(SHELL_CACHE);
       // Individually, so one missing file cannot fail the whole install
       await Promise.all(
-        SHELL_URLS.map((url) => shell.add(new Request(url, { cache: 'reload' })).catch(() => undefined))
+        SHELL_URLS.map(url =>
+          shell.add(new Request(url, { cache: 'reload' })).catch(() => undefined)
+        )
       );
 
       // The bundle is precached by hashed name, so an offline visit does not
       // depend on what the HTTP cache happens to have retained
       const assets = await caches.open(ASSET_CACHE);
       await Promise.all(
-        PRECACHE_ASSETS.map((url) => assets.add(new Request(url, { cache: 'reload' })).catch(() => undefined))
+        PRECACHE_ASSETS.map(url =>
+          assets.add(new Request(url, { cache: 'reload' })).catch(() => undefined)
+        )
       );
 
       await self.skipWaiting();
@@ -72,14 +73,14 @@ self.addEventListener('install', (event) => {
   );
 });
 
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', event => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
       await Promise.all(
         names
-          .filter((name) => name.startsWith('podr-') && !CURRENT_CACHES.includes(name))
-          .map((name) => caches.delete(name))
+          .filter(name => name.startsWith('podr-') && !CURRENT_CACHES.includes(name))
+          .map(name => caches.delete(name))
       );
       await self.clients.claim();
     })()
@@ -136,7 +137,7 @@ async function staleWhileRevalidate(request, cacheName, event) {
   const cached = (await cache.match(request)) || (await caches.match(request));
 
   const network = fetch(request)
-    .then((response) => {
+    .then(response => {
       if (response && response.ok) {
         runInBackground(event, putSafely(cacheName, request, response.clone()));
       }
@@ -252,12 +253,12 @@ async function handleNavigation(request, event) {
     return new Response(body.body, {
       status: 404,
       statusText: 'Not Found',
-      headers: body.headers
+      headers: body.headers,
     });
   }
 }
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const { request } = event;
 
   if (request.method !== 'GET') {
@@ -311,7 +312,7 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-self.addEventListener('message', (event) => {
+self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') {
     self.skipWaiting();
   }

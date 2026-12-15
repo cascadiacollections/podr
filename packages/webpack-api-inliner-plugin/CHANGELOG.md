@@ -8,17 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+
 - Inlined data containing `</script>` or `<!--` no longer ends the inline script early; `<` is written as `\u003c`
 - Inlined data containing `$&`, `$'`, `` $` `` or `$$` is no longer rewritten by `String.prototype.replace`
 
 ## [1.0.2] - 2025-11-01
 
 ### Changed
+
 - Removed runtime ts-node dependency for better build performance
 - Use pre-compiled JavaScript from packages directory for improved performance
 - Optimized useApiInliner hook with proper dependency tracking to prevent unnecessary re-renders
 
 ### Fixed
+
 - Fixed useMemo dependencies to include variableName for dynamic variables
 - Optimized window availability check to avoid redundant evaluations
 - Improved options memoization to avoid recomputing JSON.stringify
@@ -26,12 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed dependency array issues that could cause infinite loops
 
 ### Added
+
 - Added AbortController for cleanup to prevent memory leaks
 - Implemented hook caching to avoid repeated lookups
 - Added exponential backoff for API retries with configurable delays (up to 5 seconds)
 - Added comprehensive comments explaining dependency optimizations
 
 ### Performance
+
 - Pre-compiled TypeScript eliminates runtime compilation overhead
 - Parallel endpoint processing for concurrent API fetches
 - Immutable data structures prevent unnecessary object mutations
@@ -42,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.1] - 2025-06-01
 
 ### Fixed
+
 - Resolved webpack plugin publish test failures by improving test mocks
 - Added preact dependency to fix testing framework compatibility issues
 - Enhanced test coverage and mock implementations
@@ -49,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2024-12-01
 
 ### Added
+
 - Initial release of the Webpack API Inliner Plugin
 - Build-time API data fetching and inlining capabilities
 - Support for both window variable injection and static JSON file generation
@@ -60,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Comprehensive documentation and examples
 
 ### Features
+
 - Fetch API data during webpack build process
 - Inline data as window variables for instant access
 - Generate static JSON files for traditional loading
@@ -69,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error handling with graceful fallbacks
 
 ### Technical Details
+
 - Supports webpack 5.0+
 - Requires Node.js 18.0+
 - Compatible with html-webpack-plugin 5.0+

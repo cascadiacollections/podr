@@ -42,11 +42,11 @@ module.exports = function babelParamDefaults({ types: t }) {
 
               const body = ensureBlock(path, t);
               body.body.splice(directiveEnd(body), 0, ...initializers);
-            }
+            },
           });
-        }
-      }
-    }
+        },
+      },
+    },
   };
 };
 
@@ -91,7 +91,9 @@ function collectDefaults(pattern, initializers, t) {
         t.ifStatement(
           t.binaryExpression('===', t.identifier(binding.name), t.identifier('undefined')),
           t.blockStatement([
-            t.expressionStatement(t.assignmentExpression('=', t.identifier(binding.name), value.right))
+            t.expressionStatement(
+              t.assignmentExpression('=', t.identifier(binding.name), value.right)
+            ),
           ])
         )
       );

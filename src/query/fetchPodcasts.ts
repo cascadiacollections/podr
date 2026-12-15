@@ -1,7 +1,12 @@
-import { APP_CONFIG, IFeed, ITopPodcast } from '../utils/AppContext';
-import { IFeedDetails, parseFeedDetails, parseFeedRedirect, parseFeedResponse } from '../utils/feed';
-import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureHttpUrl } from '../utils/helpers';
 import { IFeedItem } from '../ui/Result';
+import { APP_CONFIG, IFeed, ITopPodcast } from '../utils/AppContext';
+import {
+  IFeedDetails,
+  parseFeedDetails,
+  parseFeedRedirect,
+  parseFeedResponse,
+} from '../utils/feed';
+import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureHttpUrl } from '../utils/helpers';
 import { isAbortError, StatusError } from './queryClient';
 
 const WEB_URL_PATTERN = /^https?:\/\//i;
@@ -25,7 +30,7 @@ async function readTopChart(response: Response): Promise<readonly ITopPodcast[]>
     throw new StatusError(response.status);
   }
 
-  const json = await response.json() as ITopChartResponse;
+  const json = (await response.json()) as ITopChartResponse;
   return json?.feed?.entry ?? [];
 }
 
@@ -82,7 +87,7 @@ function toSearchFeed(entry: unknown): IFeed | null {
     collectionName: typeof entry.collectionName === 'string' ? entry.collectionName : '',
     feedUrl,
     artworkUrl100: toSecureHttpUrl(entry.artworkUrl100),
-    artworkUrl600: toSecureHttpUrl(entry.artworkUrl600)
+    artworkUrl600: toSecureHttpUrl(entry.artworkUrl600),
   };
 
   return artistName ? { ...feed, artistName } : feed;
@@ -95,7 +100,7 @@ export async function fetchPodcastSearch(
 ): Promise<readonly IFeed[]> {
   const params = new URLSearchParams([
     ['q', term],
-    ['limit', limit.toString()]
+    ['limit', limit.toString()],
   ]);
   const response = await fetch(`${APP_CONFIG.API_BASE_URL}/?${params.toString()}`, { signal });
 
@@ -103,7 +108,7 @@ export async function fetchPodcastSearch(
     throw new StatusError(response.status);
   }
 
-  const json = await response.json() as ISearchResponse;
+  const json = (await response.json()) as ISearchResponse;
   const results = json?.results ?? [];
   const feeds: IFeed[] = [];
 
@@ -130,7 +135,10 @@ export interface IPodcastFeedData {
   readonly resolved: IResolvedFeed;
 }
 
-export async function fetchPodcastFeed(feed: IFeed, signal: AbortSignal): Promise<IPodcastFeedData> {
+export async function fetchPodcastFeed(
+  feed: IFeed,
+  signal: AbortSignal
+): Promise<IPodcastFeedData> {
   const resolved = await resolveFeed(feed.feedUrl, signal);
   const response = await fetch(getFeedUrl(resolved.feedUrl), { signal });
 
@@ -150,6 +158,6 @@ export async function fetchPodcastFeed(feed: IFeed, signal: AbortSignal): Promis
     details,
     feedUrl: movedTo || feed.feedUrl,
     requestedUrl: feed.feedUrl,
-    resolved
+    resolved,
   };
 }
