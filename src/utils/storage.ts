@@ -1,5 +1,30 @@
+/** Where localStorage is looked up: the page's window, which Node does not have. */
+interface IStorageScope {
+  readonly localStorage?: Storage | null;
+}
+
+/**
+ * The page's localStorage, or undefined where there is none to use. Outside a
+ * browser there is no window. A browser that refuses the page storage (site
+ * data blocked, an opaque origin) throws a SecurityError on any read of
+ * `localStorage`, `typeof` included, and Firefox with storage switched off
+ * returns null.
+ * @param scope - Where to look it up: the window by default, null for none
+ */
+export function getLocalStorage(
+  scope: IStorageScope | null = typeof window === 'undefined' ? null : window
+): Storage | undefined {
+  try {
+    return scope?.localStorage ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function readStoredJson<T>(key: string, fallback: T): T {
-  if (typeof localStorage === 'undefined') {
+  const localStorage = getLocalStorage();
+
+  if (!localStorage) {
     return fallback;
   }
 
@@ -12,7 +37,9 @@ export function readStoredJson<T>(key: string, fallback: T): T {
 }
 
 export function writeStoredJson(key: string, value: unknown): void {
-  if (typeof localStorage === 'undefined') {
+  const localStorage = getLocalStorage();
+
+  if (!localStorage) {
     return;
   }
 

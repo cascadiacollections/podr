@@ -10,6 +10,7 @@ import { toPersistedEpisodes } from '../ui/appModel';
 import { IFeedItem } from '../ui/Result';
 import { parseStoredFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { parseStoredFeeds, toSecureHttpUrl } from '../utils/helpers';
+import { getLocalStorage } from '../utils/storage';
 import { renderableTopPodcasts } from './fetchPodcasts';
 import { QUERY_CACHE_KEY } from './queryClient';
 
@@ -306,7 +307,8 @@ export const shrinkPersistedClient: PersistRetryer = ({ persistedClient, error, 
  */
 export function createPodrQueryPersister(): Persister {
   return createAsyncStoragePersister({
-    storage: typeof window === 'undefined' ? undefined : window.localStorage,
+    // None outside a browser or where storage is refused: nothing is saved
+    storage: getLocalStorage(),
     key: QUERY_CACHE_KEY,
     throttleTime: 1000,
     serialize: serializePersistedClient,

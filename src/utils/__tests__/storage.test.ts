@@ -2,7 +2,7 @@
  * localStorage is optional: private modes throw on access, a full disk throws
  * on write, and another tab or an older build can leave anything in a key.
  */
-import { readStoredJson, writeStoredJson } from '../storage';
+import { getLocalStorage, readStoredJson, writeStoredJson } from '../storage';
 
 describe('storage', () => {
   // The localStorage stand-in in config/jest.setup.js is built of jest.fn,
@@ -55,12 +55,31 @@ describe('storage', () => {
     expect(() => writeStoredJson('k', cyclic)).not.toThrow();
   });
 
+  test('is not used where the browser refuses it, or there is no window', () => {
+    // A page whose site data is blocked, or an opaque origin: any read of
+    // localStorage, typeof included, throws a SecurityError. jsdom cannot
+    // make the real global throw, so the lookup is handed a window that does.
+    const refusing = {
+      get localStorage(): Storage {
+        throw new DOMException('Access is denied for this document.', 'SecurityError');
+      },
+    };
+    expect(getLocalStorage(refusing)).toBeUndefined();
+    // Firefox with storage switched off
+    expect(getLocalStorage({ localStorage: null })).toBeUndefined();
+    // Node, as in the prerender
+    expect(getLocalStorage(null)).toBeUndefined();
+    // The page's own, by default
+    expect(getLocalStorage()).toBe(localStorage);
+  });
+
   test('with no localStorage at all, reads fall back and writes do nothing', () => {
     const descriptor = Object.getOwnPropertyDescriptor(global, 'localStorage');
     Object.defineProperty(global, 'localStorage', { value: undefined, configurable: true });
     try {
       expect(readStoredJson('k', 'fallback')).toBe('fallback');
       expect(() => writeStoredJson('k', 1)).not.toThrow();
+      expect(getLocalStorage()).toBeUndefined();
     } finally {
       Object.defineProperty(global, 'localStorage', descriptor as PropertyDescriptor);
     }

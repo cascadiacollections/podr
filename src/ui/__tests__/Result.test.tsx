@@ -58,16 +58,18 @@ describe('Result component', () => {
     expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
   });
 
-  test('names the button with the visible title and describes it with the date and length', () => {
+  test('names the button for playing the episode, by its visible title, and describes it with the date and length', () => {
     const { getByRole } = render(
       <ol>
         <Result result={mockFeedItem} onClick={jest.fn()} />
       </ol>
     );
 
-    // No aria-label: the name is the visible text, so it cannot drift from it (WCAG 2.5.3)
-    const button = getByRole('button', { name: 'Test Episode Title' });
+    // No aria-label: the name is the button's own text, the visible title
+    // after a hidden verb for the ▶, so it cannot drift from it (WCAG 2.5.3)
+    const button = getByRole('button', { name: 'Play Test Episode Title' });
     expect(button).not.toHaveAttribute('aria-label');
+    expect(button).toHaveTextContent(/Test Episode Title$/);
 
     const describedBy = button.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
@@ -118,7 +120,7 @@ describe('Result component', () => {
       </ol>
     );
 
-    const button = getByRole('button', { name: 'Test Episode Title' });
+    const button = getByRole('button', { name: 'Play Test Episode Title' });
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onClick).toHaveBeenCalledWith(mockFeedItem);
@@ -129,14 +131,16 @@ describe('Result component', () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  test('names the loaded episode as now playing', () => {
+  test('names the loaded episode for pausing or resuming it, as now playing', () => {
     const { getByRole } = render(
       <ol>
         <Result result={mockFeedItem} onClick={jest.fn()} isCurrent />
       </ol>
     );
 
-    const button = getByRole('button', { name: 'Test Episode Title (now playing)' });
+    const button = getByRole('button', {
+      name: 'Pause or resume Test Episode Title (now playing)',
+    });
     expect(button).toHaveAttribute('aria-current', 'true');
     expect(getByRole('listitem')).toHaveClass('episode--current');
   });
@@ -151,9 +155,37 @@ describe('Result component', () => {
       </ol>
     );
 
-    const button = getByRole('button', { name: 'Test Episode Title (no audio available)' });
+    const button = getByRole('button', {
+      name: 'Play Test Episode Title (no audio available)',
+    });
     expect(button).toBeDisabled();
     expect(getByRole('listitem')).toHaveClass('episode--unavailable');
+  });
+
+  test('adds what tells it apart from another episode with the same title', () => {
+    const { getByRole } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} distinguisher="May 15, 2023" isCurrent />
+      </ol>
+    );
+
+    getByRole('button', { name: 'Pause or resume Test Episode Title (May 15, 2023, now playing)' });
+  });
+
+  test('re-renders when the distinguisher changes', () => {
+    const onClick = jest.fn();
+    const { getByRole, rerender } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={onClick} />
+      </ol>
+    );
+    rerender(
+      <ol>
+        <Result result={mockFeedItem} onClick={onClick} distinguisher="2 of 2" />
+      </ol>
+    );
+
+    getByRole('button', { name: 'Play Test Episode Title (2 of 2)' });
   });
 
   test('leaves out the description when there is no date or length', () => {

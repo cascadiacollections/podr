@@ -2,7 +2,7 @@ import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 
-import { IFeedItem } from './Result';
+import { episodeDistinguishers, IFeedItem } from './Result';
 import { Result } from './Result';
 
 /**
@@ -74,17 +74,21 @@ export const List: FunctionComponent<IListProps> = memo(
 
     const hiddenCount = results.length - visibleResults.length;
 
+    // From the whole list, so a row's name stays put as more rows are shown
+    const distinguishers = useMemo(() => episodeDistinguishers(results), [results]);
+
     // Memoize rendered results for performance when results array is stable
     const renderedResults = useMemo(() => {
-      return visibleResults.map((result: IFeedItem) => (
+      return visibleResults.map((result: IFeedItem, index: number) => (
         <Result
           key={result.guid}
           result={result}
           onClick={onClick}
           isCurrent={result.guid === currentGuid}
+          distinguisher={distinguishers[index]}
         />
       ));
-    }, [visibleResults, onClick, currentGuid]);
+    }, [visibleResults, onClick, currentGuid, distinguishers]);
 
     return (
       <div aria-busy={isLoading ? 'true' : 'false'}>
