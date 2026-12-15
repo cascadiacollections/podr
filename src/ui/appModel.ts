@@ -157,16 +157,19 @@ export const toPersistedEpisodes = (items: ReadonlyArray<IFeedItem>): ReadonlyAr
 /**
  * Picks artwork from an iTunes top-podcasts entry: the largest available, or the
  * smallest when the connection is constrained.
- * The feed normally offers three sizes, but the list length is not guaranteed.
+ * The feed normally offers three sizes, but the list length is not guaranteed,
+ * and like the chart's entries, a lone image is written as an object.
  */
 const getTopPodcastArtwork = (podcast: ITopPodcast, preferSmall: boolean): string => {
-  const images = podcast['im:image'];
+  const raw: unknown = podcast['im:image'];
+  const images: readonly unknown[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const image = (preferSmall ? images[0] : images[images.length - 1]) as
+    | { readonly label?: unknown }
+    | null
+    | undefined;
+  const label = image?.label;
 
-  if (!images || images.length === 0) {
-    return '';
-  }
-
-  return preferSmall ? images[0].label : images[images.length - 1].label;
+  return typeof label === 'string' ? label : '';
 };
 
 /**
