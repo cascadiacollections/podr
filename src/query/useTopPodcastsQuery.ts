@@ -1,12 +1,12 @@
 import { useQuery, UseQueryResult } from '@tanstack/preact-query';
 
 import { APP_CONFIG, ITopPodcast } from '../utils/AppContext';
-import { fetchTopPodcasts } from './fetchPodcasts';
+import { fetchTopPodcasts, parseTopChart } from './fetchPodcasts';
 
 export const TOP_PODCASTS_KEY = ['top-podcasts'] as const;
 
 interface IPodrWindow extends Window {
-  PODR_TOP_PODCASTS?: { feed: { entry: ReadonlyArray<ITopPodcast> } };
+  PODR_TOP_PODCASTS?: unknown;
 }
 
 /**
@@ -18,8 +18,8 @@ function inlinedChart(): readonly ITopPodcast[] | undefined {
     return undefined;
   }
 
-  const entries = (window as IPodrWindow).PODR_TOP_PODCASTS?.feed?.entry;
-  return entries && entries.length > 0 ? entries : undefined;
+  const entries = parseTopChart((window as IPodrWindow).PODR_TOP_PODCASTS);
+  return entries.length > 0 ? entries : undefined;
 }
 
 /**

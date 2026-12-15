@@ -11,12 +11,6 @@ import { isAbortError, StatusError } from './queryClient';
 
 const WEB_URL_PATTERN = /^https?:\/\//i;
 
-interface ITopChartResponse {
-  readonly feed?: {
-    readonly entry?: ReadonlyArray<ITopPodcast>;
-  };
-}
-
 interface ISearchResponse {
   readonly results?: ReadonlyArray<unknown>;
 }
@@ -25,13 +19,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function hasLabel(value: unknown): boolean {
+  return isRecord(value) && typeof value.label === 'string';
+}
+
+/**
+ * The chart's entries that can be shown. The chart is iTunes RSS JSON passed
+ * through unchanged: it writes a lone entry as an object rather than a list,
+ * and each entry is rendered from `title.label` and `id.label`, so one entry
+ * without them would take the whole page down.
+ */
+export function parseTopChart(json: unknown): readonly ITopPodcast[] {
+  const entry = isRecord(json) && isRecord(json.feed) ? json.feed.entry : undefined;
+  const entries: readonly unknown[] = Array.isArray(entry) ? entry : isRecord(entry) ? [entry] : [];
+
+  return entries.filter(
+    (candidate: unknown): candidate is ITopPodcast =>
+      isRecord(candidate) && hasLabel(candidate.title) && hasLabel(candidate.id)
+  );
+}
+
 async function readTopChart(response: Response): Promise<readonly ITopPodcast[]> {
   if (!response.ok) {
     throw new StatusError(response.status);
   }
 
-  const json = (await response.json()) as ITopChartResponse;
-  return json?.feed?.entry ?? [];
+  return parseTopChart(await response.json());
 }
 
 async function fetchTopPodcastsFromApi(signal: AbortSignal): Promise<readonly ITopPodcast[]> {

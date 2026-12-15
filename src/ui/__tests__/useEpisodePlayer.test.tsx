@@ -111,3 +111,97 @@ describe('useEpisodePlayer identity across podcasts', () => {
     expect(audio.paused).toBe(false);
   });
 });
+
+describe('useEpisodePlayer with episodes it cannot play', () => {
+  const { trackEvent } = jest.requireMock('../../utils/analytics') as { trackEvent: jest.Mock };
+
+  beforeEach(() => {
+    trackEvent.mockClear();
+  });
+
+  const setup = (audio: HTMLAudioElement | null, feed: IFeed | null = feedA) => {
+    const nowPlaying = signal<INowPlaying | undefined>(undefined);
+    const { result } = renderHook(() =>
+      useEpisodePlayer({ current: audio }, signal<IFeed | null>(feed), nowPlaying)
+    );
+    return { play: result.current, nowPlaying };
+  };
+
+  const item = (link: string): IFeedItem => ({
+    guid: 'g1',
+    title: 'Ep',
+    description: '',
+    pubDate: '',
+    enclosure: { link } as IFeedItem['enclosure'],
+  });
+
+  it('reports an episode with no audio and leaves the player alone', () => {
+    const audio = fakeAudio();
+    const { play, nowPlaying } = setup(audio);
+
+    play(item(''));
+
+    expect(nowPlaying.value).toBeUndefined();
+    expect(audio.getAttribute('src')).toBeNull();
+    expect(trackEvent).toHaveBeenCalledWith('exception', {
+      description: 'audio_missing_enclosure_g1',
+      fatal: false,
+    });
+  });
+
+  it.each(['javascript:alert(1)', 'data:audio/mp3;base64,AAAA', 'file:///etc/passwd'])(
+    'refuses a %s enclosure',
+    link => {
+      const audio = fakeAudio();
+      const audioPlay = jest.fn();
+      audio.play = audioPlay;
+      const { play, nowPlaying } = setup(audio);
+
+      play(item(link));
+
+      expect(nowPlaying.value).toBeUndefined();
+      expect(audio.getAttribute('src')).toBeNull();
+      expect(audioPlay).not.toHaveBeenCalled();
+      expect(trackEvent).toHaveBeenCalledWith('exception', {
+        description: 'audio_unsafe_enclosure_g1',
+        fatal: false,
+      });
+    }
+  );
+
+  it('upgrades an http enclosure and still pauses it on a second tap', () => {
+    const audio = fakeAudio();
+    const { play } = setup(audio);
+
+    play(item('http://a.example/1.mp3'));
+    expect(audio.getAttribute('src')).toBe('https://a.example/1.mp3');
+
+    play(item('http://a.example/1.mp3'));
+    expect(audio.paused).toBe(true);
+  });
+
+  it('records what is playing even before the audio element mounts', () => {
+    const { play, nowPlaying } = setup(null, null);
+
+    play(item('https://a.example/1.mp3'));
+
+    expect(nowPlaying.value).toEqual({
+      guid: 'g1',
+      feedUrl: '',
+      title: 'Ep',
+      podcastName: '',
+      artworkUrl: '',
+    });
+  });
+
+  it('swallows a refused play() rather than leaving an unhandled rejection', async () => {
+    const audio = fakeAudio();
+    audio.play = jest.fn(() => Promise.reject(new DOMException('blocked', 'NotAllowedError')));
+    const { play, nowPlaying } = setup(audio);
+
+    play(item('https://a.example/1.mp3'));
+    await Promise.resolve();
+
+    expect(nowPlaying.value?.guid).toBe('g1');
+  });
+});
