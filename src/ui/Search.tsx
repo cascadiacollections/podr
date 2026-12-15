@@ -1,6 +1,7 @@
 import { Signal } from '@preact/signals';
 import { Fragment, FunctionComponent, TargetedEvent, TargetedKeyboardEvent } from 'preact';
 import { useCallback, useMemo, useRef } from 'preact/hooks';
+
 import { APP_CONFIG } from '../utils/AppContext';
 import { useAnalytics } from '../utils/hooks';
 

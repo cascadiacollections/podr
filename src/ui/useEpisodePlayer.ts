@@ -20,72 +20,75 @@ export const useEpisodePlayer = (
   // compiler would freeze the read at the first render.
   'use no memo';
 
-  return useCallback((item: IFeedItem) => {
-    const url: string = item.enclosure.link;
+  return useCallback(
+    (item: IFeedItem) => {
+      const url: string = item.enclosure.link;
 
-    if (!url) {
-      trackEvent('exception', {
-        description: `audio_missing_enclosure_${item.guid}`,
-        fatal: false
-      });
-      return;
-    }
+      if (!url) {
+        trackEvent('exception', {
+          description: `audio_missing_enclosure_${item.guid}`,
+          fatal: false,
+        });
+        return;
+      }
 
-    let secureUrl: string;
+      let secureUrl: string;
 
-    try {
-      secureUrl = getSecureUrl(url);
-    } catch {
-      trackEvent('exception', {
-        description: `audio_unsafe_enclosure_${item.guid}`,
-        fatal: false
-      });
-      return;
-    }
+      try {
+        secureUrl = getSecureUrl(url);
+      } catch {
+        trackEvent('exception', {
+          description: `audio_unsafe_enclosure_${item.guid}`,
+          fatal: false,
+        });
+        return;
+      }
 
-    const audio = audioRef.current;
-    // Decided by the audio actually loaded, not the guid: guids are only unique
-    // within one feed, so another show's episode "1" is a different episode
-    const sameEpisode = Boolean(nowPlaying.value) && audio?.getAttribute('src') === secureUrl;
+      const audio = audioRef.current;
+      // Decided by the audio actually loaded, not the guid: guids are only unique
+      // within one feed, so another show's episode "1" is a different episode
+      const sameEpisode = Boolean(nowPlaying.value) && audio?.getAttribute('src') === secureUrl;
 
-    if (audio && sameEpisode) {
-      const isPlaying = !audio.paused;
+      if (audio && sameEpisode) {
+        const isPlaying = !audio.paused;
+
+        trackEvent('Audio', {
+          eventAction: isPlaying ? 'pause' : 'play',
+          eventLabel: secureUrl,
+          transport: 'beacon',
+        });
+
+        if (isPlaying) {
+          audio.pause();
+        } else {
+          void audio.play?.()?.catch(() => undefined);
+        }
+        return;
+      }
 
       trackEvent('Audio', {
-        eventAction: isPlaying ? 'pause' : 'play',
+        eventAction: 'play',
         eventLabel: secureUrl,
-        transport: 'beacon'
+        transport: 'beacon',
       });
 
-      if (isPlaying) {
-        audio.pause();
-      } else {
+      const podcast = selectedFeed.value;
+
+      nowPlaying.value = {
+        guid: item.guid,
+        feedUrl: podcast?.feedUrl ?? '',
+        title: item.title,
+        podcastName: podcast?.collectionName ?? '',
+        artworkUrl: podcast?.artworkUrl100 ?? '',
+      };
+
+      if (audio) {
+        audio.src = secureUrl;
+        // Playback begins from the click that chose the episode, which is also what
+        // mobile browsers require of a player that does not autoplay
         void audio.play?.()?.catch(() => undefined);
       }
-      return;
-    }
-
-    trackEvent('Audio', {
-      eventAction: 'play',
-      eventLabel: secureUrl,
-      transport: 'beacon'
-    });
-
-    const podcast = selectedFeed.value;
-
-    nowPlaying.value = {
-      guid: item.guid,
-      feedUrl: podcast?.feedUrl ?? '',
-      title: item.title,
-      podcastName: podcast?.collectionName ?? '',
-      artworkUrl: podcast?.artworkUrl100 ?? ''
-    };
-
-    if (audio) {
-      audio.src = secureUrl;
-      // Playback begins from the click that chose the episode, which is also what
-      // mobile browsers require of a player that does not autoplay
-      void audio.play?.()?.catch(() => undefined);
-    }
-  }, [audioRef, nowPlaying, selectedFeed]);
+    },
+    [audioRef, nowPlaying, selectedFeed]
+  );
 };

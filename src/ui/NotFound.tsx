@@ -23,7 +23,9 @@ export const NotFound = (): JSX.Element => {
       <header className="app-bar">
         <p className="app-brand-heading">
           <a className="app-brand" href="/">
-            <span className="app-brand__mark" aria-hidden="true">🎧</span>
+            <span className="app-brand__mark" aria-hidden="true">
+              🎧
+            </span>
             <span>Podr</span>
           </a>
         </p>

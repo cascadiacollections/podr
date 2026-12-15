@@ -48,10 +48,12 @@ For more information about CI integration, see [CI_TESTING.md](./CI_TESTING.md).
 For component testing, we use the Preact Testing Library which follows the React Testing Library philosophy of testing components as users would interact with them.
 
 Example:
+
 ```tsx
+import { render, screen } from '@testing-library/preact';
+
 // Import the component to test
 import { App } from '../AppFunctional';
-import { render, screen } from '@testing-library/preact';
 
 test('renders without crashing', () => {
   render(<App />);
@@ -86,10 +88,10 @@ For external dependencies like fetch, we use Jest's mocking capabilities:
 
 ```tsx
 // Mock fetch API
-global.fetch = jest.fn().mockImplementation(() => 
+global.fetch = jest.fn().mockImplementation(() =>
   Promise.resolve({
     ok: true,
-    json: () => Promise.resolve({ /* mock data */ })
+    json: () => Promise.resolve({/* mock data */}),
   })
 );
 ```
@@ -101,20 +103,20 @@ For components that handle user interactions, we test both the rendering and the
 ```tsx
 test('handles search functionality', async () => {
   render(<SearchComponent />);
-  
+
   // Find search input and submit button
   const searchInput = screen.getByPlaceholderText(/search podcasts/i);
   const searchButton = screen.getByRole('button', { name: /search/i });
-  
+
   // Perform search
   fireEvent.input(searchInput, { target: { value: 'test query' } });
   fireEvent.click(searchButton);
-  
+
   // Verify search API was called
   await waitFor(() => {
     expect(fetch).toHaveBeenCalled();
   });
-  
+
   // Wait for search results to appear
   await waitFor(() => {
     expect(screen.getByText(/Results for/i)).toBeInTheDocument();
@@ -129,18 +131,18 @@ For components that perform asynchronous operations:
 ```tsx
 test('loads data asynchronously', async () => {
   // Mock the fetch response
-  global.fetch = jest.fn(() => 
+  global.fetch = jest.fn(() =>
     Promise.resolve({
       ok: true,
-      json: () => Promise.resolve({ data: 'test data' })
+      json: () => Promise.resolve({ data: 'test data' }),
     })
   );
 
   render(<AsyncComponent />);
-  
+
   // Check for loading state
   expect(screen.getByText('Loading...')).toBeInTheDocument();
-  
+
   // Wait for data to load
   await waitFor(() => {
     expect(screen.getByText('test data')).toBeInTheDocument();

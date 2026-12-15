@@ -9,7 +9,7 @@ const STORED_FEED = {
   collectionName: 'My Show',
   feedUrl: 'https://example.com/feed.rss',
   artworkUrl100: 'https://example.com/artwork-100.jpg',
-  artworkUrl600: 'https://example.com/artwork-600.jpg'
+  artworkUrl600: 'https://example.com/artwork-600.jpg',
 };
 
 /**
@@ -22,8 +22,8 @@ const STORED_EPISODE = {
   pubDate: '2026-01-01 09:00:00',
   enclosure: {
     link: 'https://example.com/cached.mp3',
-    duration: 600
-  }
+    duration: 600,
+  },
 };
 
 const TOP_PODCASTS_RESPONSE = { feed: { entry: [] } };
@@ -35,7 +35,7 @@ const TOP_PODCASTS_RESPONSE = { feed: { entry: [] } };
 const OPENAPI_SCHEMA_RESPONSE = {
   openapi: '3.0.0',
   info: { title: 'Podr API', version: '1.0.0' },
-  paths: { '/': {} }
+  paths: { '/': {} },
 };
 
 const jsonResponse = (data: unknown) =>
@@ -45,11 +45,13 @@ const jsonResponse = (data: unknown) =>
  * Routes the feed request to `feedResponse` and everything else to top podcasts
  */
 const mockFetchWithFeed = (feedResponse: unknown): jest.Mock =>
-  jest.fn().mockImplementation((url: string) =>
-    String(url).includes('rss_url')
-      ? jsonResponse(feedResponse)
-      : jsonResponse(TOP_PODCASTS_RESPONSE)
-  );
+  jest
+    .fn()
+    .mockImplementation((url: string) =>
+      String(url).includes('rss_url')
+        ? jsonResponse(feedResponse)
+        : jsonResponse(TOP_PODCASTS_RESPONSE)
+    );
 
 /** Monday before the promo, so a banner never appears in these fixtures. */
 const OUTSIDE_PROMO_MS = Date.parse('2026-11-23T20:00:00Z');
@@ -92,9 +94,9 @@ describe('App episode fetching', () => {
           title: 'Fresh Episode',
           description: 'Just fetched',
           pubDate: '2026-02-02 09:00:00',
-          enclosure: { link: 'https://example.com/fresh.mp3', duration: '42:15' }
-        }
-      ]
+          enclosure: { link: 'https://example.com/fresh.mp3', duration: '42:15' },
+        },
+      ],
     });
 
     render(<App />);
@@ -127,11 +129,13 @@ describe('App episode fetching', () => {
   });
 
   test('reports an error when the feed service returns a failure status', async () => {
-    global.fetch = jest.fn().mockImplementation((url: string) =>
-      String(url).includes('rss_url')
-        ? Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) })
-        : jsonResponse(TOP_PODCASTS_RESPONSE)
-    );
+    global.fetch = jest
+      .fn()
+      .mockImplementation((url: string) =>
+        String(url).includes('rss_url')
+          ? Promise.resolve({ ok: false, status: 500, json: () => Promise.resolve({}) })
+          : jsonResponse(TOP_PODCASTS_RESPONSE)
+      );
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
@@ -146,13 +150,15 @@ describe('App episode fetching', () => {
       title: { label: 'Top Show' },
       id: {
         label: 'https://podcasts.apple.com/us/podcast/top-show/id123',
-        attributes: { 'im:id': '123' }
+        attributes: { 'im:id': '123' },
       },
-      'im:image': [{ label: 'small.jpg' }, { label: 'medium.jpg' }, { label: 'large.jpg' }]
+      'im:image': [{ label: 'small.jpg' }, { label: 'medium.jpg' }, { label: 'large.jpg' }],
     };
 
     localStorage.removeItem('podr_feeds');
-    global.fetch = jest.fn().mockImplementation(() => jsonResponse({ feed: { entry: [topPodcast] } }));
+    global.fetch = jest
+      .fn()
+      .mockImplementation(() => jsonResponse({ feed: { entry: [topPodcast] } }));
 
     render(<App />);
 
@@ -175,7 +181,9 @@ describe('App episode fetching', () => {
     expect(libraryCard.querySelector('img')).toHaveAttribute('src', 'large.jpg');
 
     // The toggle is symmetric: pressing it again empties the library
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove Top Show from your library' })[0]);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Remove Top Show from your library' })[0]
+    );
 
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: 'Top Show' })).toHaveLength(1);
@@ -189,7 +197,7 @@ describe('App episode fetching', () => {
       collectionName: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736',
       feedUrl: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736',
       artworkUrl100: '',
-      artworkUrl600: ''
+      artworkUrl600: '',
     };
 
     localStorage.setItem('podr_feeds', JSON.stringify([legacyFeed]));
@@ -202,8 +210,8 @@ describe('App episode fetching', () => {
           podcast: {
             trackName: 'The Daily',
             feedUrl: 'https://feeds.simplecast.com/the-daily',
-            artworkUrl600: 'https://example.com/the-daily-600.jpg'
-          }
+            artworkUrl600: 'https://example.com/the-daily-600.jpg',
+          },
         });
       }
 
@@ -232,9 +240,10 @@ describe('App episode fetching', () => {
       expect(screen.getByRole('button', { name: 'The Daily' })).toBeInTheDocument();
     });
 
-    expect(
-      screen.getByRole('button', { name: 'The Daily' }).querySelector('img')
-    ).toHaveAttribute('src', 'https://example.com/the-daily-600.jpg');
+    expect(screen.getByRole('button', { name: 'The Daily' }).querySelector('img')).toHaveAttribute(
+      'src',
+      'https://example.com/the-daily-600.jpg'
+    );
     expect(screen.queryByRole('button', { name: legacyFeed.collectionName })).toBeNull();
 
     // And the repair is persisted, so it survives a reload
@@ -250,7 +259,7 @@ describe('App episode fetching', () => {
     global.fetch = mockFetchWithFeed({
       status: 'ok',
       feed: { url: STORED_FEED.feedUrl, redirectedUrl: movedUrl, title: 'My Show' },
-      items: [{ guid: 'm1', title: 'Moved Episode' }]
+      items: [{ guid: 'm1', title: 'Moved Episode' }],
     });
 
     render(<App />);
@@ -267,9 +276,14 @@ describe('App episode fetching', () => {
     // The library keeps one entry, under the new address, and still counts it a favorite
     const stored = JSON.parse(localStorage.getItem('podr_feeds') || '[]');
     expect(stored).toHaveLength(1);
-    expect(stored[0]).toMatchObject({ collectionName: STORED_FEED.collectionName, feedUrl: movedUrl });
+    expect(stored[0]).toMatchObject({
+      collectionName: STORED_FEED.collectionName,
+      feedUrl: movedUrl,
+    });
     expect(JSON.parse(localStorage.getItem('podr_results_feed') || '{}').feedUrl).toBe(movedUrl);
-    expect(screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })
+    ).toBeInTheDocument();
 
     // The next open asks for the new address
     fireEvent.click(screen.getByRole('button', { name: /podcasts/i }));
@@ -289,7 +303,7 @@ describe('App episode fetching', () => {
     global.fetch = mockFetchWithFeed({
       status: 'ok',
       feed: { url: STORED_FEED.feedUrl, title: 'My Show' },
-      items: [{ guid: 'f1', title: 'Fresh Episode' }]
+      items: [{ guid: 'f1', title: 'Fresh Episode' }],
     });
 
     render(<App />);
@@ -301,7 +315,9 @@ describe('App episode fetching', () => {
 
     expect(new URLSearchParams(window.location.search).get('feed')).toBe(STORED_FEED.feedUrl);
     expect(window.history.state.podrFeed.feedUrl).toBe(STORED_FEED.feedUrl);
-    expect(JSON.parse(localStorage.getItem('podr_feeds') || '[]')[0].feedUrl).toBe(STORED_FEED.feedUrl);
+    expect(JSON.parse(localStorage.getItem('podr_feeds') || '[]')[0].feedUrl).toBe(
+      STORED_FEED.feedUrl
+    );
   });
 
   test('reports the underlying cause of a feed failure', async () => {
@@ -326,7 +342,7 @@ describe('App episode fetching', () => {
     await waitFor(() => {
       const feedCall = (global.fetch as jest.Mock).mock.calls
         .map(([url]) => String(url))
-        .find((url) => url.includes('rss_url'));
+        .find(url => url.includes('rss_url'));
 
       expect(feedCall).toContain('https://podr-service.cascadiacollections.workers.dev/feed?');
       expect(feedCall).not.toContain('api_key');
@@ -340,9 +356,9 @@ describe('App episode fetching', () => {
       feed: {
         title: 'My Show',
         author: 'Show Maker',
-        description: '<p>A show about <b>things</b> &amp; stuff.</p>'
+        description: '<p>A show about <b>things</b> &amp; stuff.</p>',
       },
-      items: [{ guid: 'e1', title: 'Episode One', description: '<p>First &amp; best</p>' }]
+      items: [{ guid: 'e1', title: 'Episode One', description: '<p>First &amp; best</p>' }],
     });
 
     render(<App />);
@@ -383,8 +399,11 @@ describe('App episode fetching', () => {
     });
   });
 
-  test('never lists one podcast\'s saved episodes under another', async () => {
-    localStorage.setItem('podr_results_feed', JSON.stringify({ feedUrl: 'https://example.com/other.rss' }));
+  test("never lists one podcast's saved episodes under another", async () => {
+    localStorage.setItem(
+      'podr_results_feed',
+      JSON.stringify({ feedUrl: 'https://example.com/other.rss' })
+    );
     global.fetch = mockFetchWithFeed(OPENAPI_SCHEMA_RESPONSE);
 
     render(<App />);
@@ -414,13 +433,17 @@ describe('App episode fetching', () => {
 
   test('opens a shared link to a podcast it has never seen, from the feed alone', async () => {
     localStorage.removeItem('podr_feeds');
-    window.history.replaceState(null, '', '/?feed=' + encodeURIComponent('https://example.com/shared.rss'));
+    window.history.replaceState(
+      null,
+      '',
+      '/?feed=' + encodeURIComponent('https://example.com/shared.rss')
+    );
     const back = jest.spyOn(window.history, 'back');
 
     global.fetch = mockFetchWithFeed({
       status: 'ok',
       feed: { title: 'Shared Show', author: 'Sharer', image: 'https://example.com/shared.jpg' },
-      items: [{ guid: 's1', title: 'Shared Episode' }]
+      items: [{ guid: 's1', title: 'Shared Episode' }],
     });
 
     render(<App />);
@@ -430,12 +453,18 @@ describe('App episode fetching', () => {
     });
 
     expect(screen.getByText('Shared Episode')).toBeInTheDocument();
-    expect(document.querySelector('.podcast-hero__artwork')).toHaveAttribute('src', 'https://example.com/shared.jpg');
+    expect(document.querySelector('.podcast-hero__artwork')).toHaveAttribute(
+      'src',
+      'https://example.com/shared.jpg'
+    );
 
     // Saving it keeps the name and artwork the feed supplied
     fireEvent.click(screen.getByRole('button', { name: 'Add to library' }));
     const stored = JSON.parse(localStorage.getItem('podr_feeds') || '[]');
-    expect(stored[0]).toMatchObject({ collectionName: 'Shared Show', artworkUrl100: 'https://example.com/shared.jpg' });
+    expect(stored[0]).toMatchObject({
+      collectionName: 'Shared Show',
+      artworkUrl100: 'https://example.com/shared.jpg',
+    });
 
     // There is no browse entry behind a shared link; going back must not leave the site
     fireEvent.click(screen.getByRole('button', { name: /podcasts/i }));
@@ -477,25 +506,31 @@ describe('App episode fetching', () => {
       expect(screen.getByText('Link copied')).toHaveAttribute('role', 'status');
     });
 
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('?feed=' + encodeURIComponent(STORED_FEED.feedUrl)));
+    expect(writeText).toHaveBeenCalledWith(
+      expect.stringContaining('?feed=' + encodeURIComponent(STORED_FEED.feedUrl))
+    );
   });
 
   test('does not offer playback for a non-web enclosure', async () => {
     global.fetch = mockFetchWithFeed({
       status: 'ok',
-      items: [{
-        guid: 'bad-1',
-        title: 'Hostile Episode',
-        description: '<script>alert(1)</script>Shown as text',
-        pubDate: '2026-02-02',
-        enclosure: { link: 'javascript:alert(1)', duration: 30 }
-      }]
+      items: [
+        {
+          guid: 'bad-1',
+          title: 'Hostile Episode',
+          description: '<script>alert(1)</script>Shown as text',
+          pubDate: '2026-02-02',
+          enclosure: { link: 'javascript:alert(1)', duration: 30 },
+        },
+      ],
     });
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
 
-    const play = await screen.findByRole('button', { name: 'Hostile Episode (no audio available)' });
+    const play = await screen.findByRole('button', {
+      name: 'Hostile Episode (no audio available)',
+    });
 
     expect(play).toBeDisabled();
     expect(document.querySelector('audio')).not.toHaveAttribute('src');
@@ -506,13 +541,15 @@ describe('App episode fetching', () => {
   test('plays an HTTP enclosure over HTTPS', async () => {
     global.fetch = mockFetchWithFeed({
       status: 'ok',
-      items: [{
-        guid: 'http-1',
-        title: 'HTTP Episode',
-        description: 'plain',
-        pubDate: '2026-02-02',
-        enclosure: { link: 'http://cdn.example.com/ep.mp3', duration: 60 }
-      }]
+      items: [
+        {
+          guid: 'http-1',
+          title: 'HTTP Episode',
+          description: 'plain',
+          pubDate: '2026-02-02',
+          enclosure: { link: 'http://cdn.example.com/ep.mp3', duration: 60 },
+        },
+      ],
     });
 
     render(<App />);
@@ -535,13 +572,15 @@ describe('App episode fetching', () => {
 
     global.fetch = mockFetchWithFeed({
       status: 'ok',
-      items: [{
-        guid: 'toggle-1',
-        title: 'Toggle Episode',
-        description: 'plain',
-        pubDate: '2026-02-02',
-        enclosure: { link: 'https://cdn.example.com/toggle.mp3', duration: 60 }
-      }]
+      items: [
+        {
+          guid: 'toggle-1',
+          title: 'Toggle Episode',
+          description: 'plain',
+          pubDate: '2026-02-02',
+          enclosure: { link: 'https://cdn.example.com/toggle.mp3', duration: 60 },
+        },
+      ],
     });
 
     render(<App />);
@@ -565,7 +604,7 @@ describe('App episode fetching', () => {
     jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockRestore();
   });
 
-  test('plays another podcast\'s episode that shares a guid with the one playing', async () => {
+  test("plays another podcast's episode that shares a guid with the one playing", async () => {
     let paused = true;
     const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
       paused = false;
@@ -576,7 +615,11 @@ describe('App episode fetching', () => {
     });
     jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => paused);
 
-    const otherFeed = { ...STORED_FEED, collectionName: 'Other Show', feedUrl: 'https://example.org/other.rss' };
+    const otherFeed = {
+      ...STORED_FEED,
+      collectionName: 'Other Show',
+      feedUrl: 'https://example.org/other.rss',
+    };
     localStorage.setItem('podr_feeds', JSON.stringify([STORED_FEED, otherFeed]));
 
     // Both feeds number their episodes from 1, so the guids collide
@@ -584,17 +627,26 @@ describe('App episode fetching', () => {
       const other = url.includes(encodeURIComponent(otherFeed.feedUrl));
       return {
         status: 'ok',
-        items: [{
-          guid: '1',
-          title: other ? 'Other Episode' : 'Mine Episode',
-          pubDate: '2026-02-02',
-          enclosure: { link: other ? 'https://cdn.example.org/1.mp3' : 'https://cdn.example.com/1.mp3', duration: 60 }
-        }]
+        items: [
+          {
+            guid: '1',
+            title: other ? 'Other Episode' : 'Mine Episode',
+            pubDate: '2026-02-02',
+            enclosure: {
+              link: other ? 'https://cdn.example.org/1.mp3' : 'https://cdn.example.com/1.mp3',
+              duration: 60,
+            },
+          },
+        ],
       };
     };
-    global.fetch = jest.fn().mockImplementation((url: string) =>
-      String(url).includes('rss_url') ? jsonResponse(episodeFor(String(url))) : jsonResponse(TOP_PODCASTS_RESPONSE)
-    );
+    global.fetch = jest
+      .fn()
+      .mockImplementation((url: string) =>
+        String(url).includes('rss_url')
+          ? jsonResponse(episodeFor(String(url)))
+          : jsonResponse(TOP_PODCASTS_RESPONSE)
+      );
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));

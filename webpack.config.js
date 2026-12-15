@@ -43,21 +43,21 @@ function createWebpackConfig({ production }) {
       // .js stays ahead of .ts so a dependency that ships both is bundled
       // from its JavaScript build. App imports have no extension and resolve
       // to the .tsx/.ts source, which babel-loader compiles.
-      extensions: ['.js', '.jsx', '.json', '.ts', '.tsx']
+      extensions: ['.js', '.jsx', '.json', '.ts', '.tsx'],
     },
     module: {
       rules: [
         {
           test: /\.s[ac]ss$/i,
           use: [
-            production ? MiniCssExtractPlugin.loader : "style-loader",  // Use MiniCssExtractPlugin for production
-            "css-loader",  // Resolves CSS imports, URLs, and optimizes CSS
-            "postcss-loader", // Add vendor prefixes or use post-processing tools (optional)
+            production ? MiniCssExtractPlugin.loader : 'style-loader', // Use MiniCssExtractPlugin for production
+            'css-loader', // Resolves CSS imports, URLs, and optimizes CSS
+            'postcss-loader', // Add vendor prefixes or use post-processing tools (optional)
             {
-              loader: "sass-loader",
+              loader: 'sass-loader',
               options: {
-                implementation: require("sass"),  // Use Dart Sass (modern SASS implementation)
-                sourceMap: !production,  // Enable source maps in development mode for easier debugging
+                implementation: require('sass'), // Use Dart Sass (modern SASS implementation)
+                sourceMap: !production, // Enable source maps in development mode for easier debugging
               },
             },
           ],
@@ -65,7 +65,7 @@ function createWebpackConfig({ production }) {
         {
           test: /\.js$/,
           enforce: 'pre',
-          use: ['source-map-loader']
+          use: ['source-map-loader'],
         },
         {
           // Compile application source here, not the TypeScript emit in lib/.
@@ -80,25 +80,25 @@ function createWebpackConfig({ production }) {
             options: {
               cacheDirectory: true,
               babelrc: false,
-              configFile: path.join(__dirname, 'babel.config.js')
-            }
-          }
-        }
-      ]
+              configFile: path.join(__dirname, 'babel.config.js'),
+            },
+          },
+        },
+      ],
     },
     entry: {
-      app: path.join(__dirname, 'src', 'index.tsx')
+      app: path.join(__dirname, 'src', 'index.tsx'),
     },
     output: {
       path: path.join(__dirname, 'dist'),
-      filename: '[name]_[contenthash].js'
+      filename: '[name]_[contenthash].js',
     },
     performance: {
       maxEntrypointSize: 250000,
-      maxAssetSize: 250000
+      maxAssetSize: 250000,
     },
     devServer: {
-      port: 9000
+      port: 9000,
     },
     devtool: production ? undefined : 'source-map',
     // Add optimization settings for production
@@ -110,13 +110,13 @@ function createWebpackConfig({ production }) {
           terserOptions: {
             compress: {
               drop_console: production,
-              drop_debugger: production
+              drop_debugger: production,
             },
             output: {
-              comments: false
-            }
+              comments: false,
+            },
           },
-          extractComments: false
+          extractComments: false,
         }),
         new CssMinimizerPlugin({
           minimizerOptions: {
@@ -125,35 +125,37 @@ function createWebpackConfig({ production }) {
               {
                 discardComments: { removeAll: true },
                 mergeLonghand: true,
-                cssDeclarationSorter: true
-              }
-            ]
-          }
-        })
+                cssDeclarationSorter: true,
+              },
+            ],
+          },
+        }),
       ],
-      splitChunks: production ? {
-        chunks: 'all',
-        minSize: 20000,
-        maxSize: 244000,
-        minChunks: 1,
-        maxAsyncRequests: 30,
-        maxInitialRequests: 30,
-        automaticNameDelimiter: '~',
-        cacheGroups: {
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all'
+      splitChunks: production
+        ? {
+            chunks: 'all',
+            minSize: 20000,
+            maxSize: 244000,
+            minChunks: 1,
+            maxAsyncRequests: 30,
+            maxInitialRequests: 30,
+            automaticNameDelimiter: '~',
+            cacheGroups: {
+              vendor: {
+                test: /[\\/]node_modules[\\/]/,
+                name: 'vendors',
+                chunks: 'all',
+              },
+            },
           }
-        }
-      } : false
+        : false,
     },
     plugins: [
       new webpack.DefinePlugin({
         // Which analytics provider trackEvent dispatches to. Paired with the
         // script tag injected into the HTML template below.
         PODR_ANALYTICS_PROVIDER: JSON.stringify(analytics.provider),
-        PODR_API_BASE_URL: JSON.stringify(api.baseUrl)
+        PODR_API_BASE_URL: JSON.stringify(api.baseUrl),
       }),
       // The manifest, its icons, the service worker, and ads.txt are fetched by
       // URL, so they have to be emitted rather than imported
@@ -173,15 +175,15 @@ function createWebpackConfig({ production }) {
           // Open Graph / Twitter card image, 1200x630
           'og-image.png',
           // Read by ad exchanges at the site root; see assets/ads.txt
-          'ads.txt'
+          'ads.txt',
         ],
         // Replaces the ads.txt placeholder when PODR_ADSENSE_PUBLISHER_ID is set
-        publisherId: ads.publisherId
+        publisherId: ads.publisherId,
       }),
       // robots.txt and sitemap.xml. Only / and /privacy: ?feed= links are the
       // home document, not separate crawl targets.
       new SitemapPlugin({
-        origin: site.origin
+        origin: site.origin,
       }),
       // index.html, privacy.html, privacy/index.html, and 404.html. The
       // template reads these options; an unconfigured build leaves
@@ -193,20 +195,28 @@ function createWebpackConfig({ production }) {
         analyticsSnippet: analytics.snippet,
         analyticsProvider: analytics.provider,
         adsPublisherId: ads.publisherId,
-        consentRegions: CONSENT_REGIONS
+        consentRegions: CONSENT_REGIONS,
       }),
-      ...(production ? [new MiniCssExtractPlugin({
-        filename: '[name]_[contenthash].css'
-      })] : []),
-      ...(production ? [new CompressionPlugin({
-        filename: '[path][base].gz',
-        algorithm: 'gzip',
-        test: /\.(js|css|html|svg)$/,
-        threshold: 10240, // Only compress assets bigger than 10kb
-        minRatio: 0.8 // Only compress assets that compress better than 80%
-      })] : []),
-      require('autoprefixer'),  // Automatically add vendor prefixes for cross-browser compatibility
-      
+      ...(production
+        ? [
+            new MiniCssExtractPlugin({
+              filename: '[name]_[contenthash].css',
+            }),
+          ]
+        : []),
+      ...(production
+        ? [
+            new CompressionPlugin({
+              filename: '[path][base].gz',
+              algorithm: 'gzip',
+              test: /\.(js|css|html|svg)$/,
+              threshold: 10240, // Only compress assets bigger than 10kb
+              minRatio: 0.8, // Only compress assets that compress better than 80%
+            }),
+          ]
+        : []),
+      require('autoprefixer'), // Automatically add vendor prefixes for cross-browser compatibility
+
       // Use the API Inliner plugin
       // This would typically be configured through a separate config file
       // when using the Heft plugin integration
@@ -218,16 +228,19 @@ function createWebpackConfig({ production }) {
         inlineAsVariable: true,
         emitDeclarationFile: true, // Generate TypeScript declaration file
         declarationFilePath: 'api-inliner.d.ts', // Path relative to output directory
-        endpoints: [{
-          url: api.topPodcastsUrl,
-          outputFile: 'top-podcasts.json',
-          fallbackData: fallbackTopPodcasts,
-          variableName: 'PODR_TOP_PODCASTS', // Keep the same variable name for backward compatibility
-          // Specify the TypeScript type for this data
-          typeReference: '{ feed: { entry: ReadonlyArray<import("../src/ui/AppFunctional").ITopPodcast> } }'
-        }]
-      })
-    ]
+        endpoints: [
+          {
+            url: api.topPodcastsUrl,
+            outputFile: 'top-podcasts.json',
+            fallbackData: fallbackTopPodcasts,
+            variableName: 'PODR_TOP_PODCASTS', // Keep the same variable name for backward compatibility
+            // Specify the TypeScript type for this data
+            typeReference:
+              '{ feed: { entry: ReadonlyArray<import("../src/ui/AppFunctional").ITopPodcast> } }',
+          },
+        ],
+      }),
+    ],
   };
 
   return webpackConfig;

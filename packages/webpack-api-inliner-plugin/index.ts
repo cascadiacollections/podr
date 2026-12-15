@@ -1,6 +1,6 @@
 /**
  * Rush Stack API Inliner Plugin
- * 
+ *
  * A webpack plugin that fetches API data during build time and inlines it or saves it to static files.
  * Compatible with RushStack/Heft build system and follows Rush Stack design patterns.
  */
@@ -8,6 +8,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { Compiler, Compilation } from 'webpack';
 
 import {
@@ -15,7 +16,7 @@ import {
   IEndpointConfig,
   IApiInlinerPlugin,
   ApiDataStore,
-  IApiDataStoreEntry
+  IApiDataStoreEntry,
 } from './interfaces';
 
 // Try to load HtmlWebpackPlugin (optional peer dependency)
@@ -25,7 +26,9 @@ try {
   HtmlWebpackPlugin = require('html-webpack-plugin');
 } catch (e) {
   // HtmlWebpackPlugin is optional - inlining as window variables won't work without it
-  console.warn('ApiInlinerPlugin: html-webpack-plugin not found, window variable inlining will be disabled.');
+  console.warn(
+    'ApiInlinerPlugin: html-webpack-plugin not found, window variable inlining will be disabled.'
+  );
 }
 
 /**
@@ -43,7 +46,7 @@ const DEFAULT_CONFIG: Partial<IApiInlinerConfiguration> = {
   outputPath: '',
   emitDeclarationFile: false,
   declarationFilePath: 'api-inliner.d.ts',
-  defaultType: 'any'
+  defaultType: 'any',
 };
 
 /**
@@ -60,7 +63,7 @@ export function toInlineScriptJson(data: unknown): string {
 
 /**
  * ApiInlinerPlugin for RushStack/Heft
- * 
+ *
  * This plugin fetches API data during build time and makes it available to your app
  * either as static JSON files or as inline window variables.
  */
@@ -78,7 +81,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       ...DEFAULT_CONFIG,
       ...options,
       // Ensure endpoints is always an array
-      endpoints: Array.isArray(options.endpoints) ? options.endpoints : [options.endpoints]
+      endpoints: Array.isArray(options.endpoints) ? options.endpoints : [options.endpoints],
     };
 
     // Initialize data store for all endpoints
@@ -110,7 +113,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
 
       try {
         // Process all endpoints (in parallel)
-        const fetchPromises: Promise<void>[] = this.options.endpoints.map((endpoint) =>
+        const fetchPromises: Promise<void>[] = this.options.endpoints.map(endpoint =>
           this.processEndpoint(endpoint, webpackOutputPath)
         );
 
@@ -131,7 +134,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       try {
         // In watch mode, we might want to use cached data or re-fetch
         // For now, we'll just re-fetch each time, but this could be optimized
-        const fetchPromises: Promise<void>[] = this.options.endpoints.map((endpoint) =>
+        const fetchPromises: Promise<void>[] = this.options.endpoints.map(endpoint =>
           this.processEndpoint(endpoint, webpackOutputPath)
         );
 
@@ -148,45 +151,55 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       compiler.hooks.compilation.tap('ApiInlinerPlugin', (compilation: Compilation) => {
         // Get HtmlWebpackPlugin hooks
         const hooks = HtmlWebpackPlugin.getHooks(compilation);
-        
-        // Hook into the HTML generation process
-        hooks.beforeEmit.tapAsync('ApiInlinerPlugin', (data: any, callback: (error: Error | null, data: any) => void) => {
-          // Generate script content for all endpoints that should be inlined
-          const scriptTags: string[] = [];
-          
-          this.dataStore.forEach((entry: IApiDataStoreEntry, url: string) => {
-            const endpoint: IEndpointConfig = entry.endpoint;
-            // Skip if endpoint is not configured to be inlined
-            const shouldInline: boolean = endpoint.inlineAsVariable ?? this.options.inlineAsVariable ?? DEFAULT_CONFIG.inlineAsVariable as boolean;
-            if (!shouldInline) return;
-            
-            const variableName: string = endpoint.variableName || 
-              `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
 
-            // Create a script tag with the data
-            const scriptContent: string = `window.${variableName} = ${toInlineScriptJson(entry.data)};`;
-            scriptTags.push(`<script>${scriptContent}</script>`);
-          });
-          
-          // Inject all script tags before the closing head tag
-          if (scriptTags.length > 0) {
-            // A function, so `$&`, `$'` and `$$` in the data are not replacement patterns
-            data.html = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
+        // Hook into the HTML generation process
+        hooks.beforeEmit.tapAsync(
+          'ApiInlinerPlugin',
+          (data: any, callback: (error: Error | null, data: any) => void) => {
+            // Generate script content for all endpoints that should be inlined
+            const scriptTags: string[] = [];
+
+            this.dataStore.forEach((entry: IApiDataStoreEntry, url: string) => {
+              const endpoint: IEndpointConfig = entry.endpoint;
+              // Skip if endpoint is not configured to be inlined
+              const shouldInline: boolean =
+                endpoint.inlineAsVariable ??
+                this.options.inlineAsVariable ??
+                (DEFAULT_CONFIG.inlineAsVariable as boolean);
+              if (!shouldInline) return;
+
+              const variableName: string =
+                endpoint.variableName ||
+                `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
+
+              // Create a script tag with the data
+              const scriptContent: string = `window.${variableName} = ${toInlineScriptJson(entry.data)};`;
+              scriptTags.push(`<script>${scriptContent}</script>`);
+            });
+
+            // Inject all script tags before the closing head tag
+            if (scriptTags.length > 0) {
+              // A function, so `$&`, `$'` and `$$` in the data are not replacement patterns
+              data.html = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
+            }
+
+            callback(null, data);
           }
-          
-          callback(null, data);
-        });
+        );
       });
     }
 
     // After the emit phase, generate the TypeScript declaration file if enabled
-    compiler.hooks.afterEmit.tapAsync('ApiInlinerPlugin', async (compilation: Compilation, callback: () => void) => {
-      if (this.options.emitDeclarationFile && this.dataStore.size > 0) {
-        await this.generateDeclarationFile(webpackOutputPath);
+    compiler.hooks.afterEmit.tapAsync(
+      'ApiInlinerPlugin',
+      async (compilation: Compilation, callback: () => void) => {
+        if (this.options.emitDeclarationFile && this.dataStore.size > 0) {
+          await this.generateDeclarationFile(webpackOutputPath);
+        }
+
+        callback();
       }
-      
-      callback();
-    });
+    );
   }
 
   /**
@@ -195,31 +208,38 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
    * @param webpackOutputPath - Webpack output path
    * @returns Promise that resolves when the endpoint is processed
    */
-  private async processEndpoint(endpoint: IEndpointConfig, webpackOutputPath: string): Promise<void> {
+  private async processEndpoint(
+    endpoint: IEndpointConfig,
+    webpackOutputPath: string
+  ): Promise<void> {
     // Special property to determine if real API calls should be attempted even in development mode
-    const alwaysFetchFromApi: boolean = endpoint.alwaysFetchFromApi ?? this.options.alwaysFetchFromApi ?? true;
-    
+    const alwaysFetchFromApi: boolean =
+      endpoint.alwaysFetchFromApi ?? this.options.alwaysFetchFromApi ?? true;
+
     // If alwaysFetchFromApi is true, we'll attempt to fetch from the API regardless of production status
-    const shouldFetchFromApi: boolean = alwaysFetchFromApi || 
-      (endpoint.production ?? this.options.production ?? DEFAULT_CONFIG.production as boolean);
-    
-    const shouldSaveAsFile: boolean = endpoint.saveAsFile ?? this.options.saveAsFile ?? DEFAULT_CONFIG.saveAsFile as boolean;
-    
+    const shouldFetchFromApi: boolean =
+      alwaysFetchFromApi ||
+      (endpoint.production ?? this.options.production ?? (DEFAULT_CONFIG.production as boolean));
+
+    const shouldSaveAsFile: boolean =
+      endpoint.saveAsFile ?? this.options.saveAsFile ?? (DEFAULT_CONFIG.saveAsFile as boolean);
+
     // Generate output path for this endpoint
     let outputPath: string | undefined;
     if (shouldSaveAsFile && endpoint.outputFile) {
       outputPath = path.resolve(
-        webpackOutputPath, 
-        this.options.outputPath as string, 
+        webpackOutputPath,
+        this.options.outputPath as string,
         endpoint.outputFile
       );
-      
+
       // Ensure the output directory exists
       await fs.mkdir(path.dirname(outputPath), { recursive: true });
     }
 
     // Generate variable name from endpoint URL if not specified
-    const variableName: string = endpoint.variableName || 
+    const variableName: string =
+      endpoint.variableName ||
       `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
 
     // Log what we're doing
@@ -233,19 +253,22 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     const processData = async (data: any): Promise<void> => {
       // Store data for later use in HtmlWebpackPlugin hooks
       this.dataStore.set(endpoint.url, { data, endpoint });
-      
+
       // Save to file if configured
       if (shouldSaveAsFile && outputPath) {
         await fs.writeFile(outputPath, JSON.stringify(data));
         console.log(`ApiInlinerPlugin: Data written to ${outputPath}`);
       }
-      
+
       // Log if inlining as variable
-      const shouldInline: boolean = endpoint.inlineAsVariable ?? this.options.inlineAsVariable ?? DEFAULT_CONFIG.inlineAsVariable as boolean;
+      const shouldInline: boolean =
+        endpoint.inlineAsVariable ??
+        this.options.inlineAsVariable ??
+        (DEFAULT_CONFIG.inlineAsVariable as boolean);
       if (shouldInline) {
         console.log(`ApiInlinerPlugin: Data will be inlined as window.${variableName}`);
       }
-      
+
       // Call onSuccess callback if provided
       if (typeof this.options.onSuccess === 'function') {
         this.options.onSuccess(data, endpoint);
@@ -257,15 +280,18 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       try {
         // Fetch data from API using modern fetch API
         const data: any = await this.fetchFromApi(
-          endpoint.url, 
+          endpoint.url,
           endpoint.requestOptions as Record<string, unknown>,
           this.options.requestTimeout,
           this.options.retryCount
         );
         await processData(data);
       } catch (error) {
-        console.error(`ApiInlinerPlugin: Error fetching from ${endpoint.url}:`, (error as Error).message);
-        
+        console.error(
+          `ApiInlinerPlugin: Error fetching from ${endpoint.url}:`,
+          (error as Error).message
+        );
+
         // Use fallback data on error
         if (endpoint.fallbackData) {
           await processData(endpoint.fallbackData);
@@ -274,7 +300,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
           console.warn(`ApiInlinerPlugin: No fallback data provided for ${endpoint.url}`);
           await processData({});
         }
-        
+
         // Call onError callback if provided
         if (typeof this.options.onError === 'function') {
           this.options.onError(error as Error, endpoint);
@@ -295,7 +321,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       console.log('ApiInlinerPlugin: No data to generate TypeScript declarations for');
       return;
     }
-    
+
     // Get declaration file path
     const declarationFilePath: string = path.resolve(
       webpackOutputPath,
@@ -304,7 +330,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
 
     // Create directory if it doesn't exist
     await fs.mkdir(path.dirname(declarationFilePath), { recursive: true });
-    
+
     // Start building the declaration file content
     let declarationContent: string = `/**
  * Auto-generated TypeScript declarations for API Inliner Plugin
@@ -318,15 +344,19 @@ declare global {
     // Add each window variable
     this.dataStore.forEach((entry: IApiDataStoreEntry) => {
       const endpoint: IEndpointConfig = entry.endpoint;
-      const shouldInline: boolean = endpoint.inlineAsVariable ?? this.options.inlineAsVariable ?? DEFAULT_CONFIG.inlineAsVariable as boolean;
-      
+      const shouldInline: boolean =
+        endpoint.inlineAsVariable ??
+        this.options.inlineAsVariable ??
+        (DEFAULT_CONFIG.inlineAsVariable as boolean);
+
       if (shouldInline) {
-        const variableName: string = endpoint.variableName || 
+        const variableName: string =
+          endpoint.variableName ||
           `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
-        
+
         // Use custom type reference if provided, otherwise use default
         const typeRef: string = endpoint.typeReference || this.options.defaultType || 'any';
-        
+
         declarationContent += `    ${variableName}: ${typeRef};\n`;
       }
     });
@@ -352,9 +382,9 @@ export {}; // This file is a module
    * @returns Promise that resolves with the parsed JSON data
    */
   private async fetchFromApi(
-    apiUrl: string, 
-    requestOptions: Record<string, unknown> = {}, 
-    timeout: number = DEFAULT_CONFIG.requestTimeout as number, 
+    apiUrl: string,
+    requestOptions: Record<string, unknown> = {},
+    timeout: number = DEFAULT_CONFIG.requestTimeout as number,
     retries: number = DEFAULT_CONFIG.retryCount as number
   ): Promise<any> {
     // Convert legacy http request options to fetch options
@@ -362,43 +392,46 @@ export {}; // This file is a module
       method: 'GET',
       ...requestOptions,
       headers: {
-        'Accept': 'application/json',
-        ...((requestOptions as any).headers || {})
+        Accept: 'application/json',
+        ...((requestOptions as any).headers || {}),
       },
-      signal: AbortSignal.timeout(timeout)
+      signal: AbortSignal.timeout(timeout),
     };
-    
+
     // Function to attempt the fetch with retries
     const fetchWithRetry = async (retriesLeft: number): Promise<any> => {
       try {
         const response = await fetch(apiUrl, fetchOptions);
-        
+
         // Handle HTTP error responses
         if (!response.ok) {
           const error = new Error(`HTTP request failed with status code ${response.status}`);
-          
+
           // Retry on 5xx errors if we have retries left
           if (response.status >= 500 && retriesLeft > 0) {
-            console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error (${retriesLeft} attempts left)`);
+            console.log(
+              `ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error (${retriesLeft} attempts left)`
+            );
             return fetchWithRetry(retriesLeft - 1);
           }
-          
+
           throw error;
         }
-        
+
         // Parse JSON response
         return await response.json();
-        
       } catch (error) {
         // Handle network errors and retries
         if (retriesLeft > 0 && !(error instanceof SyntaxError)) {
-          console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${(error as Error).message} (${retriesLeft} attempts left)`);
+          console.log(
+            `ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${(error as Error).message} (${retriesLeft} attempts left)`
+          );
           return fetchWithRetry(retriesLeft - 1);
         }
         throw error;
       }
     };
-    
+
     // Start with full retry count
     return fetchWithRetry(retries);
   }
@@ -412,18 +445,17 @@ export {}; // This file is a module
     try {
       const url = new URL(apiUrl);
       const pathSegments: string[] = url.pathname.split('/').filter(Boolean);
-      
+
       // Use the last segment of the path, or hostname if path is empty
-      const baseSegment: string = pathSegments.length > 0 
-        ? pathSegments[pathSegments.length - 1] 
-        : url.hostname;
-      
+      const baseSegment: string =
+        pathSegments.length > 0 ? pathSegments[pathSegments.length - 1] : url.hostname;
+
       // Replace non-alphanumeric characters with underscores and convert to uppercase
       const safeName: string = baseSegment
         .replace(/[^a-zA-Z0-9]/g, '_')
         .replace(/^[0-9]/, '_$&')
         .toUpperCase();
-      
+
       return safeName;
     } catch (e) {
       // Fallback if URL is invalid

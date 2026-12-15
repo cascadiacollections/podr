@@ -3,9 +3,9 @@ name: Node.js CI
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 # Cancel in-progress runs on new commits to same PR
 concurrency:
@@ -19,61 +19,64 @@ jobs:
       contents: read
       security-events: write # For security scanning
     steps:
-    - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-    - name: Setup Node
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .nvmrc
-        cache: 'yarn'
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'yarn'
 
-    - name: Get yarn cache directory path
-      id: yarn-cache-dir-path
-      run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+      - name: Get yarn cache directory path
+        id: yarn-cache-dir-path
+        run: echo "dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
 
-    - name: Cache Yarn dependencies
-      uses: actions/cache@v6
-      id: yarn-cache
-      with:
-        path: |
-          ${{ steps.yarn-cache-dir-path.outputs.dir }}
-          .yarn/cache
-          .yarn/install-state.gz
-        key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-yarn-
+      - name: Cache Yarn dependencies
+        uses: actions/cache@v6
+        id: yarn-cache
+        with:
+          path: |
+            ${{ steps.yarn-cache-dir-path.outputs.dir }}
+            .yarn/cache
+            .yarn/install-state.gz
+          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-yarn-
 
-    - name: Install dependencies
-      run: bash scripts/ci.sh install
+      - name: Install dependencies
+        run: bash scripts/ci.sh install
 
-    - name: Security audit
-      run: bash scripts/ci.sh audit
-      continue-on-error: true
+      - name: Security audit
+        run: bash scripts/ci.sh audit
+        continue-on-error: true
 
-    - name: Run tests
-      run: bash scripts/ci.sh test
+      - name: Check formatting
+        run: bash scripts/ci.sh format
 
-    - name: Publish Test Report
-      if: always()
-      uses: actions/upload-artifact@v7
-      with:
-        name: test-results
-        path: test-report.json
-        retention-days: 7
+      - name: Run tests
+        run: bash scripts/ci.sh test
 
-    - name: Build
-      run: bash scripts/ci.sh build
+      - name: Publish Test Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-report.json
+          retention-days: 7
 
-    - name: Build summary
-      if: success()
-      run: |
-        echo "## ✅ Build Successful" >> $GITHUB_STEP_SUMMARY
-        echo "Build artifacts are ready for deployment" >> $GITHUB_STEP_SUMMARY
-        ls -lh dist/ >> $GITHUB_STEP_SUMMARY || true
+      - name: Build
+        run: bash scripts/ci.sh build
 
-    - name: Archive production artifacts
-      uses: actions/upload-artifact@v7
-      with:
-        name: www
-        path: |
-          dist
+      - name: Build summary
+        if: success()
+        run: |
+          echo "## ✅ Build Successful" >> $GITHUB_STEP_SUMMARY
+          echo "Build artifacts are ready for deployment" >> $GITHUB_STEP_SUMMARY
+          ls -lh dist/ >> $GITHUB_STEP_SUMMARY || true
+
+      - name: Archive production artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: www
+          path: |
+            dist

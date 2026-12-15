@@ -23,9 +23,9 @@ export function debugFlags(search: string, stored: string | null): Set<string> {
   const add = (value: string | null): void => {
     (value ?? '')
       .split(',')
-      .map((flag) => flag.trim().toLowerCase())
+      .map(flag => flag.trim().toLowerCase())
       .filter(Boolean)
-      .forEach((flag) => flags.add(flag));
+      .forEach(flag => flags.add(flag));
   };
   add(new URLSearchParams(search).get('debug'));
   add(stored);

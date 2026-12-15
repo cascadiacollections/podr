@@ -7,21 +7,21 @@ const {
   NOT_FOUND_TITLE,
   PAGES,
   PRIVACY_TITLE,
-  canonicalUrl
+  canonicalUrl,
 } = require('../pages');
 
 const root = path.resolve(__dirname, '../..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 describe('prerendered documents', () => {
   it('gives /, /privacy, and the 404 document different titles', () => {
-    const home = PAGES.find((page) => page.filename === 'index.html');
-    const privacy = PAGES.filter((page) => page.id === 'privacy');
-    const missing = PAGES.find((page) => page.filename === '404.html');
+    const home = PAGES.find(page => page.filename === 'index.html');
+    const privacy = PAGES.filter(page => page.id === 'privacy');
+    const missing = PAGES.find(page => page.filename === '404.html');
 
     expect(home.title).toBe(HOME_TITLE);
     expect(privacy).toHaveLength(2);
-    expect(new Set(privacy.map((page) => page.title))).toEqual(new Set([PRIVACY_TITLE]));
+    expect(new Set(privacy.map(page => page.title))).toEqual(new Set([PRIVACY_TITLE]));
     expect(missing.title).toBe(NOT_FOUND_TITLE);
     expect(new Set([home.title, PRIVACY_TITLE, NOT_FOUND_TITLE]).size).toBe(3);
     expect(home.description).not.toBe(privacy[0].description);
@@ -33,9 +33,9 @@ describe('prerendered documents', () => {
     expect(canonicalUrl('https://podrapp.com', '/privacy')).toBe('https://podrapp.com/privacy');
     expect(canonicalUrl('https://podrapp.com', '')).toBe('');
 
-    const home = PAGES.find((page) => page.id === 'home');
-    const privacy = PAGES.find((page) => page.id === 'privacy');
-    const missing = PAGES.find((page) => page.id === 'not-found');
+    const home = PAGES.find(page => page.id === 'home');
+    const privacy = PAGES.find(page => page.id === 'privacy');
+    const missing = PAGES.find(page => page.id === 'not-found');
 
     expect(home.canonicalPath).toBe('/');
     expect(privacy.canonicalPath).toBe('/privacy');
@@ -55,9 +55,9 @@ describe('prerendered documents', () => {
       expect(text.trim().length).toBeGreaterThan(40);
     }
 
-    const home = PAGES.find((page) => page.id === 'home');
-    const privacy = PAGES.find((page) => page.id === 'privacy');
-    const missing = PAGES.find((page) => page.id === 'not-found');
+    const home = PAGES.find(page => page.id === 'home');
+    const privacy = PAGES.find(page => page.id === 'privacy');
+    const missing = PAGES.find(page => page.id === 'not-found');
 
     expect(home.body).toContain(HOME_DESCRIPTION);
     expect(home.description).toBe(HOME_DESCRIPTION);
@@ -90,16 +90,16 @@ describe('prerendered documents', () => {
 
 describe('unknown paths are 404s', () => {
   it('ships a 404 document and no catch-all redirect', () => {
-    expect(PAGES.map((page) => page.filename)).toEqual([
+    expect(PAGES.map(page => page.filename)).toEqual([
       'index.html',
       'privacy/index.html',
       'privacy.html',
-      '404.html'
+      '404.html',
     ]);
 
     const shipped = [
       ...fs.readdirSync(path.join(root, 'assets')),
-      ...fs.readdirSync(path.join(root, 'deploy/cloudflare'))
+      ...fs.readdirSync(path.join(root, 'deploy/cloudflare')),
     ];
 
     expect(shipped).toContain('_headers');

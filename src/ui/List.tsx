@@ -1,8 +1,9 @@
-import { FunctionComponent } from "preact";
-import { memo } from "preact/compat";
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { IFeedItem } from "./Result";
-import { Result } from "./Result";
+import { FunctionComponent } from 'preact';
+import { memo } from 'preact/compat';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+
+import { IFeedItem } from './Result';
+import { Result } from './Result';
 
 /**
  * Props for the List component with enhanced type safety
@@ -52,7 +53,7 @@ export const List: FunctionComponent<IListProps> = memo(
     isLoading = false,
     emptyMessage = LIST_CONFIG.DEFAULT_EMPTY_MESSAGE,
     currentGuid,
-    resetKey
+    resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
 

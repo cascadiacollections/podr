@@ -11,7 +11,7 @@ Tests are configured to run in a fail-fast mode, meaning that if any test fails,
 
 Tests are run using the standard `yarn test` command in the CI process, which executes Jest with the project's test configuration. The tests run:
 
-1. Before the build step in the regular CI workflow 
+1. Before the build step in the regular CI workflow
 2. After security audit but before build in the daily workflow
 
 ## Future Improvements

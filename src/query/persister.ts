@@ -31,8 +31,9 @@ export function trimPersistedQueryData(data: unknown): unknown {
     return data;
   }
 
-  const oversized = data.episodes.length > 60
-    || data.episodes.some((episode: IFeedItem) => episode.description.length > 280);
+  const oversized =
+    data.episodes.length > 60 ||
+    data.episodes.some((episode: IFeedItem) => episode.description.length > 280);
 
   if (!oversized) {
     return data;
@@ -40,7 +41,7 @@ export function trimPersistedQueryData(data: unknown): unknown {
 
   return {
     ...data,
-    episodes: toPersistedEpisodes(data.episodes)
+    episodes: toPersistedEpisodes(data.episodes),
   };
 }
 
@@ -54,6 +55,6 @@ export function createPodrQueryPersister(): Persister {
     storage: typeof window === 'undefined' ? undefined : window.localStorage,
     key: QUERY_CACHE_KEY,
     throttleTime: 1000,
-    retry: removeOldestQuery
+    retry: removeOldestQuery,
   });
 }

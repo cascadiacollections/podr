@@ -109,7 +109,8 @@ const AppShell = (): JSX.Element => {
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
   // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const playing = nowPlaying.value;
-  const currentGuid = playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
+  const currentGuid =
+    playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
 
   useEffect(() => {

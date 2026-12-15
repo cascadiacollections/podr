@@ -46,11 +46,13 @@ Relates to #
 <!-- Describe the tests you ran and how to reproduce them -->
 
 ### Test Steps:
-1. 
-2. 
-3. 
+
+1.
+2.
+3.
 
 ### Test Results:
+
 - [ ] All tests pass locally
 - [ ] Coverage maintained or improved
 - [ ] Manual testing completed

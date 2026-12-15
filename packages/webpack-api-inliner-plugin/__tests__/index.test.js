@@ -22,7 +22,7 @@ const { ApiInlinerPlugin } = require('../index');
 
 function createCompiler() {
   const handlers = {};
-  const hook = (name) => ({
+  const hook = name => ({
     tap: (_plugin, fn) => {
       handlers[name] = fn;
     },
@@ -54,10 +54,10 @@ async function inline(data) {
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
 
   plugin.apply(compiler);
-  await new Promise((resolve) => compiler.handlers.beforeRun(undefined, resolve));
+  await new Promise(resolve => compiler.handlers.beforeRun(undefined, resolve));
   compiler.handlers.compilation({});
 
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     beforeEmit({ html: '<html><head></head><body></body></html>' }, (_error, result) =>
       resolve(result.html)
     );
@@ -66,7 +66,7 @@ async function inline(data) {
 
 /** The inline scripts as the HTML parser would split them */
 function scripts(html) {
-  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1]);
+  return [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 }
 
 describe('ApiInlinerPlugin inline data', () => {
@@ -77,7 +77,10 @@ describe('ApiInlinerPlugin inline data', () => {
   it('keeps </script> and <!-- inside the data from ending the script element', async () => {
     const data = {
       feed: {
-        entry: [{ title: 'Late </script><script>alert(1)</script> Show' }, { summary: '<!-- <script>' }],
+        entry: [
+          { title: 'Late </script><script>alert(1)</script> Show' },
+          { summary: '<!-- <script>' },
+        ],
       },
     };
     const html = await inline(data);

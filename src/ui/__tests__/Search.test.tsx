@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
 import { signal, Signal } from '@preact/signals';
+import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { APP_CONFIG } from '../../utils/AppContext';
 import { Search } from '../Search';

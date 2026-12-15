@@ -8,11 +8,11 @@ global.fetch = jest.fn() as jest.Mock;
 
 // Helper to mock fetch responses
 const mockFetch = (data: any, status = 200) => {
-  return jest.fn().mockImplementation(() => 
+  return jest.fn().mockImplementation(() =>
     Promise.resolve({
       ok: status >= 200 && status < 300,
       status,
-      json: () => Promise.resolve(data)
+      json: () => Promise.resolve(data),
     })
   );
 };
@@ -41,7 +41,7 @@ describe('App component', () => {
         'performance',
       ],
     });
-    
+
     // Mock console.error to prevent test output noise
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -55,30 +55,32 @@ describe('App component', () => {
     global.fetch = mockFetch({
       feed: {
         entry: [
-          { 
+          {
             title: { label: 'Test Podcast' },
-            id: { 
+            id: {
               label: 'test-id',
-              attributes: { 'im:id': '123' }
+              attributes: { 'im:id': '123' },
             },
             'im:image': [
               { label: 'test-image-url-small' },
               { label: 'test-image-url-medium' },
-              { label: 'test-image-url-large' }
-            ]
-          }
-        ]
-      }
+              { label: 'test-image-url-large' },
+            ],
+          },
+        ],
+      },
     });
-    
+
     const { container } = render(<App />);
-    
+
     // Verify the app title is rendered
     const title = screen.getByText('Podr');
     expect(title).toBeInTheDocument();
     // Outside the window the promo is absent, so the layout matches today
-    expect(screen.queryByRole('region', { name: 'Black Friday and Cyber Monday' })).not.toBeInTheDocument();
-    
+    expect(
+      screen.queryByRole('region', { name: 'Black Friday and Cyber Monday' })
+    ).not.toBeInTheDocument();
+
     // Create snapshot of initial app state
     expect(container).toMatchSnapshot();
   });
@@ -88,29 +90,32 @@ describe('App component', () => {
     global.fetch = mockFetch({
       feed: {
         entry: [
-          { 
+          {
             title: { label: 'Test Podcast' },
-            id: { 
+            id: {
               label: 'test-id',
-              attributes: { 'im:id': '123' }
+              attributes: { 'im:id': '123' },
             },
             'im:image': [
               { label: 'test-image-url-small' },
               { label: 'test-image-url-medium' },
-              { label: 'test-image-url-large' }
-            ]
-          }
-        ]
-      }
+              { label: 'test-image-url-large' },
+            ],
+          },
+        ],
+      },
     });
-    
+
     const { container } = render(<App />);
-    
+
     // The chart request carries the query abort signal
-    expect(fetch).toHaveBeenCalledWith('/top-podcasts.json', expect.objectContaining({
-      signal: expect.any(AbortSignal)
-    }));
-    
+    expect(fetch).toHaveBeenCalledWith(
+      '/top-podcasts.json',
+      expect.objectContaining({
+        signal: expect.any(AbortSignal),
+      })
+    );
+
     // The section heading is present while the chart is still loading.
     // Wait for the podcast itself so the snapshot is the loaded chart.
     await waitFor(() => {
@@ -126,24 +131,24 @@ describe('App component', () => {
     global.fetch = mockFetch({
       feed: {
         entry: [
-          { 
+          {
             title: { label: 'Test Podcast' },
-            id: { 
+            id: {
               label: 'test-id',
-              attributes: { 'im:id': '123' }
+              attributes: { 'im:id': '123' },
             },
             'im:image': [
               { label: 'test-image-url-small' },
               { label: 'test-image-url-medium' },
-              { label: 'test-image-url-large' }
-            ]
-          }
-        ]
-      }
+              { label: 'test-image-url-large' },
+            ],
+          },
+        ],
+      },
     });
-    
+
     render(<App />);
-    
+
     // Now override fetch for search results
     global.fetch = mockFetch({
       results: [
@@ -151,25 +156,25 @@ describe('App component', () => {
           collectionName: 'Test Search Result',
           feedUrl: 'https://example.com/feed',
           artworkUrl100: 'https://example.com/artwork.jpg',
-          artworkUrl600: 'https://example.com/artwork-large.jpg'
-        }
-      ]
+          artworkUrl600: 'https://example.com/artwork-large.jpg',
+        },
+      ],
     });
-    
+
     // Find search input and submit button
     const searchInput = screen.getByPlaceholderText(/search podcasts/i);
     const searchButton = screen.getByRole('button', { name: /search/i });
-    
+
     // Perform search
     fireEvent.input(searchInput, { target: { value: 'test query' } });
     fireEvent.click(searchButton);
-    
+
     // Verify search API was called with correct parameters
     await waitFor(() => {
       expect(fetch).toHaveBeenCalled();
       // The actual URL will be structured differently, so we just check that fetch was called
     });
-    
+
     // Set up mock for search results display
     global.fetch = mockFetch({
       results: [
@@ -177,11 +182,11 @@ describe('App component', () => {
           collectionName: 'Test Search Result',
           feedUrl: 'https://example.com/feed',
           artworkUrl100: 'https://example.com/artwork.jpg',
-          artworkUrl600: 'https://example.com/artwork-large.jpg'
-        }
-      ]
+          artworkUrl600: 'https://example.com/artwork-large.jpg',
+        },
+      ],
     });
-    
+
     // Wait for search results to appear
     await waitFor(() => {
       expect(screen.getByText(/Results for.*test query/i)).toBeInTheDocument();
@@ -189,7 +194,10 @@ describe('App component', () => {
 
     // The results replace the grids without a focus move, so they are announced
     await waitFor(() => {
-      expect(screen.getByText('1 podcast found for “test query”')).toHaveAttribute('role', 'status');
+      expect(screen.getByText('1 podcast found for “test query”')).toHaveAttribute(
+        'role',
+        'status'
+      );
     });
   });
 
@@ -207,7 +215,9 @@ describe('App component', () => {
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Dismiss promotion' }), { key: 'Escape' });
 
-    expect(screen.queryByRole('region', { name: 'Black Friday and Cyber Monday' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Black Friday and Cyber Monday' })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveFocus();
     // The clock is outside the window, so preview dismissal is not stored.
     expect(localStorage.getItem('podr_promo_bf2026_dismissed')).toBeNull();

@@ -13,12 +13,6 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": [
-    "*.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "**/*.js",
-    "**/*.d.ts"
-  ]
+  "include": ["*.ts"],
+  "exclude": ["node_modules", "**/*.js", "**/*.d.ts"]
 }

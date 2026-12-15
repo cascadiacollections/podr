@@ -1,4 +1,4 @@
-name: "Copilot Setup Steps"
+name: 'Copilot Setup Steps'
 
 # Validates and preinstalls the Node/Yarn toolchain Copilot uses before agent sessions.
 on:

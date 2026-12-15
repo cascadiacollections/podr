@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/preact';
+
 import { List } from '../List';
 import { IFeedItem } from '../Result';
 
@@ -21,8 +22,8 @@ describe('List component', () => {
       pubDate: '2023-05-15T12:00:00Z',
       enclosure: {
         duration: 3600,
-        link: 'https://example.com/episode1.mp3'
-      }
+        link: 'https://example.com/episode1.mp3',
+      },
     },
     {
       guid: 'test-guid-2',
@@ -31,9 +32,9 @@ describe('List component', () => {
       pubDate: '2023-05-16T12:00:00Z',
       enclosure: {
         duration: 1800,
-        link: 'https://example.com/episode2.mp3'
-      }
-    }
+        link: 'https://example.com/episode2.mp3',
+      },
+    },
   ];
 
   const reorderInitial = [mockResults[0], mockResults[1]];
@@ -54,7 +55,9 @@ describe('List component', () => {
   test('shows an updated title when the episode identity is unchanged', () => {
     const onClick = jest.fn();
     const first = mockResults[0];
-    const { rerender, getByText, queryByText } = render(<List results={[first]} onClick={onClick} />);
+    const { rerender, getByText, queryByText } = render(
+      <List results={[first]} onClick={onClick} />
+    );
 
     expect(getByText(/Test Episode 1/)).toBeInTheDocument();
 
@@ -71,7 +74,7 @@ describe('List component', () => {
       title: `Episode ${index}`,
       description: `Notes ${index}`,
       pubDate: '2026-01-01',
-      enclosure: { duration: 60, link: 'https://example.com/episode.mp3' }
+      enclosure: { duration: 60, link: 'https://example.com/episode.mp3' },
     }));
     const { rerender, getByRole, queryByText, getByText, getAllByTestId } = render(
       <List results={episodes} onClick={onClick} resetKey="https://example.com/a.rss" />
@@ -85,7 +88,7 @@ describe('List component', () => {
 
     rerender(
       <List
-        results={episodes.map((item) => ({ ...item }))}
+        results={episodes.map(item => ({ ...item }))}
         onClick={onClick}
         resetKey="https://example.com/a.rss"
       />
@@ -113,7 +116,7 @@ describe('List component', () => {
 
     rerender(<List results={reorderReversed} onClick={onClick} />);
 
-    const titles = getAllByTestId('mocked-result').map((row) => row.textContent ?? '');
+    const titles = getAllByTestId('mocked-result').map(row => row.textContent ?? '');
     expect(titles[0]).toContain('Test Episode 2');
     expect(titles[1]).toContain('Test Episode 1');
     expect(moveBefore).toHaveBeenCalled();

@@ -2,8 +2,8 @@ name: Publish Webpack Plugin
 
 on:
   push:
-    branches: [ main ]
-    paths: [ 'packages/webpack-api-inliner-plugin/**' ]
+    branches: [main]
+    paths: ['packages/webpack-api-inliner-plugin/**']
   workflow_dispatch:
 
 # Cancel in-progress runs on new commits to same PR
@@ -17,67 +17,67 @@ jobs:
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-    - name: Check for CHANGELOG.md updates
-      run: |
-        if git diff --name-only HEAD~1 HEAD | grep -q "packages/webpack-api-inliner-plugin/CHANGELOG.md"; then
-          echo "CHANGELOG.md was updated ✅"
-          exit 0
-        else
-          echo "::error::CHANGELOG.md must be updated when publishing packages"
-          exit 1
-        fi
-      # Skip changelog check for initial setup
-      continue-on-error: true
+      - name: Check for CHANGELOG.md updates
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -q "packages/webpack-api-inliner-plugin/CHANGELOG.md"; then
+            echo "CHANGELOG.md was updated ✅"
+            exit 0
+          else
+            echo "::error::CHANGELOG.md must be updated when publishing packages"
+            exit 1
+          fi
+        # Skip changelog check for initial setup
+        continue-on-error: true
 
   build-and-test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 1 # Shallow clone for faster checkout
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1 # Shallow clone for faster checkout
 
-    - name: Setup Node
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .nvmrc
-        cache: 'npm'
-        cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
 
-    - name: Cache npm dependencies
-      uses: actions/cache@v6
-      id: npm-cache
-      with:
-        path: packages/webpack-api-inliner-plugin/node_modules
-        key: ${{ runner.os }}-npm-${{ hashFiles('packages/webpack-api-inliner-plugin/package-lock.json') }}
-        restore-keys: |
-          ${{ runner.os }}-npm-
+      - name: Cache npm dependencies
+        uses: actions/cache@v6
+        id: npm-cache
+        with:
+          path: packages/webpack-api-inliner-plugin/node_modules
+          key: ${{ runner.os }}-npm-${{ hashFiles('packages/webpack-api-inliner-plugin/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
-    - name: Install dependencies
-      if: steps.npm-cache.outputs.cache-hit != 'true'
-      working-directory: packages/webpack-api-inliner-plugin
-      run: npm ci --prefer-offline
+      - name: Install dependencies
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm ci --prefer-offline
 
-    - name: Build package
-      working-directory: packages/webpack-api-inliner-plugin  
-      run: npm run build
+      - name: Build package
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm run build
 
-    - name: Run tests
-      working-directory: packages/webpack-api-inliner-plugin
-      run: npm test
-      continue-on-error: true # Allow to pass without tests initially
+      - name: Run tests
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm test
+        continue-on-error: true # Allow to pass without tests initially
 
-    - name: Upload build artifacts
-      uses: actions/upload-artifact@v7
-      with:
-        name: webpack-plugin-build
-        path: packages/webpack-api-inliner-plugin/*.{js,d.ts}
-        retention-days: 7
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: webpack-plugin-build
+          path: packages/webpack-api-inliner-plugin/*.{js,d.ts}
+          retention-days: 7
 
   publish:
     needs: [verify-changelog, build-and-test]
@@ -87,59 +87,59 @@ jobs:
       packages: write
     if: github.ref == 'refs/heads/main'
     steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 1 # Shallow clone for faster checkout
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1 # Shallow clone for faster checkout
 
-    - name: Setup Node
-      uses: actions/setup-node@v7
-      with:
-        node-version-file: .nvmrc
-        cache: 'npm'  
-        cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
-        registry-url: 'https://npm.pkg.github.com'
-        scope: '@cascadiacollections'
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: 'packages/webpack-api-inliner-plugin/package-lock.json'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@cascadiacollections'
 
-    - name: Cache npm dependencies
-      uses: actions/cache@v6
-      id: npm-cache
-      with:
-        path: packages/webpack-api-inliner-plugin/node_modules
-        key: ${{ runner.os }}-npm-${{ hashFiles('packages/webpack-api-inliner-plugin/package-lock.json') }}
-        restore-keys: |
-          ${{ runner.os }}-npm-
+      - name: Cache npm dependencies
+        uses: actions/cache@v6
+        id: npm-cache
+        with:
+          path: packages/webpack-api-inliner-plugin/node_modules
+          key: ${{ runner.os }}-npm-${{ hashFiles('packages/webpack-api-inliner-plugin/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-npm-
 
-    - name: Install dependencies
-      if: steps.npm-cache.outputs.cache-hit != 'true'
-      working-directory: packages/webpack-api-inliner-plugin
-      run: npm ci --prefer-offline
+      - name: Install dependencies
+        if: steps.npm-cache.outputs.cache-hit != 'true'
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm ci --prefer-offline
 
-    - name: Build package
-      working-directory: packages/webpack-api-inliner-plugin
-      run: npm run build
+      - name: Build package
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm run build
 
-    - name: Check published package version
-      id: published-version
-      working-directory: packages/webpack-api-inliner-plugin
-      run: |
-        package_version="$(node -p "require('./package.json').version")"
-        npm_view_output="$(npm view "@cascadiacollections/webpack-api-inliner@${package_version}" version --registry=https://npm.pkg.github.com 2>&1)" && npm_view_status=0 || npm_view_status=$?
-        if [ "$npm_view_status" -eq 0 ]; then
-          echo "published=true" >> "$GITHUB_OUTPUT"
-          echo "Package version ${package_version} is already published; skipping publish."
-        elif echo "$npm_view_output" | grep -qi "E404"; then
-          echo "published=false" >> "$GITHUB_OUTPUT"
-          echo "Package version ${package_version} has not been published."
-        else
-          echo "$npm_view_output"
-          exit "$npm_view_status"
-        fi
-      env:
-        NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check published package version
+        id: published-version
+        working-directory: packages/webpack-api-inliner-plugin
+        run: |
+          package_version="$(node -p "require('./package.json').version")"
+          npm_view_output="$(npm view "@cascadiacollections/webpack-api-inliner@${package_version}" version --registry=https://npm.pkg.github.com 2>&1)" && npm_view_status=0 || npm_view_status=$?
+          if [ "$npm_view_status" -eq 0 ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "Package version ${package_version} is already published; skipping publish."
+          elif echo "$npm_view_output" | grep -qi "E404"; then
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            echo "Package version ${package_version} has not been published."
+          else
+            echo "$npm_view_output"
+            exit "$npm_view_status"
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Publish to GitHub Packages
-      if: steps.published-version.outputs.published != 'true'
-      working-directory: packages/webpack-api-inliner-plugin
-      run: npm publish
-      env:
-        NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish to GitHub Packages
+        if: steps.published-version.outputs.published != 'true'
+        working-directory: packages/webpack-api-inliner-plugin
+        run: npm publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

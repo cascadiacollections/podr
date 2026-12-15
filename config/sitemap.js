@@ -90,8 +90,8 @@ function renderSitemap({ origin, now = new Date(), privacyLastmod = PRIVACY_LAST
       loc: `${origin}${PRIVACY_PATH}`,
       changefreq: 'yearly',
       priority: '0.3',
-      lastmod: clampLastmod(privacyLastmod, today)
-    })
+      lastmod: clampLastmod(privacyLastmod, today),
+    }),
   ];
 
   return (
@@ -124,17 +124,17 @@ class SitemapPlugin {
    * @param {import('webpack').Compiler} compiler
    */
   apply(compiler) {
-    compiler.hooks.thisCompilation.tap(PLUGIN_NAME, (compilation) => {
+    compiler.hooks.thisCompilation.tap(PLUGIN_NAME, compilation => {
       compilation.hooks.processAssets.tapPromise(
         {
           name: PLUGIN_NAME,
-          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL
+          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
         },
         async () => {
           const sitemap = renderSitemap({
             origin: this.origin,
             now: this.now(),
-            privacyLastmod: this.privacyLastmod
+            privacyLastmod: this.privacyLastmod,
           });
           const robots = renderRobots(this.origin);
 
@@ -174,5 +174,5 @@ module.exports = {
   PRIVACY_PATH,
   SitemapPlugin,
   renderRobots,
-  renderSitemap
+  renderSitemap,
 };

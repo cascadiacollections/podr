@@ -7,35 +7,56 @@
 import { signal } from '@preact/signals';
 import { renderHook } from '@testing-library/preact';
 
+import { IFeed } from '../../utils/AppContext';
+import { parseFeedResponse } from '../../utils/feed';
 import { INowPlaying } from '../PlayerBar';
 import { IFeedItem } from '../Result';
 import { useEpisodePlayer } from '../useEpisodePlayer';
-import { IFeed } from '../../utils/AppContext';
-import { parseFeedResponse } from '../../utils/feed';
 
 jest.mock('../../utils/analytics', () => ({ trackEvent: jest.fn() }));
 
-const feedA: IFeed = { collectionName: 'Show A', feedUrl: 'https://a.example/rss', artworkUrl100: '', artworkUrl600: '' };
-const feedB: IFeed = { collectionName: 'Show B', feedUrl: 'https://b.example/rss', artworkUrl100: '', artworkUrl600: '' };
+const feedA: IFeed = {
+  collectionName: 'Show A',
+  feedUrl: 'https://a.example/rss',
+  artworkUrl100: '',
+  artworkUrl600: '',
+};
+const feedB: IFeed = {
+  collectionName: 'Show B',
+  feedUrl: 'https://b.example/rss',
+  artworkUrl100: '',
+  artworkUrl600: '',
+};
 
 function fakeAudio(): HTMLAudioElement {
   const audio = document.createElement('audio');
   let paused = true;
   Object.defineProperty(audio, 'paused', { get: () => paused });
-  audio.play = jest.fn(() => { paused = false; return Promise.resolve(); });
-  audio.pause = jest.fn(() => { paused = true; });
+  audio.play = jest.fn(() => {
+    paused = false;
+    return Promise.resolve();
+  });
+  audio.pause = jest.fn(() => {
+    paused = true;
+  });
   return audio;
 }
 
 describe('useEpisodePlayer identity across podcasts', () => {
   it('plays podcast B episode "1" while podcast A episode "1" is playing', () => {
-    const [episodeA] = parseFeedResponse({ items: [{ guid: '1', title: 'A1', enclosure: { link: 'https://a.example/1.mp3' } }] });
-    const [episodeB] = parseFeedResponse({ items: [{ guid: '1', title: 'B1', enclosure: { link: 'https://b.example/1.mp3' } }] });
+    const [episodeA] = parseFeedResponse({
+      items: [{ guid: '1', title: 'A1', enclosure: { link: 'https://a.example/1.mp3' } }],
+    });
+    const [episodeB] = parseFeedResponse({
+      items: [{ guid: '1', title: 'B1', enclosure: { link: 'https://b.example/1.mp3' } }],
+    });
 
     const audio = fakeAudio();
     const selectedFeed = signal<IFeed | null>(feedA);
     const nowPlaying = signal<INowPlaying | undefined>(undefined);
-    const { result } = renderHook(() => useEpisodePlayer({ current: audio }, selectedFeed, nowPlaying));
+    const { result } = renderHook(() =>
+      useEpisodePlayer({ current: audio }, selectedFeed, nowPlaying)
+    );
 
     result.current(episodeA as IFeedItem);
     expect(audio.getAttribute('src')).toBe('https://a.example/1.mp3');
@@ -59,7 +80,9 @@ describe('useEpisodePlayer identity across podcasts', () => {
     });
     const audio = fakeAudio();
     const nowPlaying = signal<INowPlaying | undefined>(undefined);
-    const { result } = renderHook(() => useEpisodePlayer({ current: audio }, signal<IFeed | null>(feedA), nowPlaying));
+    const { result } = renderHook(() =>
+      useEpisodePlayer({ current: audio }, signal<IFeed | null>(feedA), nowPlaying)
+    );
 
     result.current(episodes[0]);
     result.current(episodes[1]);
@@ -68,10 +91,14 @@ describe('useEpisodePlayer identity across podcasts', () => {
   });
 
   it('still pauses and resumes when the same episode is chosen again', () => {
-    const [episode] = parseFeedResponse({ items: [{ guid: '1', title: 'A1', enclosure: { link: 'https://a.example/1.mp3' } }] });
+    const [episode] = parseFeedResponse({
+      items: [{ guid: '1', title: 'A1', enclosure: { link: 'https://a.example/1.mp3' } }],
+    });
     const audio = fakeAudio();
     const nowPlaying = signal<INowPlaying | undefined>(undefined);
-    const { result } = renderHook(() => useEpisodePlayer({ current: audio }, signal<IFeed | null>(feedA), nowPlaying));
+    const { result } = renderHook(() =>
+      useEpisodePlayer({ current: audio }, signal<IFeed | null>(feedA), nowPlaying)
+    );
 
     result.current(episode);
     expect(audio.paused).toBe(false);

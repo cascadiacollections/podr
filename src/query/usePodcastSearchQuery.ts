@@ -33,11 +33,11 @@ export function usePodcastSearchQuery(term: string): UseQueryResult<ISearchData,
     queryKey: searchQueryKey(trimmed, limit),
     queryFn: async ({ signal }) => ({
       term: trimmed,
-      feeds: await fetchPodcastSearch(trimmed, limit, signal)
+      feeds: await fetchPodcastSearch(trimmed, limit, signal),
     }),
     enabled: trimmed.length >= APP_CONFIG.SEARCH.MIN_QUERY_LENGTH,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -75,10 +75,13 @@ export function useSearchTerm(query: Signal<string>) {
     }
   }, [raw, submitted]);
 
-  const submit = useCallback((term: string) => {
-    query.value = term;
-    setSubmitted(term);
-  }, [query]);
+  const submit = useCallback(
+    (term: string) => {
+      query.value = term;
+      setSubmitted(term);
+    },
+    [query]
+  );
 
   return { term: submitted ?? debounced, submit };
 }

@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'preact';
-import { useCallback, useId, useMemo } from 'preact/hooks';
 import { memo } from 'preact/compat';
+import { useCallback, useId, useMemo } from 'preact/hooks';
 
 const SECONDS_PER_MINUTE = 60 as const;
 const MINUTES_PER_HOUR = 60 as const;
@@ -130,15 +130,19 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const hasMeta = Boolean(formattedDate || formattedDuration);
 
     // Said after the title, so the name still starts with the visible words
-    const status = isCurrent ? ' (now playing)' : (isPlayable ? '' : ' (no audio available)');
+    const status = isCurrent ? ' (now playing)' : isPlayable ? '' : ' (no audio available)';
 
     const className = isCurrent
       ? 'episode episode--current'
-      : (isPlayable ? 'episode' : 'episode episode--unavailable');
+      : isPlayable
+        ? 'episode'
+        : 'episode episode--unavailable';
 
     return (
       <li className={className}>
-        <span className="episode__play" aria-hidden="true">{isCurrent ? '♪' : '▶'}</span>
+        <span className="episode__play" aria-hidden="true">
+          {isCurrent ? '♪' : '▶'}
+        </span>
         <div className="episode__body">
           <button
             type="button"
@@ -155,7 +159,12 @@ export const Result: FunctionComponent<IResultProps> = memo(
             <span className="episode__meta" id={metaId}>
               {formattedDate ? <time dateTime={pubDate}>{formattedDate}</time> : null}
               {/* Spaces outside the hidden dot, so the description reads "Dec 5 1 hr" */}
-              {formattedDate && formattedDuration ? <> <span aria-hidden="true">·</span> </> : null}
+              {formattedDate && formattedDuration ? (
+                <>
+                  {' '}
+                  <span aria-hidden="true">·</span>{' '}
+                </>
+              ) : null}
               {formattedDuration ? <span>{formattedDuration}</span> : null}
             </span>
           ) : null}

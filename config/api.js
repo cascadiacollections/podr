@@ -19,9 +19,7 @@ function resolveApiConfig(env = process.env) {
   }
 
   if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
-    throw new Error(
-      `PODR_API_BASE_URL must use https (localhost excepted), got: ${configuredUrl}`
-    );
+    throw new Error(`PODR_API_BASE_URL must use https (localhost excepted), got: ${configuredUrl}`);
   }
 
   if (parsed.origin === 'null' || parsed.pathname !== '/' || parsed.search || parsed.hash) {

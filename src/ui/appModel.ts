@@ -110,7 +110,7 @@ export const withFeedDetails = (feed: IFeed, details: IFeedDetails): IFeed => {
     collectionName,
     artworkUrl100,
     artworkUrl600: feed.artworkUrl600 || details.image,
-    artistName
+    artistName,
   };
 };
 
@@ -147,10 +147,11 @@ export const toPersistedEpisodes = (items: ReadonlyArray<IFeedItem>): ReadonlyAr
     guid: item.guid,
     title: item.title,
     pubDate: item.pubDate,
-    description: item.description.length > MAX_PERSISTED_DESCRIPTION
-      ? `${truncateUtf16(item.description, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
-      : item.description,
-    enclosure: item.enclosure
+    description:
+      item.description.length > MAX_PERSISTED_DESCRIPTION
+        ? `${truncateUtf16(item.description, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
+        : item.description,
+    enclosure: item.enclosure,
   }));
 
 /**
@@ -199,7 +200,7 @@ export const withResolvedMetadata = (feed: IFeed, resolved: IResolvedFeed): IFee
     collectionName,
     feedUrl: feed.feedUrl,
     artworkUrl100: artwork,
-    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600
+    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600,
   };
 };
 
@@ -216,7 +217,7 @@ export const toFeed = (podcast: ITopPodcast, preferSmall: boolean): IFeed => {
     feedUrl: podcast.id.label,
     artworkUrl100: artwork,
     artworkUrl600: artwork,
-    artistName: podcast['im:artist']?.label
+    artistName: podcast['im:artist']?.label,
   };
 };
 

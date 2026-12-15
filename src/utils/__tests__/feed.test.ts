@@ -136,7 +136,7 @@ describe('parseFeedResponse', () => {
     });
 
     expect(items[0].guid).toBe('same');
-    expect(new Set(items.map((item) => item.guid)).size).toBe(3);
+    expect(new Set(items.map(item => item.guid)).size).toBe(3);
   });
 });
 

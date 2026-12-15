@@ -23,10 +23,8 @@ describe('resolveApiConfig', () => {
 
   it.each(['podr.example.org', 'http://podr.example.org', 'https://podr.example.org/api'])(
     'rejects an invalid service origin: %s',
-    (url) => {
-      expect(() => resolveApiConfig({ PODR_API_BASE_URL: url })).toThrow(
-        /PODR_API_BASE_URL/
-      );
+    url => {
+      expect(() => resolveApiConfig({ PODR_API_BASE_URL: url })).toThrow(/PODR_API_BASE_URL/);
     }
   );
 });

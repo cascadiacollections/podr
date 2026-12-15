@@ -22,7 +22,11 @@ const EPISODE: IFeedItem = {
 
 const ONE_EPISODE: ReadonlyArray<IFeedItem> = [EPISODE];
 
-const renderView = (props: { isLoading: boolean; episodes: ReadonlyArray<IFeedItem>; isFavorite?: boolean }) =>
+const renderView = (props: {
+  isLoading: boolean;
+  episodes: ReadonlyArray<IFeedItem>;
+  isFavorite?: boolean;
+}) =>
   render(
     <PodcastView
       feed={FEED}
@@ -75,6 +79,8 @@ describe('PodcastView', () => {
     unmount();
 
     renderView({ isLoading: false, episodes: [EPISODE], isFavorite: true });
-    expect(screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })
+    ).toBeInTheDocument();
   });
 });

@@ -11,7 +11,7 @@
 
 **🎵 A modern, blazing-fast podcast discovery and player for the web**
 
-*Discover trending podcasts, save your favorites, and enjoy a clean listening experience*
+_Discover trending podcasts, save your favorites, and enjoy a clean listening experience_
 
 [🚀 **Open podrapp.com**](https://podrapp.com) • [📖 Documentation](docs/) • [🐛 Report Bug](../../issues) • [💡 Request Feature](../../issues)
 
@@ -26,6 +26,7 @@
 Podr revolutionizes podcast discovery with lightning-fast performance and a beautifully crafted user experience. Built for podcast enthusiasts who demand speed, simplicity, and style.
 
 ### 🎯 **Perfect For:**
+
 - 🔍 **Podcast Discovery** - Find trending shows instantly
 - ⭐ **Curated Collections** - Save and organize your favorites
 - 🚀 **Quick Access** - Zero-delay browsing with offline capabilities
@@ -34,18 +35,21 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 ## ✨ Features
 
 ### 🚀 **Performance First**
+
 - ⚡ **Instant Loading** - Top podcasts data pre-loaded for zero-wait discovery
 - 🔄 **Auto-Refresh** - Daily automated builds ensure fresh content
 - 📦 **Optimized Bundles** - Lightweight architecture with aggressive caching
 - 🛡️ **Rock Solid** - 99.9% uptime with global CDN delivery
 
 ### 🎨 **Beautiful Experience**
+
 - 📱 **Responsive Design** - Pixel-perfect on mobile, tablet, and desktop
 - 🎨 **Modern UI** - Clean, intuitive interface with smooth animations
 - ⚡ **Lightning Search** - Find any podcast in milliseconds
 - ⭐ **Smart Favorites** - One-click bookmarking with persistent storage
 
 ### 🛠️ **Developer Ready**
+
 - 🔧 **Modern Stack** - Preact + TypeScript + cutting-edge tooling
 - 🧪 **Tested** - `yarn test` runs the suite. Coverage is whatever `yarn test:coverage` prints; there is no 90% gate
 - 🔒 **Security First** - CSP headers, HTTPS, and secure dependencies
@@ -58,6 +62,7 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 <td>
 
 **🎨 Frontend**
+
 - [Preact 11](https://preactjs.com/) - UI runtime
 - [TypeScript](https://www.typescriptlang.org/) - Type safety
 - [Preact Signals](https://preactjs.com/guide/v11/signals/) - State management
@@ -67,6 +72,7 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 <td>
 
 **⚡ Build & Deploy**
+
 - [Heft](https://rushstack.io/pages/heft/) - Build orchestration
 - [Webpack 5](https://webpack.js.org/) - Module bundling
 - [GitHub Actions](https://github.com/features/actions) - CI/CD
@@ -78,15 +84,17 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 <td>
 
 **🧪 Testing & Quality**
+
 - [Jest](https://jestjs.io/) - Testing framework
 - [Testing Library](https://testing-library.com/) - Component testing
 - [ESLint](https://eslint.org/) - Code linting
-- [Prettier](https://prettier.io/) - Code formatting
+- [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) - Code formatting
 
 </td>
 <td>
 
 **🔧 Developer Experience**
+
 - [Dev Containers](https://containers.dev/) - Consistent environment
 - [VS Code](https://code.visualstudio.com/) - Optimized workspace
 - [Git Hooks](https://git-scm.com/docs/githooks) - Quality gates
@@ -100,11 +108,11 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 
 ### 📋 Prerequisites
 
-| Requirement | Version | Download |
-|-------------|---------|----------|
-| **Node.js** | 26+ LTS | [nodejs.org](https://nodejs.org/) |
-| **Yarn** | 1.22+ or 4+ | [yarnpkg.com](https://yarnpkg.com/) |
-| **Git** | 2.0+ | [git-scm.com](https://git-scm.com/) |
+| Requirement | Version     | Download                            |
+| ----------- | ----------- | ----------------------------------- |
+| **Node.js** | 26+ LTS     | [nodejs.org](https://nodejs.org/)   |
+| **Yarn**    | 1.22+ or 4+ | [yarnpkg.com](https://yarnpkg.com/) |
+| **Git**     | 2.0+        | [git-scm.com](https://git-scm.com/) |
 
 ### ⚡ Installation
 
@@ -128,27 +136,27 @@ yarn start
 
 ## 📋 Development Commands
 
-| Command | Description | Usage |
-|---------|-------------|-------|
-| `yarn start` | 🔥 Start dev server with hot reload | Development |
-| `yarn build` | 📦 Development build (unminified, includes the debug tooling) | Local testing |
-| `yarn build:ci` | 🚀 Production build, as deployed | Deployment |
-| `yarn test` | 🧪 Run all tests | Validation |
-| `yarn test:watch` | 👀 Tests in watch mode | Development |
-| `yarn test:coverage` | 📊 Coverage report | Quality check |
-| `yarn lint` | 🔍 Check code quality with ESLint | Pre-commit |
-| `yarn lint:fix` | 🔧 Auto-fix ESLint issues | Cleanup |
+| Command              | Description                                                   | Usage         |
+| -------------------- | ------------------------------------------------------------- | ------------- |
+| `yarn start`         | 🔥 Start dev server with hot reload                           | Development   |
+| `yarn build`         | 📦 Development build (unminified, includes the debug tooling) | Local testing |
+| `yarn build:ci`      | 🚀 Production build, as deployed                              | Deployment    |
+| `yarn test`          | 🧪 Run all tests                                              | Validation    |
+| `yarn test:watch`    | 👀 Tests in watch mode                                        | Development   |
+| `yarn test:coverage` | 📊 Coverage report                                            | Quality check |
+| `yarn lint`          | 🔍 Check code quality with ESLint                             | Pre-commit    |
+| `yarn lint:fix`      | 🔧 Auto-fix ESLint issues                                     | Cleanup       |
 
 ### 🔑 Build-Time Environment Variables
 
-| Variable | Description |
-|----------|-------------|
-| `PODR_API_BASE_URL` | Origin of the Podr API service, which also converts episode feeds to JSON through its `/feed` route. Defaults to `https://podr-service.cascadiacollections.workers.dev`; set this at build time to use a self-hosted service. It must be HTTPS, except for `localhost` during development. |
-| `PODR_ANALYTICS_PROVIDER` | Which analytics provider to report to: `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag`. A default build injects no analytics script and reports nothing. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#analytics-without-a-third-party). |
-| `PODR_ANALYTICS_HOST` | Origin of your self-hosted analytics instance, e.g. `https://stats.example.org`. Required for `umami`, `plausible`, and `goatcounter`. |
-| `PODR_ANALYTICS_SITE_ID` | Umami website id, Plausible domain, or GA measurement id. Unused by `goatcounter`. |
-| `PODR_SITE_ORIGIN` | Canonical origin written into `sitemap.xml` and `robots.txt`. Defaults to `https://podrapp.com`. Set this to your own HTTPS origin when self-hosting. |
-| `PODR_ADSENSE_PUBLISHER_ID` | Optional AdSense publisher id (`pub-` and 16 digits). When set, the build writes it into `ads.txt`. Unset leaves the `pub-XXXXXXXXXXXXXXXX` placeholder, which AdSense will not authorize. |
+| Variable                    | Description                                                                                                                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PODR_API_BASE_URL`         | Origin of the Podr API service, which also converts episode feeds to JSON through its `/feed` route. Defaults to `https://podr-service.cascadiacollections.workers.dev`; set this at build time to use a self-hosted service. It must be HTTPS, except for `localhost` during development. |
+| `PODR_ANALYTICS_PROVIDER`   | Which analytics provider to report to: `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag`. A default build injects no analytics script and reports nothing. See [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md#analytics-without-a-third-party).                                |
+| `PODR_ANALYTICS_HOST`       | Origin of your self-hosted analytics instance, e.g. `https://stats.example.org`. Required for `umami`, `plausible`, and `goatcounter`.                                                                                                                                                     |
+| `PODR_ANALYTICS_SITE_ID`    | Umami website id, Plausible domain, or GA measurement id. Unused by `goatcounter`.                                                                                                                                                                                                         |
+| `PODR_SITE_ORIGIN`          | Canonical origin written into `sitemap.xml` and `robots.txt`. Defaults to `https://podrapp.com`. Set this to your own HTTPS origin when self-hosting.                                                                                                                                      |
+| `PODR_ADSENSE_PUBLISHER_ID` | Optional AdSense publisher id (`pub-` and 16 digits). When set, the build writes it into `ads.txt`. Unset leaves the `pub-XXXXXXXXXXXXXXXX` placeholder, which AdSense will not authorize.                                                                                                 |
 
 ### 🔄 Development Workflow
 
@@ -229,15 +237,15 @@ This repository is organized as a monorepo containing the main Podr application 
 Podr is built to stay usable on a slow, metered, or absent connection, and on hardware
 that feels every wasted millisecond.
 
-| Concern | How it is handled |
-|---------|-------------------|
-| **First paint** | Styles ship inside the bundle — no third-party stylesheet blocks rendering. The top-podcasts list is inlined at build time by the API inliner plugin. |
+| Concern                       | How it is handled                                                                                                                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **First paint**               | Styles ship inside the bundle — no third-party stylesheet blocks rendering. The top-podcasts list is inlined at build time by the API inliner plugin.                                                                                                                |
 | **Repeat and offline visits** | `assets/sw.js` precaches the app shell and this build's hashed assets (the list is injected by `webpack-plugins/copy-assets-plugin.js`). Podcast APIs are network-first with a cache fallback; artwork is cache-first in a size-capped cache; audio is never cached. |
-| **Metered connections** | `navigator.connection.saveData`, `effectiveType`, and `prefers-reduced-data` suppress the background refresh and request the smallest available artwork. |
-| **Long feeds** | Episode rows render in pages of 30 and use `content-visibility` so off-screen rows cost nothing. Only 60 episodes are persisted, without their unused descriptions, to keep cold starts cheap. |
-| **Wasted requests** | Feed and search requests are aborted when superseded or when the app unmounts. |
-| **Reduced motion** | Every transition and scripted scroll respects `prefers-reduced-motion`. |
-| **Being offline** | The UI says so, and keeps showing the podcasts and episodes already on the device instead of clearing them. |
+| **Metered connections**       | `navigator.connection.saveData`, `effectiveType`, and `prefers-reduced-data` suppress the background refresh and request the smallest available artwork.                                                                                                             |
+| **Long feeds**                | Episode rows render in pages of 30 and use `content-visibility` so off-screen rows cost nothing. Only 60 episodes are persisted, without their unused descriptions, to keep cold starts cheap.                                                                       |
+| **Wasted requests**           | Feed and search requests are aborted when superseded or when the app unmounts.                                                                                                                                                                                       |
+| **Reduced motion**            | Every transition and scripted scroll respects `prefers-reduced-motion`.                                                                                                                                                                                              |
+| **Being offline**             | The UI says so, and keeps showing the podcasts and episodes already on the device instead of clearing them.                                                                                                                                                          |
 
 ### 🐳 Dev Container Setup
 
@@ -249,6 +257,7 @@ code .                  # VS Code will prompt for container reopen
 ```
 
 **🎁 What's Included:**
+
 - ✅ **Node.js 26** - Latest LTS with optimal performance
 - ✅ **Yarn** - Fast, reliable package management
 - ✅ **Git + Git LFS** - Full version control with large files
@@ -256,7 +265,8 @@ code .                  # VS Code will prompt for container reopen
 - ✅ **VS Code Extensions** - Pre-configured development tools
 
 **📦 Pre-installed Extensions:**
-- ESLint + Prettier - Code quality and formatting
+
+- ESLint + Oxfmt - Code quality and formatting
 - TypeScript - Enhanced IntelliSense
 - CSS Peek - Quick stylesheet navigation
 - Auto Rename Tag - Synchronized tag editing
@@ -275,18 +285,19 @@ We maintain **enterprise-grade code quality** through automated tooling:
 <td>
 
 **📏 Linting & Formatting**
+
 - **ESLint 9** - Modern flat config with TypeScript support
 - **React Performance Rules** - Prevents unnecessary re-renders
   - `eslint-plugin-react` - Standard React linting
   - `eslint-plugin-react-perf` - Performance-focused rules
-- **Prettier** - Consistent code formatting
-- **Import Organization** - Auto-sorted imports
+- **Oxfmt** - Consistent code formatting and import sorting
 - **EditorConfig** - Cross-IDE consistency
 
 </td>
 <td>
 
 **🎯 Type Safety**
+
 - **TypeScript** - 100% type coverage goal
 - **Strict Mode** - Maximum type checking
 - **Path Aliases** - Clean import statements
@@ -300,7 +311,8 @@ We maintain **enterprise-grade code quality** through automated tooling:
 # 🔍 Check code quality
 yarn lint               # Run ESLint checks (catches re-render issues)
 yarn lint:fix           # Auto-fix ESLint issues
-yarn format             # Format with Prettier
+yarn format             # Format with Oxfmt
+yarn format:check       # Check Oxfmt formatting
 yarn type-check         # TypeScript validation
 ```
 
@@ -311,6 +323,7 @@ yarn type-check         # TypeScript validation
 **Comprehensive testing** ensures reliability and prevents regressions:
 
 ### 🎯 Testing Philosophy
+
 - **Coverage** - `yarn test:coverage` prints statement, branch, and function totals and writes `coverage/` (gitignored). A run of this tree reported 83.73% statements and 71.95% branches, which is under 90%, and nothing fails the build when that number moves. Re-run the command for the current totals.
 - **🧩 Component Focus** - Test behavior, not implementation
 - **⚡ Fast Feedback** - Sub-second test execution
@@ -334,6 +347,7 @@ yarn test --testNamePattern="search" # Test names containing "search"
 ```
 
 ### 📋 What We Test
+
 - ✅ **Component Rendering** - UI components render correctly
 - ✅ **User Interactions** - Clicks, inputs, and navigation
 - ✅ **State Management** - Context and hooks behavior
@@ -368,6 +382,7 @@ fresh. See [docs/CLOUDFLARE_PAGES.md](docs/CLOUDFLARE_PAGES.md).
 <td>
 
 **🔄 Continuous Deployment**
+
 - ✅ **Auto Deploy** - Every `main` push goes live
 - ✅ **Preview Deploys** - Each PR gets preview URL
 - ✅ **Rollback Ready** - One-click revert capability
@@ -377,6 +392,7 @@ fresh. See [docs/CLOUDFLARE_PAGES.md](docs/CLOUDFLARE_PAGES.md).
 <td>
 
 **⚡ Performance Optimized**
+
 - ✅ **Global CDN** - Edge caching worldwide
 - ✅ **Compression** - Gzip/Brotli for all assets
 - ✅ **Caching** - Aggressive browser caching
@@ -407,11 +423,11 @@ than a requirement. [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md) covers running 
 your own Debian host or FreeBSD jail with free software only, and `deploy/` ships
 the configuration:
 
-| Path | Purpose |
-|------|---------|
-| `deploy/nginx/`, `deploy/caddy/` | The hosted site's behaviour written for nginx and Caddy — real files, 404s, security headers, cache tiers |
-| `deploy/bin/podr-deploy.sh` | Atomic artifact deploy with `rollback` and `list` |
-| `deploy/systemd/`, `deploy/freebsd/` | Daily deploys via a systemd timer or `periodic(8)` |
+| Path                                 | Purpose                                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `deploy/nginx/`, `deploy/caddy/`     | The hosted site's behaviour written for nginx and Caddy — real files, 404s, security headers, cache tiers |
+| `deploy/bin/podr-deploy.sh`          | Atomic artifact deploy with `rollback` and `list`                                                         |
+| `deploy/systemd/`, `deploy/freebsd/` | Daily deploys via a systemd timer or `periodic(8)`                                                        |
 
 Analytics is opt-in and off by default; self-hosted [Umami](https://umami.is/),
 [Plausible](https://plausible.io/self-hosted-web-analytics), and
@@ -455,18 +471,18 @@ gh pr create --title "Add amazing feature" --body "Description of changes"
 
 ### 🎯 Contribution Types
 
-| Type | Description | Examples |
-|------|-------------|----------|
-| 🐛 **Bug Fixes** | Fix broken functionality | Resolve search issues, fix styling |
-| ✨ **Features** | Add new capabilities | New UI components, API integrations |
-| 📚 **Documentation** | Improve project docs | README updates, code comments |
-| ⚡ **Performance** | Speed improvements | Bundle optimization, caching |
-| 🧹 **Refactoring** | Code quality improvements | TypeScript migration, cleanup |
-| 🔒 **Security** | Security improvements | Vulnerability fixes, updates |
+| Type                 | Description               | Examples                            |
+| -------------------- | ------------------------- | ----------------------------------- |
+| 🐛 **Bug Fixes**     | Fix broken functionality  | Resolve search issues, fix styling  |
+| ✨ **Features**      | Add new capabilities      | New UI components, API integrations |
+| 📚 **Documentation** | Improve project docs      | README updates, code comments       |
+| ⚡ **Performance**   | Speed improvements        | Bundle optimization, caching        |
+| 🧹 **Refactoring**   | Code quality improvements | TypeScript migration, cleanup       |
+| 🔒 **Security**      | Security improvements     | Vulnerability fixes, updates        |
 
 ### 📋 Contribution Guidelines
 
-- ✅ **Follow Code Style** - ESLint + Prettier enforced
+- ✅ **Follow Code Style** - Oxlint, ESLint, and Oxfmt enforced
 - ✅ **Write Tests** - Add or update tests for the behavior you change
 - ✅ **Update Docs** - Keep README and comments current
 - ✅ **Small PRs** - Focused, reviewable changes
@@ -478,6 +494,7 @@ gh pr create --title "Add amazing feature" --body "Description of changes"
 ## 🔒 Security
 
 We take security seriously. If you discover a security vulnerability:
+
 - **DO NOT** open a public issue
 - See [SECURITY.md](SECURITY.md) for responsible disclosure instructions
 - Report it privately through [GitHub private vulnerability reporting](https://github.com/cascadiacollections/podr/security/advisories/new)
@@ -539,7 +556,7 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 
 **🎵 Made with ❤️ by the Podr team**
 
-*Empowering podcast discovery, one search at a time*
+_Empowering podcast discovery, one search at a time_
 
 **[⭐ Give us a star](../../stargazers) if Podr helped you discover amazing podcasts!**
 

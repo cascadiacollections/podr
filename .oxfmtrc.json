@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": true,
+  "quoteProps": "as-needed",
+  "trailingComma": "es5",
+  "bracketSpacing": true,
+  "bracketSameLine": false,
+  "arrowParens": "avoid",
+  "endOfLine": "lf",
+  "embeddedLanguageFormatting": "auto",
+  "singleAttributePerLine": false,
+  "sortPackageJson": false,
+  "sortImports": {
+    "sortSideEffects": false
+  },
+  "ignorePatterns": [
+    "packages/webpack-api-inliner-plugin/hooks.js",
+    "packages/webpack-api-inliner-plugin/hooks.d.ts",
+    "packages/webpack-api-inliner-plugin/index.js",
+    "packages/webpack-api-inliner-plugin/index.d.ts",
+    "packages/webpack-api-inliner-plugin/interfaces.js",
+    "packages/webpack-api-inliner-plugin/interfaces.d.ts"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.html"],
+      "options": {
+        "printWidth": 200
+      }
+    }
+  ]
+}

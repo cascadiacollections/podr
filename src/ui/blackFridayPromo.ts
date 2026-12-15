@@ -58,7 +58,7 @@ export function formatZonedTimestamp(date: Date, timeZone: string): string | nul
   const minute = Number(parts.minute);
   const second = Number(parts.second);
 
-  if ([year, month, day, hour, minute, second].some((value) => Number.isNaN(value))) {
+  if ([year, month, day, hour, minute, second].some(value => Number.isNaN(value))) {
     return null;
   }
 
@@ -98,7 +98,10 @@ export function isWithinBlackFridayPromo(now: Date): boolean {
  * as a preview. Dismissing the preview itself is not stored.
  */
 export function isBlackFridayPromoPreview(search: string): boolean {
-  return new URLSearchParams(search).get(BLACK_FRIDAY_PROMO.previewParam) === BLACK_FRIDAY_PROMO.previewValue;
+  return (
+    new URLSearchParams(search).get(BLACK_FRIDAY_PROMO.previewParam) ===
+    BLACK_FRIDAY_PROMO.previewValue
+  );
 }
 
 /**

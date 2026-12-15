@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
 - Comprehensive CONTRIBUTING.md with development guidelines
 - SECURITY.md for responsible vulnerability disclosure
 - PR template with detailed checklists
@@ -17,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Modern copilot instructions with security and performance sections
 
 ### Changed
+
 - Require Node.js 26 LTS. `.node-version` is 26.15.0, `.nvmrc` is 26, and GitHub Actions read `.nvmrc`.
 - Upgrade Preact from 11.2.0 to 11.3.0. Signals stays on the releases that already support Preact 11. Episode duration comparisons use Object.is, the search field listens to input directly, and the error boundary accepts the non-Error values Preact 11 passes through.
 - Updated all GitHub Actions workflows to use Node.js 24 LTS consistently
@@ -26,13 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Improved copilot instructions with deployment and environment details
 
 ### Removed
+
 - Removed problematic prebuild browserslist script that caused build failures
 
 ### Fixed
+
 - Fixed inconsistent Node.js versions across workflows (20 vs 24)
 - Resolved build failures related to browserslist database updates
 
 ### Security
+
 - Added security audit step to CI workflow
 - Added security-events permission to workflows
 - Documented security best practices
@@ -40,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - YYYY-MM-DD
 
 ### Added
+
 - Initial release of Podr podcast web player
 - Preact-based modern web application
 - TypeScript with strict mode
