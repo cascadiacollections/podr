@@ -138,6 +138,23 @@ export function toPlainText(value: string): string {
 }
 
 /**
+ * Reads a description back from the device. Everything podr saves (the query
+ * cache, the last-opened feed) holds the text `toPlainText` produced, not the
+ * feed's HTML, so it is not decoded again: that turned `a &lt;b&gt; tag` into
+ * `a tag` after a reload, and `&amp;lt;` into `<`. Saved data is untrusted,
+ * so whitespace is still collapsed; on text that is already plain this
+ * changes nothing.
+ * @param value - A description as it was saved
+ * @returns The same text as a single trimmed line
+ */
+function readSavedText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+/** How a description string becomes the text shown: decoded once, or read as saved. */
+type DescriptionReader = (value: string) => string;
+
+/**
  * Attaches `description` so the plain text is computed the first time it is read.
  *
  * A feed can carry hundreds of episodes. Scanning every show notes string
@@ -149,12 +166,13 @@ export function toPlainText(value: string): string {
  */
 function defineLazyDescription<T extends object>(
   target: T,
-  raw: string
+  raw: string,
+  read: DescriptionReader
 ): T & { readonly description: string } {
   return Object.defineProperty(target, 'description', {
     enumerable: true,
     get(): string {
-      return raw ? toPlainText(raw) : '';
+      return raw ? read(raw) : '';
     },
   }) as T & { readonly description: string };
 }
@@ -212,12 +230,14 @@ export function parseDuration(value: unknown): number {
  * @param entry - The raw feed entry
  * @param index - Position in the feed, used as a last-resort key
  * @param usedGuids - Guids already given to earlier entries of the same feed
+ * @param read - How the description becomes text
  * @returns A normalized feed item
  */
 function toFeedItem(
   entry: Record<string, unknown>,
   index: number,
-  usedGuids: Set<string>
+  usedGuids: Set<string>,
+  read: DescriptionReader
 ): IFeedItem {
   const enclosure = isRecord(entry.enclosure) ? entry.enclosure : {};
   const rawTitle = toText(entry.title);
@@ -245,7 +265,8 @@ function toFeedItem(
         duration: parseDuration(enclosure.duration ?? entry.duration),
       },
     },
-    toText(entry.description)
+    toText(entry.description),
+    read
   );
 }
 
@@ -285,6 +306,10 @@ function findEntries(payload: unknown): readonly unknown[] | undefined {
  * @throws {FeedResponseError} When the response is not a recognizable feed
  */
 export function parseFeedResponse(payload: unknown): readonly IFeedItem[] {
+  return readFeedItems(payload, toPlainText);
+}
+
+function readFeedItems(payload: unknown, read: DescriptionReader): readonly IFeedItem[] {
   if (isRecord(payload) && toText(payload.status).toLowerCase() === 'error') {
     throw new FeedResponseError(toText(payload.message, 'The feed service reported an error'));
   }
@@ -302,7 +327,7 @@ export function parseFeedResponse(payload: unknown): readonly IFeedItem[] {
   const usedGuids = new Set<string>();
 
   return Object.freeze(
-    entries.filter(isRecord).map((entry, index) => toFeedItem(entry, index, usedGuids))
+    entries.filter(isRecord).map((entry, index) => toFeedItem(entry, index, usedGuids, read))
   );
 }
 
@@ -332,6 +357,19 @@ export const EMPTY_FEED_DETAILS: IFeedDetails = Object.freeze({
  * @returns The details, with absent fields empty
  */
 export function parseFeedDetails(payload: unknown): IFeedDetails {
+  return readFeedDetails(payload, toPlainText);
+}
+
+/**
+ * Reads details saved on the device: their description is already text.
+ * @param payload - Details as `parseFeedDetails` returned them, from storage
+ * @returns The details, with absent fields empty
+ */
+export function parseStoredFeedDetails(payload: unknown): IFeedDetails {
+  return readFeedDetails(payload, readSavedText);
+}
+
+function readFeedDetails(payload: unknown, read: DescriptionReader): IFeedDetails {
   if (!isRecord(payload)) {
     return EMPTY_FEED_DETAILS;
   }
@@ -349,23 +387,24 @@ export function parseFeedDetails(payload: unknown): IFeedDetails {
   // When the feed already has a title, author or image, the notes wait until
   // the page actually shows them.
   if (!(title || author || image)) {
-    const description = rawDescription ? toPlainText(rawDescription) : '';
+    const description = rawDescription ? read(rawDescription) : '';
 
     return description ? Object.freeze({ title, author, description, image }) : EMPTY_FEED_DETAILS;
   }
 
-  return Object.freeze(defineLazyDescription({ title, author, image }, rawDescription));
+  return Object.freeze(defineLazyDescription({ title, author, image }, rawDescription, read));
 }
 
 /**
  * Parses feed items without throwing, for untrusted local data such as a
- * previously persisted episode list.
+ * previously persisted episode list. Saved descriptions are already text and
+ * are not decoded again (`readSavedText`).
  * @param payload - The value to interpret as a list of episodes
  * @returns The episodes contained in the value, or an empty list
  */
 export function parseStoredFeedItems(payload: unknown): readonly IFeedItem[] {
   try {
-    return parseFeedResponse(payload);
+    return readFeedItems(payload, readSavedText);
   } catch {
     return EMPTY_ITEMS;
   }
