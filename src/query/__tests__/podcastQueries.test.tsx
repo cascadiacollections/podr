@@ -209,7 +209,8 @@ describe('podcast queries', () => {
   test('restores a query cache saved to localStorage', async () => {
     const persister = createPodrQueryPersister();
     const saved = createPodrQueryClient({ retry: false });
-    saved.setQueryData(['top-podcasts'], [{ title: { label: 'Saved Show' } }]);
+    const chart = [{ title: { label: 'Saved Show' }, id: { label: 'https://example.com/show' } }];
+    saved.setQueryData(['top-podcasts'], chart);
 
     await persistQueryClientSave({
       queryClient: saved,
@@ -227,7 +228,7 @@ describe('podcast queries', () => {
       buster: QUERY_CACHE_BUSTER,
     });
 
-    expect(restored.getQueryData(['top-podcasts'])).toEqual([{ title: { label: 'Saved Show' } }]);
+    expect(restored.getQueryData(['top-podcasts'])).toEqual(chart);
   });
 
   test('debounces typing and applies a submit immediately', async () => {

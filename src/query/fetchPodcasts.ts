@@ -33,6 +33,18 @@ export function parseTopChart(json: unknown): readonly ITopPodcast[] {
   const entry = isRecord(json) && isRecord(json.feed) ? json.feed.entry : undefined;
   const entries: readonly unknown[] = Array.isArray(entry) ? entry : isRecord(entry) ? [entry] : [];
 
+  return renderableTopPodcasts(entries);
+}
+
+/**
+ * The entries of a chart list that can be shown, for a list already taken
+ * out of the chart, such as one restored from the persisted query cache.
+ */
+export function renderableTopPodcasts(entries: unknown): readonly ITopPodcast[] {
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+
   return entries.filter(
     (candidate: unknown): candidate is ITopPodcast =>
       isRecord(candidate) && hasLabel(candidate.title) && hasLabel(candidate.id)
