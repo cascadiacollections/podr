@@ -6,12 +6,22 @@
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
+  removeOldestQuery,
 } from '@tanstack/preact-query-persist-client';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import type { PersistedClient, Persister } from '@tanstack/query-persist-client-core';
 import { renderHook, waitFor } from '@testing-library/preact';
 import { ComponentChildren } from 'preact';
 
 import { IFeedItem } from '../../ui/Result';
-import { createPodrQueryPersister, trimPersistedQueryData } from '../persister';
+import {
+  createPodrQueryPersister,
+  isQuotaError,
+  MAX_SAVE_ATTEMPTS,
+  serializePersistedClient,
+  shrinkPersistedClient,
+  trimPersistedQueryData,
+} from '../persister';
 import {
   createPodrQueryClient,
   QUERY_CACHE_BUSTER,
@@ -158,6 +168,187 @@ describe('the persisted query cache', () => {
     });
 
     expect(restored.getQueryData(['top-podcasts'])).toBeUndefined();
+  });
+});
+
+describe('a full disk', () => {
+  // Swapped by descriptor, as above: the stand-in is built of jest.fn.
+  let restoreSetItem: (() => void) | undefined;
+  afterEach(() => {
+    restoreSetItem?.();
+    restoreSetItem = undefined;
+    jest.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  /** Every write attempt; writes longer than `maxLength`, or all, throw `error`. */
+  const failWrites = (maxLength: number, error: () => Error) => {
+    const original = Object.getOwnPropertyDescriptor(localStorage, 'setItem') as PropertyDescriptor;
+    const setItem = original.value as (key: string, value: string) => void;
+    const attempts: string[] = [];
+    Object.defineProperty(localStorage, 'setItem', {
+      ...original,
+      value: (key: string, value: string) => {
+        attempts.push(value);
+        if (value.length > maxLength) {
+          throw error();
+        }
+        setItem(key, value);
+      },
+    });
+    restoreSetItem = () => Object.defineProperty(localStorage, 'setItem', original);
+    return attempts;
+  };
+
+  const quota = () => new DOMException('quota', 'QuotaExceededError');
+
+  /** `count` feed queries of about 2 kB each, the last one the newest. */
+  const manyFeeds = (count: number) => {
+    const client = createPodrQueryClient({ retry: false });
+    for (let i = 0; i < count; i++) {
+      client.setQueryData(['feed', `https://x.test/${i}`], `feed ${i} ${'x'.repeat(2000)}`, {
+        updatedAt: 1000 + i,
+      });
+    }
+    return client;
+  };
+
+  /** Characters `JSON.stringify` produced while saving: the serialization work. */
+  async function measureSave(client: ReturnType<typeof manyFeeds>, persister: Persister) {
+    const stringify = JSON.stringify.bind(JSON);
+    let serialized = 0;
+    jest.spyOn(JSON, 'stringify').mockImplementation(((...args: Parameters<typeof stringify>) => {
+      const out = stringify(...args);
+      serialized += out?.length ?? 0;
+      return out;
+    }) as typeof JSON.stringify);
+    await persistQueryClientSave({ queryClient: client, persister, buster: QUERY_CACHE_BUSTER });
+    jest.restoreAllMocks();
+    return serialized;
+  }
+
+  test('serializes each query once and settles in a few writes', async () => {
+    // 50 feeds of about 2.4 kB each, under a disk that holds about nine of them
+    const limit = 22_000;
+
+    // One save that fits: the JSON a single serialization costs
+    const once = await measureSave(manyFeeds(50), createPodrQueryPersister());
+    localStorage.clear();
+
+    const libraryAttempts = failWrites(limit, quota);
+    const librarySerialized = await measureSave(
+      manyFeeds(50),
+      createAsyncStoragePersister({
+        storage: localStorage,
+        key: QUERY_CACHE_KEY,
+        throttleTime: 0,
+        serialize: (client: PersistedClient) => JSON.stringify(client),
+        retry: removeOldestQuery,
+      })
+    );
+    restoreSetItem?.();
+    localStorage.clear();
+
+    const podrAttempts = failWrites(limit, quota);
+    const podrSerialized = await measureSave(manyFeeds(50), createPodrQueryPersister());
+
+    // The library's own strategy drops one query and writes everything again
+    // per attempt: 42 attempts and 22 times the JSON of one save.
+    expect(libraryAttempts).toHaveLength(42);
+    expect(librarySerialized).toBeGreaterThan(20 * once);
+    // podr halves what is left, twice, then saves; each query is serialized once
+    expect(podrAttempts).toHaveLength(4);
+    expect(podrSerialized).toBeLessThanOrEqual(once + 100);
+
+    const saved = localStorage.getItem(QUERY_CACHE_KEY) ?? '';
+    expect(saved.length).toBeLessThanOrEqual(limit);
+    // The newest feeds are the ones kept
+    expect(saved).toContain('feed 49 ');
+    expect(saved).not.toContain('feed 0 ');
+  });
+
+  test('a write refused for any other reason is not retried', async () => {
+    const attempts = failWrites(0, () => new DOMException('denied', 'SecurityError'));
+    await persistQueryClientSave({
+      queryClient: manyFeeds(20),
+      persister: createPodrQueryPersister(),
+      buster: QUERY_CACHE_BUSTER,
+    });
+    expect(attempts).toHaveLength(1);
+  });
+
+  test('a disk that takes nothing is given up on, after trying an empty cache', async () => {
+    localStorage.setItem(QUERY_CACHE_KEY, 'stale');
+    const attempts = failWrites(0, quota);
+    await persistQueryClientSave({
+      queryClient: manyFeeds(300),
+      persister: createPodrQueryPersister(),
+      buster: QUERY_CACHE_BUSTER,
+    });
+    expect(attempts).toHaveLength(MAX_SAVE_ATTEMPTS);
+    expect(attempts[attempts.length - 1]).toContain('"queries":[]');
+  });
+
+  test('an empty cache that still does not fit stops the retries', () => {
+    const empty: PersistedClient = {
+      buster: '',
+      timestamp: 0,
+      clientState: { mutations: [], queries: [] },
+    };
+    expect(
+      shrinkPersistedClient({ persistedClient: empty, error: quota(), errorCount: 1 })
+    ).toBeUndefined();
+  });
+
+  test('a query that cannot be written is left out, and the rest are saved', async () => {
+    const client = createPodrQueryClient({ retry: false });
+    client.setQueryData(['feed', 'https://x.test/big'], { count: BigInt(1) });
+    client.setQueryData(['top-podcasts'], 'Saved chart');
+    const attempts = failWrites(Infinity, quota);
+
+    await persistQueryClientSave({
+      queryClient: client,
+      persister: createPodrQueryPersister(),
+      buster: QUERY_CACHE_BUSTER,
+    });
+
+    expect(attempts).toHaveLength(1);
+    const saved = JSON.parse(localStorage.getItem(QUERY_CACHE_KEY) ?? '{}') as PersistedClient;
+    expect(saved.clientState.queries.map(query => query.queryKey)).toEqual([['top-podcasts']]);
+  });
+
+  test('writes the same JSON as JSON.stringify for a client it can write', () => {
+    const client: PersistedClient = {
+      buster: 'b"\\',
+      timestamp: 12,
+      clientState: {
+        mutations: [],
+        queries: [
+          {
+            queryKey: ['search', 'a "quoted" term', 50],
+            queryHash: 'h',
+            state: { data: { term: '\u2028', feeds: [] }, dataUpdatedAt: 3 },
+          },
+          {
+            queryKey: ['feed', 'https://x.test/a'],
+            queryHash: 'h2',
+            state: { data: undefined, dataUpdatedAt: 4, error: null },
+          },
+        ] as unknown as PersistedClient['clientState']['queries'],
+      },
+    };
+    expect(serializePersistedClient(client)).toBe(JSON.stringify(client));
+  });
+
+  test('recognizes a full disk as each engine reports it', () => {
+    expect(isQuotaError(new DOMException('', 'QuotaExceededError'))).toBe(true);
+    expect(isQuotaError({ name: 'NS_ERROR_DOM_QUOTA_REACHED' })).toBe(true);
+    expect(isQuotaError({ name: 'Error', code: 22 })).toBe(true);
+    expect(isQuotaError({ name: 'Error', code: 1014 })).toBe(true);
+    expect(isQuotaError(new TypeError('Do not know how to serialize a BigInt'))).toBe(false);
+    expect(isQuotaError(new DOMException('', 'SecurityError'))).toBe(false);
+    expect(isQuotaError('QuotaExceededError')).toBe(false);
+    expect(isQuotaError(null)).toBe(false);
   });
 });
 

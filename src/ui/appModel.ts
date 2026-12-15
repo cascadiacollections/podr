@@ -1,5 +1,5 @@
 import { IFeed, ITopPodcast } from '../utils/AppContext';
-import { EMPTY_FEED_DETAILS, IFeedDetails, parseFeedDetails } from '../utils/feed';
+import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedDetails } from '../utils/feed';
 import { IResolvedFeed } from '../utils/helpers';
 import { IFeedItem } from './Result';
 
@@ -34,7 +34,7 @@ export const parseResultsFeed = (value: unknown): IResultsFeed => {
   const feedUrl = (value as { feedUrl?: unknown } | null)?.feedUrl;
 
   return typeof feedUrl === 'string' && feedUrl
-    ? Object.freeze({ ...parseFeedDetails(value), feedUrl })
+    ? Object.freeze({ ...parseStoredFeedDetails(value), feedUrl })
     : NO_RESULTS_FEED;
 };
 
