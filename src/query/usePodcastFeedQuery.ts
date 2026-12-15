@@ -12,7 +12,7 @@ import {
   withResolvedMetadata,
 } from '../ui/appModel';
 import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
-import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedItems } from '../utils/feed';
+import { IFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { readStoredJson, writeStoredJson } from '../utils/storage';
 import { fetchPodcastFeed, IPodcastFeedData } from './fetchPodcasts';
 
@@ -144,7 +144,9 @@ export function usePodcastFeedQuery(
     initialData: hasStored
       ? {
           episodes: stored.episodes,
-          details: stored.feedUrl ? stored.details : EMPTY_FEED_DETAILS,
+          // hasStored means stored.feedUrl is the open feed's, a non-empty
+          // address, so the saved details are this podcast's
+          details: stored.details,
           feedUrl: stored.feedUrl,
           requestedUrl: feedUrl,
           resolved: { feedUrl: stored.feedUrl },

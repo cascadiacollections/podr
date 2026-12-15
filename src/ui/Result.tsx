@@ -71,6 +71,62 @@ export function formatPubDate(isoString: string, now: Date = new Date()): string
 }
 
 /**
+ * What an episode is called on screen. A feed can leave the title blank, and a
+ * row whose button has no text has no name either.
+ */
+export function episodeTitle(title: string): string {
+  return typeof title === 'string' && title.trim() ? title : 'Untitled episode';
+}
+
+/**
+ * How two names compare when heard: case and runs of spaces do not count.
+ */
+function spokenKey(title: string): string {
+  return episodeTitle(title).trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+/**
+ * What tells each episode's button apart from another with the same title.
+ * Feeds reuse titles ("Bonus", "Trailer", a recurring segment), and a screen
+ * reader's list of buttons would otherwise hold several identical names.
+ * @param results - The whole list, so a name does not change as more rows are shown
+ * @param now - The current time, for formatting dates as the rows do
+ * @returns For each result, in order: '' when its title is unique in the list;
+ *   its date when that settles it; otherwise its place among the episodes with
+ *   that title ("2 of 3"), after the date when there is one
+ */
+export function episodeDistinguishers(
+  results: ReadonlyArray<IFeedItem>,
+  now: Date = new Date()
+): string[] {
+  const groups = new Map<string, number[]>();
+  results.forEach((result: IFeedItem, index: number) => {
+    const key = spokenKey(result.title);
+    const group = groups.get(key);
+    if (group) {
+      group.push(index);
+    } else {
+      groups.set(key, [index]);
+    }
+  });
+
+  const distinguishers = results.map(() => '');
+  for (const group of groups.values()) {
+    if (group.length < 2) {
+      continue;
+    }
+    const dates = group.map((index: number) => formatPubDate(results[index].pubDate, now));
+    group.forEach((index: number, position: number) => {
+      const date = dates[position];
+      const dateIsUnique = Boolean(date) && dates.indexOf(date) === dates.lastIndexOf(date);
+      const place = `${position + 1} of ${group.length}`;
+      distinguishers[index] = dateIsUnique ? date : date ? `${date}, ${place}` : place;
+    });
+  }
+  return distinguishers;
+}
+
+/**
  * Podcast episode enclosure information
  */
 export interface IEnclosure {
@@ -97,23 +153,33 @@ export interface IResultProps {
   readonly onClick: (result: IFeedItem) => void;
   /** Whether this episode is the one loaded in the player */
   readonly isCurrent?: boolean;
+  /**
+   * Said after the title when another episode in the list has the same one,
+   * from {@link episodeDistinguishers}
+   */
+  readonly distinguisher?: string;
 }
 
 /**
  * An episode in the list: what it is, when it came out, how long it runs, and
  * enough of its description to tell it apart from its neighbours.
  *
- * The button is the title, so its accessible name is what the row visibly
- * says (WCAG 2.5.3) and voice control can say it. The date and length
- * describe it. The summary is plain text after it, read in browse mode but
- * not on every focus, since feeds put whole show notes there.
+ * The button is the title, and its accessible name is what it does to which
+ * episode: "Play <title>", or "Pause or resume <title>" for the one in the
+ * player. The verb stands for the ▶ or ♪ drawn before the title, so the name
+ * reads in the row's visible order and contains the visible title (WCAG
+ * 2.5.3). Every row's name differs: an episode whose title another shares
+ * adds its date, or its place among them. The date and length describe the
+ * button. The summary is plain text after it, read in browse mode but not on
+ * every focus, since feeds put whole show notes there.
  *
  * The button's ::after stretches over the row, so the whole row is still one
  * pointer target and one tab stop, and the focus ring outlines the row.
  */
 export const Result: FunctionComponent<IResultProps> = memo(
-  ({ onClick, result, isCurrent = false }: IResultProps) => {
+  ({ onClick, result, isCurrent = false, distinguisher = '' }: IResultProps) => {
     const { title, pubDate, enclosure, description } = result;
+    const shownTitle = episodeTitle(title);
 
     // Feeds routinely omit the enclosure on trailer and note-only entries
     const isPlayable = Boolean(enclosure?.link);
@@ -129,8 +195,13 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const formattedDuration = useMemo(() => formatDuration(enclosureDuration), [enclosureDuration]);
     const hasMeta = Boolean(formattedDate || formattedDuration);
 
-    // Said after the title, so the name still starts with the visible words
-    const status = isCurrent ? ' (now playing)' : isPlayable ? '' : ' (no audio available)';
+    // Choosing the loaded episode again pauses or resumes it
+    const verb = isCurrent ? 'Pause or resume' : 'Play';
+    const status = isCurrent ? 'now playing' : isPlayable ? '' : 'no audio available';
+    // One aside after the title. It opens with a space, so the name reads
+    // the same whether or not a browser spaces out the hidden span.
+    const aside = [distinguisher, status].filter(Boolean).join(', ');
+    const after = aside ? ` (${aside})` : '';
 
     const className = isCurrent
       ? 'episode episode--current'
@@ -152,8 +223,9 @@ export const Result: FunctionComponent<IResultProps> = memo(
             aria-current={isCurrent ? 'true' : undefined}
             aria-describedby={hasMeta ? metaId : undefined}
           >
-            {title}
-            {status ? <span className="visually-hidden">{status}</span> : null}
+            <span className="visually-hidden">{verb} </span>
+            {shownTitle}
+            {after ? <span className="visually-hidden">{after}</span> : null}
           </button>
           {hasMeta ? (
             <span className="episode__meta" id={metaId}>
@@ -186,6 +258,10 @@ export const Result: FunctionComponent<IResultProps> = memo(
     }
 
     if (prevProps.isCurrent !== nextProps.isCurrent) {
+      return false;
+    }
+
+    if (prevProps.distinguisher !== nextProps.distinguisher) {
       return false;
     }
 

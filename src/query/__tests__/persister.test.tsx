@@ -169,6 +169,57 @@ describe('the persisted query cache', () => {
 
     expect(restored.getQueryData(['top-podcasts'])).toBeUndefined();
   });
+
+  /** Saves one feed query whose resolved podcast is `resolved`, and restores it. */
+  const restoreFeedResolvedAs = async (resolved: Record<string, unknown>) => {
+    const key = ['feed', 'https://example.com/rss'];
+    const saved = createPodrQueryClient({ retry: false });
+    saved.setQueryData(key, { ...feedData([episode(1)]), resolved });
+    await persistQueryClientSave({
+      queryClient: saved,
+      persister: createPodrQueryPersister(),
+      buster: QUERY_CACHE_BUSTER,
+    });
+
+    const restored = createPodrQueryClient({ retry: false });
+    await persistQueryClientRestore({
+      queryClient: restored,
+      persister: createPodrQueryPersister(),
+      maxAge: QUERY_GC_TIME,
+      buster: QUERY_CACHE_BUSTER,
+    });
+    return restored.getQueryData(key) as { resolved: Record<string, unknown> } | undefined;
+  };
+
+  test('a restored feed keeps the podcast name and artwork it was saved with', async () => {
+    const data = await restoreFeedResolvedAs({
+      feedUrl: 'https://example.com/moved.rss',
+      collectionName: 'Show',
+      artworkUrl: '//example.com/art.jpg',
+    });
+
+    // The artwork is restored over HTTPS, as it is drawn
+    expect(data?.resolved).toEqual({
+      feedUrl: 'https://example.com/moved.rss',
+      collectionName: 'Show',
+      artworkUrl: 'https://example.com/art.jpg',
+    });
+  });
+
+  test('a restored feed leaves out a name or artwork it cannot show', async () => {
+    for (const [collectionName, artworkUrl] of [
+      ['', 'javascript:alert(1)'],
+      [42, ''],
+      [undefined, { href: 'https://example.com/art.jpg' }],
+    ]) {
+      localStorage.clear();
+      const data = await restoreFeedResolvedAs({ collectionName, artworkUrl, feedUrl: 'ftp://x' });
+
+      // Nothing to show is no field, so the open podcast keeps its own
+      // name and artwork; an address that is not the web falls back too
+      expect(data?.resolved).toEqual({ feedUrl: 'https://example.com/rss' });
+    }
+  });
 });
 
 describe('a full disk', () => {
@@ -315,6 +366,62 @@ describe('a full disk', () => {
     expect(attempts).toHaveLength(1);
     const saved = JSON.parse(localStorage.getItem(QUERY_CACHE_KEY) ?? '{}') as PersistedClient;
     expect(saved.clientState.queries.map(query => query.queryKey)).toEqual([['top-podcasts']]);
+  });
+
+  test('a full disk with a query that cannot be written drops the oldest of the rest', async () => {
+    const client = createPodrQueryClient({ retry: false });
+    // The oldest query, which costs nothing to drop: it is never written
+    client.setQueryData(['feed', 'https://x.test/big'], { count: BigInt(1) }, { updatedAt: 1 });
+    client.setQueryData(['feed', 'https://x.test/old'], `old ${'x'.repeat(2000)}`, {
+      updatedAt: 2,
+    });
+    client.setQueryData(['feed', 'https://x.test/new'], 'Newest show', { updatedAt: 3 });
+    const attempts = failWrites(1500, quota);
+
+    await persistQueryClientSave({
+      queryClient: client,
+      persister: createPodrQueryPersister(),
+      buster: QUERY_CACHE_BUSTER,
+    });
+
+    // The first attempt fails; dropping the unwritable query frees nothing,
+    // so the old feed goes too and the second attempt fits.
+    expect(attempts).toHaveLength(2);
+    const saved = JSON.parse(localStorage.getItem(QUERY_CACHE_KEY) ?? '{}') as PersistedClient;
+    expect(saved.clientState.queries.map(query => query.queryKey)).toEqual([
+      ['feed', 'https://x.test/new'],
+    ]);
+  });
+
+  test('a query that serializes to nothing is left out rather than written as a hole', () => {
+    // JSON.stringify returns undefined, not a string, for a value whose toJSON
+    // returns undefined. Joined into the list, it would leave "[,…]", which
+    // no reload could parse.
+    const nothing = { toJSON: () => undefined };
+    const client = {
+      buster: '',
+      timestamp: 1,
+      clientState: {
+        mutations: [],
+        queries: [
+          nothing,
+          { queryKey: ['top-podcasts'], queryHash: 'h', state: { data: [], dataUpdatedAt: 1 } },
+        ],
+      },
+    } as unknown as PersistedClient;
+
+    const json = serializePersistedClient(client);
+
+    expect(JSON.parse(json)).toEqual({
+      buster: '',
+      timestamp: 1,
+      clientState: {
+        mutations: [],
+        queries: [
+          { queryKey: ['top-podcasts'], queryHash: 'h', state: { data: [], dataUpdatedAt: 1 } },
+        ],
+      },
+    });
   });
 
   test('writes the same JSON as JSON.stringify for a client it can write', () => {

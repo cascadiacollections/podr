@@ -529,7 +529,7 @@ describe('App episode fetching', () => {
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
 
     const play = await screen.findByRole('button', {
-      name: 'Hostile Episode (no audio available)',
+      name: 'Play Hostile Episode (no audio available)',
     });
 
     expect(play).toBeDisabled();
@@ -554,7 +554,7 @@ describe('App episode fetching', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
-    fireEvent.click(await screen.findByRole('button', { name: 'HTTP Episode' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Play HTTP Episode' }));
 
     expect(document.querySelector('audio')?.src).toContain('https://cdn.example.com/ep.mp3');
   });
@@ -586,16 +586,20 @@ describe('App episode fetching', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
 
-    const episode = await screen.findByRole('button', { name: 'Toggle Episode' });
+    const episode = await screen.findByRole('button', { name: 'Play Toggle Episode' });
     fireEvent.click(episode);
     expect(play).toHaveBeenCalledTimes(1);
     expect(document.querySelector('audio')?.src).toContain('https://cdn.example.com/toggle.mp3');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle Episode (now playing)' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pause or resume Toggle Episode (now playing)' })
+    );
     expect(pause).toHaveBeenCalledTimes(1);
     expect(play).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle Episode (now playing)' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Pause or resume Toggle Episode (now playing)' })
+    );
     expect(play).toHaveBeenCalledTimes(2);
     expect(pause).toHaveBeenCalledTimes(1);
 
@@ -650,19 +654,21 @@ describe('App episode fetching', () => {
 
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Mine Episode' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Play Mine Episode' }));
     expect(document.querySelector('audio')?.src).toBe('https://cdn.example.com/1.mp3');
 
     fireEvent.click(screen.getByRole('button', { name: /podcasts/i }));
     fireEvent.click(await screen.findByRole('button', { name: otherFeed.collectionName }));
 
     // Not highlighted as playing: it is a different show's episode "1"
-    const other = await screen.findByRole('button', { name: 'Other Episode' });
+    const other = await screen.findByRole('button', { name: 'Play Other Episode' });
     fireEvent.click(other);
 
     expect(pause).not.toHaveBeenCalled();
     expect(document.querySelector('audio')?.src).toBe('https://cdn.example.org/1.mp3');
-    expect(screen.getByRole('button', { name: 'Other Episode (now playing)' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Pause or resume Other Episode (now playing)' })
+    ).toBeInTheDocument();
 
     play.mockRestore();
     pause.mockRestore();
