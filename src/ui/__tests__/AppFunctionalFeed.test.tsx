@@ -828,18 +828,26 @@ describe('App episode fetching', () => {
       fireEvent(audio, new Event('loadedmetadata'));
       expect(audio.currentTime).toBe(754);
 
-      // The speed button cycles and says so
+      // The speed button cycles and says so, kept for this podcast and as the shared speed
       fireEvent.click(screen.getByRole('button', { name: 'Playback speed 1.5 times' }));
       expect(audio.playbackRate).toBe(1.75);
       expect(localStorage.getItem('podr_playback_speed')).toBe('1.75');
-      expect(screen.getByText('Playback speed 1.75 times')).toHaveAttribute('role', 'status');
+      expect(JSON.parse(localStorage.getItem('podr_podcast_speeds') ?? '[]')).toEqual([
+        [STORED_FEED.feedUrl, 1.75],
+      ]);
+      expect(screen.getByText('Playback speed 1.75 times for My Show')).toHaveAttribute(
+        'role',
+        'status'
+      );
 
       // > from the page steps up, and stops at 2×
       fireEvent.keyDown(document.body, { key: '>', shiftKey: true });
       fireEvent.keyDown(document.body, { key: '>', shiftKey: true });
       expect(audio.playbackRate).toBe(2);
       expect(screen.getByRole('button', { name: 'Playback speed 2 times' })).toBeInTheDocument();
-      expect(screen.getByText('Playback speed 2 times, the fastest')).toBeInTheDocument();
+      expect(
+        screen.getByText('Playback speed 2 times for My Show, the fastest')
+      ).toBeInTheDocument();
       fireEvent.keyDown(document.body, { key: '<', shiftKey: true });
       expect(audio.playbackRate).toBe(1.75);
 

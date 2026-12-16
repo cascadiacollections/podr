@@ -1,5 +1,6 @@
 import { getLocalStorage } from '../utils/storage';
 import { moveFeedPlayedEpisodes } from './playedEpisodes';
+import { moveFeedPodcastSpeed } from './podcastSpeeds';
 import { moveFeedResumePositions } from './resumePositions';
 import { moveFeedUpNext } from './upNext';
 
@@ -10,7 +11,8 @@ import { moveFeedUpNext } from './upNext';
  * `"<feedUrl> <guid>"` (see `episodeKey`). When the feed service reports that
  * a feed redirected for good, the app keeps the podcast under its new address
  * from then on, so the episodes' keys move with it: {@link moveFeedState}
- * renames them in all three stores.
+ * renames them in all three stores, and moves the podcast's own playback
+ * speed (`podcastSpeeds.ts`) too.
  *
  * Each store is moved in a single write, so it is either all under the new
  * address or untouched. A write that fails (a full disk, refused storage)
@@ -77,8 +79,9 @@ const moveStores = (from: string, to: string): boolean => {
   const positions = moveFeedResumePositions(from, to);
   const played = moveFeedPlayedEpisodes(from, to);
   const queue = moveFeedUpNext(from, to);
+  const speed = moveFeedPodcastSpeed(from, to);
 
-  return positions && played && queue;
+  return positions && played && queue && speed;
 };
 
 /**

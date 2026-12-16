@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
+import { currentFeedUrl } from './feedMoves';
 import {
   applySpeed,
   cycleSpeed,
@@ -10,9 +11,10 @@ import {
   stepSpeed,
   writeStoredSpeed,
 } from './playbackSpeed';
+import { readPodcastSpeed, savePodcastSpeed } from './podcastSpeeds';
 
 export interface IPlaybackSpeed {
-  /** The speed every episode plays at */
+  /** The speed the loaded episode plays at: its podcast's own, else the shared one */
   readonly speed: number;
   /** What the player's status region says after the listener changes speed; empty before */
   readonly announcement: string;
@@ -25,7 +27,8 @@ export interface IPlaybackSpeed {
 /** `HTMLMediaElement.HAVE_METADATA`, which jsdom's element does not define */
 const HAVE_METADATA = 1;
 
-const describeSpeed = (speed: number): string => {
+/** "Playback speed 2 times for My Show, the fastest"; without a podcast, as it always was */
+const describeSpeed = (speed: number, podcastName: string = ''): string => {
   const limit =
     speed >= PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1]
       ? ', the fastest'
@@ -33,28 +36,49 @@ const describeSpeed = (speed: number): string => {
         ? ', the slowest'
         : '';
 
-  return `Playback speed ${formatSpeed(speed)} times${limit}`;
+  const owner = podcastName ? ` for ${podcastName}` : '';
+
+  return `Playback speed ${formatSpeed(speed)} times${owner}${limit}`;
 };
 
 /**
- * One playback speed for every episode and podcast, kept in storage. It is
- * applied to the audio element when the app starts and again as each episode
- * loads, and a speed chosen from the browser's own audio menu is adopted, so
- * the button always shows the speed that is playing.
+ * The playback speed, kept for each podcast. Choosing a speed (the button, the
+ * keys, or the browser's own audio menu) saves it for the podcast whose episode
+ * is loaded, and as the shared speed that a podcast without its own plays at.
+ * Loading another podcast's episode switches to that podcast's speed, and says
+ * so when it differs. The speed is applied to the audio element when the app
+ * starts and again as each episode loads, so the button always shows the speed
+ * that is playing.
+ * @param feedUrl - The loaded episode's podcast; empty when nothing is loaded
+ * @param podcastName - Its name, for what the status region says
  */
-export const usePlaybackSpeed = (audioRef: {
-  readonly current: HTMLAudioElement | null;
-}): IPlaybackSpeed => {
-  const [speed, setSpeed] = useState<number>(readStoredSpeed);
+export const usePlaybackSpeed = (
+  audioRef: {
+    readonly current: HTMLAudioElement | null;
+  },
+  feedUrl: string = '',
+  podcastName: string = ''
+): IPlaybackSpeed => {
+  const [speed, setSpeed] = useState<number>(
+    () => readPodcastSpeed(currentFeedUrl(feedUrl)) ?? readStoredSpeed()
+  );
   const [announcement, setAnnouncement] = useState('');
-  // The handlers below read the speed when they run, not when they were made
+  // The handlers below read the speed and podcast when they run, not when they were made
   const speedRef = useRef(speed);
+  const podcastRef = useRef({ feedUrl, podcastName });
+  podcastRef.current = { feedUrl, podcastName };
 
   const choose = useCallback(
     (next: number) => {
       speedRef.current = next;
       setSpeed(next);
       writeStoredSpeed(next);
+
+      // A feed that moved while its episode plays keeps its speed under the new address
+      const playingFeed = podcastRef.current.feedUrl;
+      if (playingFeed) {
+        savePodcastSpeed(currentFeedUrl(playingFeed), next);
+      }
 
       const audio = audioRef.current;
       if (audio) {
@@ -64,19 +88,50 @@ export const usePlaybackSpeed = (audioRef: {
     [audioRef]
   );
 
+  const describeChoice = useCallback((next: number): string => {
+    return describeSpeed(next, podcastRef.current.feedUrl ? podcastRef.current.podcastName : '');
+  }, []);
+
+  // Another podcast's episode: its own speed, else the shared one
+  useEffect(() => {
+    if (!feedUrl) {
+      return;
+    }
+
+    const own = readPodcastSpeed(currentFeedUrl(feedUrl));
+    const next = own ?? readStoredSpeed();
+
+    if (next === speedRef.current) {
+      return;
+    }
+
+    speedRef.current = next;
+    setSpeed(next);
+
+    const audio = audioRef.current;
+    if (audio) {
+      applySpeed(audio, next);
+    }
+
+    // Changed without a press: a listener who cannot see the button hears why
+    if (own !== undefined && podcastRef.current.podcastName) {
+      setAnnouncement(`${describeSpeed(next)}, as set for ${podcastRef.current.podcastName}`);
+    }
+  }, [audioRef, feedUrl]);
+
   const cycle = useCallback(() => {
     const next = cycleSpeed(speedRef.current);
     choose(next);
-    setAnnouncement(describeSpeed(next));
-  }, [choose]);
+    setAnnouncement(describeChoice(next));
+  }, [choose, describeChoice]);
 
   const step = useCallback(
     (direction: 1 | -1) => {
       const next = stepSpeed(speedRef.current, direction);
       choose(next);
-      setAnnouncement(describeSpeed(next));
+      setAnnouncement(describeChoice(next));
     },
-    [choose]
+    [choose, describeChoice]
   );
 
   useEffect(() => {
