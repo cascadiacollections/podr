@@ -2,7 +2,7 @@ import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 
-import { episodeDistinguishers, IFeedItem } from './Result';
+import { episodeDistinguishers, IFeedItem, QueueAction } from './Result';
 import { Result } from './Result';
 
 /**
@@ -21,6 +21,10 @@ export interface IListProps {
   readonly played?: ReadonlySet<string>;
   /** Marks an episode as played or unplayed; without it rows have no such button */
   readonly onTogglePlayed?: (item: IFeedItem, played: boolean) => void;
+  /** The guids of episodes in the up-next queue, marked on their rows */
+  readonly queued?: ReadonlySet<string>;
+  /** Queues an episode or takes it out; without it rows have no queue menu */
+  readonly onQueue?: (item: IFeedItem, action: QueueAction) => void;
   /**
    * Identity of the list, usually the podcast's feed URL. Pagination resets
    * when this changes, not when a refresh replaces the episode array.
@@ -62,6 +66,8 @@ export const List: FunctionComponent<IListProps> = memo(
     resumePositions,
     played,
     onTogglePlayed,
+    queued,
+    onQueue,
     resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
@@ -98,6 +104,8 @@ export const List: FunctionComponent<IListProps> = memo(
           resumeAt={resumePositions?.get(result.guid)}
           isPlayed={played?.has(result.guid) ?? false}
           onTogglePlayed={onTogglePlayed}
+          isQueued={queued?.has(result.guid) ?? false}
+          onQueue={onQueue}
         />
       ));
     }, [
@@ -108,6 +116,8 @@ export const List: FunctionComponent<IListProps> = memo(
       resumePositions,
       played,
       onTogglePlayed,
+      queued,
+      onQueue,
     ]);
 
     return (
@@ -153,6 +163,10 @@ export const List: FunctionComponent<IListProps> = memo(
     }
 
     if (prevProps.currentGuid !== nextProps.currentGuid) {
+      return false;
+    }
+
+    if (prevProps.queued !== nextProps.queued || prevProps.onQueue !== nextProps.onQueue) {
       return false;
     }
 

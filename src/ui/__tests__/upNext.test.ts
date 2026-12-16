@@ -1,0 +1,274 @@
+/**
+ * The up-next queue's storage: what is kept, how much, and what corrupt or
+ * oversized data and a full, refused or missing localStorage do to it.
+ */
+import { episodeKey } from '../resumePositions';
+import {
+  addToQueue,
+  IQueuedEpisode,
+  MAX_UP_NEXT_ENTRIES,
+  MAX_UP_NEXT_JSON_LENGTH,
+  moveInQueue,
+  parseUpNext,
+  readUpNext,
+  removeFromQueue,
+  UP_NEXT_KEY,
+  writeUpNext,
+} from '../upNext';
+
+const FEED = 'https://feeds.example/show';
+
+const entry = (guid: string, feedUrl = FEED): IQueuedEpisode => ({
+  key: episodeKey(feedUrl, guid),
+  feedUrl,
+  guid,
+  title: `Episode ${guid}`,
+  podcastName: 'The Show',
+  artworkUrl: 'https://cdn.example/100.jpg',
+  largeArtworkUrl: 'https://cdn.example/600.jpg',
+  audioUrl: `https://cdn.example/${guid}.mp3`,
+});
+
+const stored = (): unknown => JSON.parse(localStorage.getItem(UP_NEXT_KEY) ?? 'null');
+const keys = (queue: ReadonlyArray<IQueuedEpisode>): string[] =>
+  queue.map((item: IQueuedEpisode) => item.guid);
+
+describe('upNext', () => {
+  // The localStorage stand-in in config/jest.setup.js is built of jest.fn, so
+  // swap a method and put the original back, as storage.test.ts does
+  const restores: Array<() => void> = [];
+  const replaceStorageMethod = (
+    name: 'getItem' | 'setItem' | 'removeItem',
+    impl: (...args: string[]) => unknown
+  ): void => {
+    const original = Object.getOwnPropertyDescriptor(localStorage, name) as PropertyDescriptor;
+    Object.defineProperty(localStorage, name, { ...original, value: impl });
+    restores.push(() => Object.defineProperty(localStorage, name, original));
+  };
+
+  afterEach(() => {
+    restores.splice(0).forEach((restore: () => void) => restore());
+    localStorage.clear();
+  });
+
+  describe('parseUpNext', () => {
+    it('keeps what was stored, in order', () => {
+      const queue = [entry('a'), entry('b'), entry('c')];
+      expect(parseUpNext(JSON.parse(JSON.stringify(queue)))).toEqual(queue);
+    });
+
+    it('reads anything but a list as an empty queue', () => {
+      for (const value of [null, undefined, 1, 'a', { 0: entry('a') }, true]) {
+        expect(parseUpNext(value)).toEqual([]);
+      }
+    });
+
+    it('drops entries it could not play and keeps the rest', () => {
+      const good = entry('good');
+      const queue = parseUpNext([
+        null,
+        'a string',
+        [good.key, good.audioUrl],
+        { ...entry('x'), key: 'forged' },
+        { ...entry('x'), key: undefined },
+        { ...entry('x'), guid: '' },
+        { ...entry('x'), feedUrl: 42 },
+        { ...entry('x'), title: { text: 'not a string' } },
+        { ...entry('x'), audioUrl: 'javascript:alert(1)' },
+        { ...entry('x'), audioUrl: 'data:audio/mp3;base64,AAAA' },
+        { ...entry('x'), audioUrl: `https://cdn.example/${'a'.repeat(3000)}.mp3` },
+        good,
+      ]);
+
+      expect(queue).toEqual([good]);
+    });
+
+    it('upgrades http audio and drops artwork that is not a web URL', () => {
+      const [item] = parseUpNext([
+        {
+          ...entry('a'),
+          audioUrl: 'http://cdn.example/a.mp3',
+          artworkUrl: 'javascript:alert(1)',
+          largeArtworkUrl: 7,
+        },
+      ]);
+
+      expect(item.audioUrl).toBe('https://cdn.example/a.mp3');
+      expect(item.artworkUrl).toBe('');
+      expect(item).not.toHaveProperty('largeArtworkUrl');
+    });
+
+    it('keeps the first copy of a repeated episode', () => {
+      const queue = parseUpNext([entry('a'), entry('b'), { ...entry('a'), title: 'Later copy' }]);
+      expect(keys(queue)).toEqual(['a', 'b']);
+      expect(queue[0].title).toBe('Episode a');
+    });
+
+    it('tells the same guid in two podcasts apart', () => {
+      const queue = parseUpNext([entry('1'), entry('1', 'https://feeds.example/other')]);
+      expect(queue).toHaveLength(2);
+    });
+
+    it(`keeps the first ${MAX_UP_NEXT_ENTRIES} episodes, the ones that play soonest`, () => {
+      const many = Array.from({ length: MAX_UP_NEXT_ENTRIES + 20 }, (_, i) => entry(String(i)));
+      const queue = parseUpNext(many);
+
+      expect(queue).toHaveLength(MAX_UP_NEXT_ENTRIES);
+      expect(queue[0].guid).toBe('0');
+      expect(queue[MAX_UP_NEXT_ENTRIES - 1].guid).toBe(String(MAX_UP_NEXT_ENTRIES - 1));
+    });
+
+    it('cuts a very long title rather than storing it whole', () => {
+      const [item] = parseUpNext([{ ...entry('a'), title: 'x'.repeat(10_000) }]);
+      expect(item.title.length).toBeLessThanOrEqual(300);
+    });
+  });
+
+  describe('readUpNext', () => {
+    it('reads the stored queue', () => {
+      localStorage.setItem(UP_NEXT_KEY, JSON.stringify([entry('a'), entry('b')]));
+      expect(keys(readUpNext())).toEqual(['a', 'b']);
+    });
+
+    it('reads nothing from corrupt JSON', () => {
+      localStorage.setItem(UP_NEXT_KEY, '[{"key": ');
+      expect(readUpNext()).toEqual([]);
+    });
+
+    it('does not parse stored text far larger than any queue it writes', () => {
+      const padded = JSON.stringify([
+        { ...entry('a'), padding: 'x'.repeat(MAX_UP_NEXT_JSON_LENGTH) },
+      ]);
+      localStorage.setItem(UP_NEXT_KEY, padded);
+      const parse = jest.spyOn(JSON, 'parse');
+
+      expect(readUpNext()).toEqual([]);
+      expect(parse).not.toHaveBeenCalled();
+      parse.mockRestore();
+    });
+
+    it('reads an empty queue when getItem throws', () => {
+      replaceStorageMethod('getItem', () => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      expect(readUpNext()).toEqual([]);
+    });
+
+    it('reads an empty queue, and writes nothing, where storage is refused outright', () => {
+      const descriptor = Object.getOwnPropertyDescriptor(global, 'localStorage');
+      Object.defineProperty(global, 'localStorage', {
+        configurable: true,
+        get: () => {
+          throw new DOMException('Access is denied for this document.', 'SecurityError');
+        },
+      });
+
+      try {
+        expect(readUpNext()).toEqual([]);
+        expect(() => writeUpNext([entry('a')])).not.toThrow();
+        expect(() => writeUpNext([])).not.toThrow();
+      } finally {
+        Object.defineProperty(global, 'localStorage', descriptor as PropertyDescriptor);
+      }
+    });
+  });
+
+  describe('writeUpNext', () => {
+    const quotaError = (): DOMException => new DOMException('full', 'QuotaExceededError');
+
+    it('stores the queue with its keys, and removes an empty one', () => {
+      writeUpNext([entry('a'), entry('b')]);
+      expect(stored()).toEqual([entry('a'), entry('b')]);
+      expect((stored() as IQueuedEpisode[])[0].key).toBe(`${FEED} a`);
+
+      writeUpNext([]);
+      expect(localStorage.getItem(UP_NEXT_KEY)).toBeNull();
+    });
+
+    it('on a full disk keeps the front of the queue, which plays soonest', () => {
+      const queue = Array.from({ length: 8 }, (_, i) => entry(String(i)));
+      const original = localStorage.setItem.bind(localStorage);
+      replaceStorageMethod('setItem', (key: string, value: string) => {
+        // Room for three entries, not more
+        if ((JSON.parse(value) as unknown[]).length > 3) {
+          throw quotaError();
+        }
+        original(key, value);
+      });
+
+      writeUpNext(queue);
+      expect(keys(stored() as IQueuedEpisode[])).toEqual(['0', '1']);
+    });
+
+    it('gives up on a disk too full even for one entry, keeping what was there', () => {
+      writeUpNext([entry('old')]);
+      const setItem = jest.fn(() => {
+        throw quotaError();
+      });
+      replaceStorageMethod('setItem', setItem);
+
+      expect(() => writeUpNext([entry('a'), entry('b'), entry('c'), entry('d')])).not.toThrow();
+      expect(keys(stored() as IQueuedEpisode[])).toEqual(['old']);
+      // Halved down to one entry, then given up on: a bounded number of tries
+      expect(setItem.mock.calls.length).toBeLessThanOrEqual(8);
+    });
+
+    it('does not retry an error that is not about room', () => {
+      const setItem = jest.fn(() => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      replaceStorageMethod('setItem', setItem);
+
+      expect(() => writeUpNext([entry('a'), entry('b')])).not.toThrow();
+      expect(setItem).toHaveBeenCalledTimes(1);
+    });
+
+    it('survives a removeItem that throws', () => {
+      replaceStorageMethod('removeItem', () => {
+        throw new DOMException('denied', 'SecurityError');
+      });
+      expect(() => writeUpNext([])).not.toThrow();
+    });
+
+    it(`never stores more than ${MAX_UP_NEXT_ENTRIES}`, () => {
+      writeUpNext(Array.from({ length: MAX_UP_NEXT_ENTRIES + 5 }, (_, i) => entry(String(i))));
+      expect(stored()).toHaveLength(MAX_UP_NEXT_ENTRIES);
+    });
+  });
+
+  describe('queue operations', () => {
+    const queue = [entry('a'), entry('b'), entry('c')];
+
+    it('adds to the end, or to the front to play next', () => {
+      expect(keys(addToQueue(queue, entry('d'), 'last'))).toEqual(['a', 'b', 'c', 'd']);
+      expect(keys(addToQueue(queue, entry('d'), 'next'))).toEqual(['d', 'a', 'b', 'c']);
+    });
+
+    it('moves a queued episode to the front to play next, and leaves it for the end', () => {
+      expect(keys(addToQueue(queue, entry('c'), 'next'))).toEqual(['c', 'a', 'b']);
+      expect(addToQueue(queue, entry('b'), 'last')).toBe(queue);
+      expect(addToQueue(queue, entry('a'), 'next')).toBe(queue);
+    });
+
+    it('takes nothing new when full', () => {
+      const full = Array.from({ length: MAX_UP_NEXT_ENTRIES }, (_, i) => entry(String(i)));
+      expect(addToQueue(full, entry('new'), 'last')).toBe(full);
+      expect(addToQueue(full, entry('new'), 'next')).toBe(full);
+      // Reordering a full queue still works
+      expect(keys(addToQueue(full, entry('5'), 'next'))[0]).toBe('5');
+    });
+
+    it('removes an episode, and returns the same queue when it was not there', () => {
+      expect(keys(removeFromQueue(queue, entry('b').key))).toEqual(['a', 'c']);
+      expect(removeFromQueue(queue, 'missing')).toBe(queue);
+    });
+
+    it('moves an episode one place, and not past either end', () => {
+      expect(keys(moveInQueue(queue, entry('b').key, -1))).toEqual(['b', 'a', 'c']);
+      expect(keys(moveInQueue(queue, entry('b').key, 1))).toEqual(['a', 'c', 'b']);
+      expect(moveInQueue(queue, entry('a').key, -1)).toBe(queue);
+      expect(moveInQueue(queue, entry('c').key, 1)).toBe(queue);
+      expect(moveInQueue(queue, 'missing', 1)).toBe(queue);
+    });
+  });
+});

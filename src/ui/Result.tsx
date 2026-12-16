@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
-import { useCallback, useId, useMemo } from 'preact/hooks';
+import { useCallback, useId, useMemo, useRef, useState } from 'preact/hooks';
 
 import { isResumable } from './resumePositions';
 
@@ -182,7 +182,32 @@ export interface IResultProps {
    * has no such button.
    */
   readonly onTogglePlayed?: (result: IFeedItem, played: boolean) => void;
+  /** Whether the episode is in the up-next queue */
+  readonly isQueued?: boolean;
+  /**
+   * Plays the episode next, adds it to the end of the queue, or takes it out.
+   * Without it the row has no queue menu.
+   */
+  readonly onQueue?: (result: IFeedItem, action: QueueAction) => void;
 }
+
+/** What an episode row's queue menu does */
+export type QueueAction = 'next' | 'last' | 'remove';
+
+const QueueIcon = ({ queued }: { readonly queued: boolean }) => (
+  <svg
+    className="episode__queue-icon"
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path
+      d={queued ? 'M3 6h12M3 12h12M3 18h7M14 18l3 3 5-6' : 'M3 6h12M3 12h12M3 18h7M18 14v8M14 18h8'}
+    />
+  </svg>
+);
 
 /**
  * How far through an episode a position is, as a percentage for the progress
@@ -215,6 +240,13 @@ export function progressPercent(seconds: number, duration: number): number | und
  * row's end, and is named for its episode the same way: "Mark <title> as
  * played". A played episode says "Played" after its length; one left partway
  * says where, with a bar showing how far that is when the feed gives a length.
+ *
+ * Before the ✓, a queue button ("Queue options for <title>") opens a row of
+ * actions under the episode: "Play next" and "Add to queue", or "Remove from
+ * queue" for one already queued, each named for the episode too. Choosing
+ * one, or Escape from the button or an action, closes the row and puts focus
+ * back on the queue button. A
+ * queued episode says "In queue" after its length, and its button is filled.
  */
 export const Result: FunctionComponent<IResultProps> = memo(
   ({
@@ -225,6 +257,8 @@ export const Result: FunctionComponent<IResultProps> = memo(
     resumeAt,
     isPlayed = false,
     onTogglePlayed,
+    isQueued = false,
+    onQueue,
   }: IResultProps) => {
     const { title, pubDate, enclosure, description } = result;
     const shownTitle = episodeTitle(title);
@@ -234,6 +268,32 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const enclosureDuration = enclosure?.duration ?? 0;
 
     const metaId = useId();
+    const queueActionsId = useId();
+    const [queueOpen, setQueueOpen] = useState(false);
+    const queueToggleRef = useRef<HTMLButtonElement>(null);
+
+    const closeQueue = useCallback(() => {
+      setQueueOpen(false);
+      queueToggleRef.current?.focus();
+    }, []);
+
+    const handleQueue = useCallback(
+      (action: QueueAction) => {
+        onQueue?.(result, action);
+        closeQueue();
+      },
+      [closeQueue, onQueue, result]
+    );
+
+    const handleQueueKeyDown = useCallback(
+      (event: KeyboardEvent) => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          event.preventDefault();
+          closeQueue();
+        }
+      },
+      [closeQueue]
+    );
 
     const handleClick = useCallback(() => {
       onClick(result);
@@ -262,7 +322,11 @@ export const Result: FunctionComponent<IResultProps> = memo(
     // The player's own controls stand for the episode it holds
     const showPlayed = isPlayed && !isCurrent && isPlayable;
     const canMark = Boolean(onTogglePlayed) && isPlayable && !isCurrent;
-    const hasMeta = Boolean(formattedDate || formattedDuration || resumeClock || showPlayed);
+    const canQueue = Boolean(onQueue) && isPlayable && !isCurrent;
+    const showQueued = isQueued && canQueue;
+    const hasMeta = Boolean(
+      formattedDate || formattedDuration || resumeClock || showPlayed || showQueued
+    );
     const metaBeforeStatus = Boolean(formattedDate || formattedDuration);
 
     // Choosing the loaded episode again pauses or resumes it
@@ -273,9 +337,11 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const aside = [distinguisher, status].filter(Boolean).join(', ');
     const after = aside ? ` (${aside})` : '';
     // Named like the play button, so each row's is unique too
-    const markName = `Mark ${shownTitle}${distinguisher ? ` (${distinguisher})` : ''} as ${
-      isPlayed ? 'unplayed' : 'played'
-    }`;
+    const named = `${shownTitle}${distinguisher ? ` (${distinguisher})` : ''}`;
+    const markName = `Mark ${named} as ${isPlayed ? 'unplayed' : 'played'}`;
+    // Each action's whole name is in one hidden span, so no browser spaces out
+    // the colon: "Play next: <title>"
+    const queueVerb = isQueued ? 'Remove from queue' : 'Add to queue';
 
     const className = isCurrent
       ? 'episode episode--current'
@@ -331,6 +397,17 @@ export const Result: FunctionComponent<IResultProps> = memo(
                   )}
                 </>
               ) : null}
+              {showQueued ? (
+                <>
+                  {metaBeforeStatus || resumeClock || showPlayed ? (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span>{' '}
+                    </>
+                  ) : null}
+                  <span className="episode__queued">In queue</span>
+                </>
+              ) : null}
             </span>
           ) : null}
           {progress !== undefined ? (
@@ -341,6 +418,53 @@ export const Result: FunctionComponent<IResultProps> = memo(
           ) : null}
           {description ? <p className="episode__summary">{description}</p> : null}
         </div>
+        {canQueue ? (
+          <button
+            type="button"
+            ref={queueToggleRef}
+            className={
+              isQueued
+                ? 'episode__mark episode__queue episode__mark--played'
+                : 'episode__mark episode__queue'
+            }
+            aria-expanded={queueOpen ? 'true' : 'false'}
+            aria-controls={queueOpen ? queueActionsId : undefined}
+            onClick={() => setQueueOpen((open: boolean) => !open)}
+            onKeyDown={queueOpen ? handleQueueKeyDown : undefined}
+            title="Queue"
+          >
+            <QueueIcon queued={isQueued} />
+            <span className="visually-hidden">Queue options for {named}</span>
+          </button>
+        ) : null}
+        {canQueue && queueOpen ? (
+          // Escape from either action closes the row; the buttons handle the rest
+          // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+          <div
+            className="episode__queue-actions"
+            id={queueActionsId}
+            onKeyDown={handleQueueKeyDown}
+          >
+            <button
+              type="button"
+              className="pill-button episode__queue-action"
+              onClick={() => handleQueue('next')}
+            >
+              <span aria-hidden="true">Play next</span>
+              <span className="visually-hidden">Play next: {named}</span>
+            </button>
+            <button
+              type="button"
+              className="pill-button episode__queue-action"
+              onClick={() => handleQueue(isQueued ? 'remove' : 'last')}
+            >
+              <span aria-hidden="true">{queueVerb}</span>
+              <span className="visually-hidden">
+                {queueVerb}: {named}
+              </span>
+            </button>
+          </div>
+        ) : null}
         {canMark ? (
           <button
             type="button"
@@ -383,6 +507,10 @@ export const Result: FunctionComponent<IResultProps> = memo(
       prevProps.isPlayed !== nextProps.isPlayed ||
       prevProps.onTogglePlayed !== nextProps.onTogglePlayed
     ) {
+      return false;
+    }
+
+    if (prevProps.isQueued !== nextProps.isQueued || prevProps.onQueue !== nextProps.onQueue) {
       return false;
     }
 

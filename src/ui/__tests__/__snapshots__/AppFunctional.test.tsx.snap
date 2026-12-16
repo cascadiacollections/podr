@@ -188,6 +188,12 @@ exports[`App component loads top podcasts on mount 1`] = `
         Source code
       </a>
     </footer>
+    <p
+      class="visually-hidden"
+      role="status"
+    >
+      
+    </p>
     <section
       aria-hidden="true"
       aria-label="Episode player"
@@ -349,6 +355,56 @@ exports[`App component loads top podcasts on mount 1`] = `
       >
         
       </p>
+      <details
+        class="player-bar__queue"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3z"
+            />
+          </svg>
+          <span
+            class="visually-hidden"
+          >
+            Up next, 
+          </span>
+          0
+          <span
+            class="visually-hidden"
+          >
+             
+            episodes
+          </span>
+        </summary>
+        <section
+          aria-labelledby="player-bar-queue-heading"
+          class="player-bar__queue-panel"
+        >
+          <p
+            class="player-bar__keys-heading player-bar__queue-heading"
+            id="player-bar-queue-heading"
+            tabindex="-1"
+          >
+            Up next
+          </p>
+          <p
+            class="player-bar__keys-note"
+          >
+            Nothing queued. Open an episode’s queue menu to play it next or add it to the queue.
+          </p>
+        </section>
+      </details>
       <details
         class="player-bar__keys"
         name="player-bar-panel"
@@ -655,6 +711,12 @@ exports[`App component renders without crashing 1`] = `
         Source code
       </a>
     </footer>
+    <p
+      class="visually-hidden"
+      role="status"
+    >
+      
+    </p>
     <section
       aria-hidden="true"
       aria-label="Episode player"
@@ -816,6 +878,56 @@ exports[`App component renders without crashing 1`] = `
       >
         
       </p>
+      <details
+        class="player-bar__queue"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3z"
+            />
+          </svg>
+          <span
+            class="visually-hidden"
+          >
+            Up next, 
+          </span>
+          0
+          <span
+            class="visually-hidden"
+          >
+             
+            episodes
+          </span>
+        </summary>
+        <section
+          aria-labelledby="player-bar-queue-heading"
+          class="player-bar__queue-panel"
+        >
+          <p
+            class="player-bar__keys-heading player-bar__queue-heading"
+            id="player-bar-queue-heading"
+            tabindex="-1"
+          >
+            Up next
+          </p>
+          <p
+            class="player-bar__keys-note"
+          >
+            Nothing queued. Open an episode’s queue menu to play it next or add it to the queue.
+          </p>
+        </section>
+      </details>
       <details
         class="player-bar__keys"
         name="player-bar-panel"

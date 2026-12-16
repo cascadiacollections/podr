@@ -21,9 +21,11 @@ import { BrowseView } from './BrowseView';
 import { INowPlaying, PlayerBar } from './PlayerBar';
 import { PodcastView } from './PodcastView';
 import { PromoBanner } from './PromoBanner';
+import { IFeedItem, QueueAction } from './Result';
 import { Search } from './Search';
 import { SiteFooter } from './SiteFooter';
-import { useEpisodePlayer } from './useEpisodePlayer';
+import { IQueuedEpisode } from './upNext';
+import { toPlayableEpisode, useEpisodePlayer } from './useEpisodePlayer';
 import { useMediaSession } from './useMediaSession';
 import { usePlaybackSpeed } from './usePlaybackSpeed';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
@@ -32,6 +34,7 @@ import { usePodcastNavigation } from './usePodcastNavigation';
 import { useResumePosition } from './useResumePosition';
 import { useSleepTimer } from './useSleepTimer';
 import { useStoredSignal } from './useStoredSignal';
+import { useUpNext } from './useUpNext';
 
 const NO_EPISODES = EMPTY_ARRAY;
 
@@ -117,15 +120,59 @@ const AppShell = (): JSX.Element => {
   // The lock screen and notification controls, and Space, the arrows, < and >
   const playbackSpeed = usePlaybackSpeed(audioRef);
   const sleepTimer = useSleepTimer(audioRef);
-  useMediaSession(audioRef, playing);
   usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
   // Where this podcast's episodes were left and which were played, for their rows
   const progress = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
+  // After useResumePosition: an episode's end is marked before the next one loads
+  const upNext = useUpNext(audioRef, nowPlaying, sleepTimer.holdsEpisodeEnd);
+  const hasUpNext = upNext.queue.length > 0;
+  useMediaSession(audioRef, playing, hasUpNext ? upNext.skipToNext : undefined);
+
+  const selectedFeedUrl = selected?.feedUrl ?? '';
+  const queuedGuids = useMemo(
+    () =>
+      new Set(
+        upNext.queue
+          .filter((entry: IQueuedEpisode) => entry.feedUrl === selectedFeedUrl)
+          .map((entry: IQueuedEpisode) => entry.guid)
+      ),
+    [selectedFeedUrl, upNext.queue]
+  );
+
+  const { enqueue, remove: removeQueued } = upNext;
+  const onQueueEpisode = useCallback(
+    (item: IFeedItem, action: QueueAction) => {
+      const episode = toPlayableEpisode(item, selectedFeed.value);
+
+      if (!episode) {
+        return;
+      }
+
+      if (action === 'remove') {
+        removeQueued(episode.key);
+      } else {
+        enqueue(episode, action);
+      }
+    },
+    [enqueue, removeQueued, selectedFeed]
+  );
 
   // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const currentGuid =
     playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
+
+  const playerUpNext = useMemo(
+    () => ({
+      queue: upNext.queue,
+      onPlayNow: upNext.playNow,
+      onRemove: upNext.remove,
+      onMove: upNext.move,
+      onClear: upNext.clear,
+      onPlayFirst: upNext.skipToNext,
+    }),
+    [upNext.clear, upNext.move, upNext.playNow, upNext.queue, upNext.remove, upNext.skipToNext]
+  );
 
   useEffect(() => {
     const browseTitle = documentTitleRef.current;
@@ -205,6 +252,8 @@ const AppShell = (): JSX.Element => {
             resumePositions={progress.positions}
             played={progress.played}
             onSetPlayed={progress.setPlayed}
+            queued={queuedGuids}
+            onQueue={onQueueEpisode}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}
@@ -225,6 +274,13 @@ const AppShell = (): JSX.Element => {
 
       <SiteFooter />
 
+      {/* Outside the player bar, which is hidden until something is loaded or
+          queued, so the first "Added to the queue" is still heard */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+      <p className="visually-hidden" role="status">
+        {upNext.announcement}
+      </p>
+
       <PlayerBar
         audioRef={audioRef}
         nowPlaying={nowPlaying.value}
@@ -235,6 +291,7 @@ const AppShell = (): JSX.Element => {
         sleepMinutesLeft={sleepTimer.minutesLeft}
         onChooseSleep={sleepTimer.choose}
         sleepAnnouncement={sleepTimer.announcement}
+        upNext={playerUpNext}
       />
     </div>
   );
