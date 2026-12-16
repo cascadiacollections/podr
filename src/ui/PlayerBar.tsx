@@ -1,6 +1,7 @@
 import { FunctionComponent, JSX, Ref } from 'preact';
 
 import { Artwork } from './Artwork';
+import { formatSpeed } from './playbackSpeed';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from './playerControls';
 
 /**
@@ -25,6 +26,12 @@ export interface IPlayerBarProps {
   readonly audioRef: Ref<HTMLAudioElement>;
   /** Undefined until the listener picks an episode */
   readonly nowPlaying?: INowPlaying;
+  /** The playback speed, 1 for normal */
+  readonly speed: number;
+  /** Moves to the next speed */
+  readonly onCycleSpeed: () => void;
+  /** Said by a status region after the speed changes; empty until then */
+  readonly speedAnnouncement?: string;
 }
 
 /**
@@ -39,6 +46,9 @@ export interface IPlayerBarProps {
 export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   audioRef,
   nowPlaying,
+  speed,
+  onCycleSpeed,
+  speedAnnouncement = '',
 }: IPlayerBarProps) => {
   return (
     <section
@@ -68,6 +78,20 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
         preload="none"
         aria-label={nowPlaying ? `Player for ${nowPlaying.title}` : 'Episode player'}
       />
+      {/* Its name says what it is and the speed now: "Playback speed 1.5 times".
+          The visible "1.5×" is part of that name, for speech input. */}
+      <button type="button" className="player-bar__speed" onClick={onCycleSpeed}>
+        <span className="visually-hidden">Playback speed </span>
+        {formatSpeed(speed)}
+        <span aria-hidden="true">×</span>
+        <span className="visually-hidden"> times</span>
+      </button>
+      {/* A focused button's new name is not reliably read out, and the < and >
+          keys change the speed with focus elsewhere */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+      <p className="visually-hidden" role="status">
+        {speedAnnouncement}
+      </p>
       <PlayerShortcutsHelp />
     </section>
   );
@@ -102,6 +126,20 @@ const PlayerShortcutsHelp = (): JSX.Element => (
             <span className="visually-hidden">Right arrow</span>
           </kbd>{' '}
           Forward {SKIP_FORWARD_SECONDS} seconds
+        </li>
+        <li>
+          <kbd>
+            <span aria-hidden="true">&lt;</span>
+            <span className="visually-hidden">Less than</span>
+          </kbd>{' '}
+          Slower
+        </li>
+        <li>
+          <kbd>
+            <span aria-hidden="true">&gt;</span>
+            <span className="visually-hidden">Greater than</span>
+          </kbd>{' '}
+          Faster
         </li>
       </ul>
       <p className="player-bar__keys-note">Not while typing or using another control.</p>

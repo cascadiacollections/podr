@@ -1,0 +1,317 @@
+import { act, cleanup, renderHook } from '@testing-library/preact';
+
+import { INowPlaying } from '../PlayerBar';
+import { episodeKey, RESUME_POSITIONS_KEY } from '../resumePositions';
+import { RESUME_SAVE_INTERVAL_MS, useResumePosition } from '../useResumePosition';
+import { createFakeAudio, IFakeAudio } from './fakeAudio';
+
+const FEED = 'https://feeds.example/show';
+
+const episode = (guid: string): INowPlaying => ({
+  guid,
+  feedUrl: FEED,
+  title: `Episode ${guid}`,
+  podcastName: 'The Show',
+  artworkUrl: '',
+});
+
+const stored = (): Array<[string, number]> =>
+  JSON.parse(localStorage.getItem(RESUME_POSITIONS_KEY) ?? '[]') as Array<[string, number]>;
+
+const savedAt = (guid: string): number | undefined =>
+  stored().find(([key]) => key === episodeKey(FEED, guid))?.[1];
+
+const seed = (entries: Array<[string, number]>): void => {
+  localStorage.setItem(
+    RESUME_POSITIONS_KEY,
+    JSON.stringify(entries.map(([guid, seconds]) => [episodeKey(FEED, guid), seconds]))
+  );
+};
+
+describe('useResumePosition', () => {
+  let audio: IFakeAudio;
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: Date.parse('2026-12-15T12:00:00Z') });
+    audio = createFakeAudio('https://cdn.example/a.mp3');
+  });
+
+  afterEach(async () => {
+    // Unmounting saves the last position, so it goes before the storage is
+    // cleared. Preact 11 runs an unmounted effect's cleanup after paint, which act flushes.
+    await act(() => cleanup());
+    jest.useRealTimers();
+    localStorage.clear();
+  });
+
+  /** Renders the hook for an episode (null for none), loaded into the element as the player would */
+  const setup = (nowPlaying: INowPlaying | null = episode('a'), listed = FEED) => {
+    // As stable as the app's ref
+    const audioRef = { current: audio };
+    return renderHook(
+      ({ playing, feedUrl }: { playing: INowPlaying | undefined; feedUrl: string }) =>
+        useResumePosition(audioRef, playing, feedUrl),
+      { initialProps: { playing: nowPlaying ?? undefined, feedUrl: listed } }
+    );
+  };
+
+  it('plays a saved episode from where it was left, once its length is known', async () => {
+    seed([['a', 754]]);
+    setup();
+
+    // Not before the metadata: the saved place could be past the end
+    expect(audio.currentTime).toBe(0);
+
+    await act(() => audio.loadMetadata(3600));
+    expect(audio.currentTime).toBe(754);
+  });
+
+  it('restores at once when the metadata loaded before the hook ran', async () => {
+    seed([['a', 754]]);
+    audio.loadMetadata(3600);
+    setup();
+
+    expect(audio.currentTime).toBe(754);
+  });
+
+  it('starts from the beginning in the last half minute, or past the end', async () => {
+    seed([['a', 3580]]);
+    setup();
+    await act(() => audio.loadMetadata(3600));
+    expect(audio.currentTime).toBe(0);
+
+    seed([['a', 754]]);
+    const other = createFakeAudio('https://cdn.example/a.mp3');
+    const otherRef = { current: other };
+    const playing = episode('a');
+    renderHook(() => useResumePosition(otherRef, playing));
+    await act(() => other.loadMetadata(600));
+    expect(other.currentTime).toBe(0);
+  });
+
+  it('saves every few seconds while playing, not on every time update', async () => {
+    setup();
+    await act(() => audio.loadMetadata(3600));
+
+    await act(() => audio.playTo(100));
+    expect(savedAt('a')).toBeUndefined();
+
+    jest.advanceTimersByTime(RESUME_SAVE_INTERVAL_MS - 1);
+    await act(() => audio.playTo(104));
+    expect(savedAt('a')).toBeUndefined();
+
+    jest.advanceTimersByTime(1);
+    await act(() => audio.playTo(105));
+    expect(savedAt('a')).toBe(105);
+
+    jest.advanceTimersByTime(1000);
+    await act(() => audio.playTo(106));
+    expect(savedAt('a')).toBe(105);
+  });
+
+  it('saves at once on pause, and when the page is hidden or closed', async () => {
+    setup();
+    await act(() => audio.loadMetadata(3600));
+
+    await act(() => {
+      audio.playTo(200);
+      audio.pause();
+    });
+    expect(savedAt('a')).toBe(200);
+
+    await act(() => audio.playTo(300));
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    try {
+      await act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    }
+    expect(savedAt('a')).toBe(300);
+
+    // Becoming visible again is not a reason to save
+    await act(() => audio.playTo(350));
+    await act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(savedAt('a')).toBe(300);
+
+    await act(() => audio.playTo(400));
+    await act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(savedAt('a')).toBe(400);
+  });
+
+  it('forgets an episode that played to the end', async () => {
+    seed([
+      ['a', 754],
+      ['b', 99],
+    ]);
+    setup();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => audio.end());
+
+    expect(savedAt('a')).toBeUndefined();
+    expect(savedAt('b')).toBe(99);
+  });
+
+  it('keeps where an episode got to when another one replaces it', async () => {
+    seed([['a', 754]]);
+    const { rerender } = setup();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => audio.playTo(800));
+
+    // The click that chooses the next episode sets its source before the
+    // effect for the first one is cleaned up. Its reset to 0 is not saved
+    // as the first episode's position.
+    await act(() => {
+      audio.changeSource('https://cdn.example/b.mp3');
+      audio.pause();
+    });
+    expect(savedAt('a')).toBe(754);
+
+    rerender({ playing: episode('b'), feedUrl: FEED });
+    expect(savedAt('a')).toBe(800);
+
+    // The new episode is saved under its own key
+    await act(() => audio.loadMetadata(1200));
+    await act(() => {
+      audio.playTo(60);
+      audio.pause();
+    });
+    expect(savedAt('b')).toBe(60);
+    expect(savedAt('a')).toBe(800);
+  });
+
+  it('does not overwrite a saved position before restoring it', async () => {
+    seed([['a', 754]]);
+    setup();
+
+    // Loading fires a time update at 0 and may pause before the metadata
+    await act(() => {
+      audio.playTo(0);
+      audio.pause();
+    });
+    jest.advanceTimersByTime(RESUME_SAVE_INTERVAL_MS);
+    await act(() => audio.playTo(0));
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(savedAt('a')).toBe(754);
+  });
+
+  it('lists the positions of the open podcast, refreshed when one changes', async () => {
+    localStorage.setItem(
+      RESUME_POSITIONS_KEY,
+      JSON.stringify([
+        [episodeKey(FEED, 'a'), 754],
+        [episodeKey('https://other.example/feed', 'z'), 42],
+        [episodeKey(FEED, 'b'), 99],
+      ])
+    );
+    const { result, rerender } = setup(null);
+
+    expect([...result.current]).toEqual([
+      ['a', 754],
+      ['b', 99],
+    ]);
+
+    rerender({ playing: undefined, feedUrl: '' });
+    expect(result.current.size).toBe(0);
+
+    rerender({ playing: episode('a'), feedUrl: FEED });
+    await act(() => audio.loadMetadata(3600));
+    await act(() => {
+      audio.playTo(900);
+      audio.pause();
+    });
+    expect(result.current.get('a')).toBe(900);
+  });
+
+  it('does nothing without an episode or an element', async () => {
+    expect(() => setup(null)).not.toThrow();
+    const noElement = { current: null };
+    const playing = episode('a');
+    expect(() => renderHook(() => useResumePosition(noElement, playing, FEED))).not.toThrow();
+    expect(() => setup({ ...episode(''), guid: '' })).not.toThrow();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => {
+      audio.playTo(500);
+      audio.pause();
+    });
+    expect(stored()).toEqual([]);
+  });
+
+  describe('storage that cannot be used', () => {
+    const restores: Array<() => void> = [];
+
+    afterEach(async () => {
+      restores.splice(0).forEach((restore: () => void) => restore());
+    });
+
+    it('keeps playing on a full disk', async () => {
+      const original = Object.getOwnPropertyDescriptor(
+        localStorage,
+        'setItem'
+      ) as PropertyDescriptor;
+      const setItem = jest.fn(() => {
+        throw new DOMException('full', 'QuotaExceededError');
+      });
+      Object.defineProperty(localStorage, 'setItem', { ...original, value: setItem });
+      restores.push(() => Object.defineProperty(localStorage, 'setItem', original));
+
+      setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => audio.play());
+
+      // Neither a save nor a clear throws into the player
+      await act(() => {
+        audio.playTo(500);
+        audio.pause();
+      });
+      expect(setItem).toHaveBeenCalled();
+      expect(audio.currentTime).toBe(500);
+    });
+
+    it('keeps playing where the browser refuses storage', async () => {
+      const descriptor = Object.getOwnPropertyDescriptor(global, 'localStorage');
+      Object.defineProperty(global, 'localStorage', {
+        get: () => {
+          throw new DOMException('Access is denied for this document.', 'SecurityError');
+        },
+        configurable: true,
+      });
+      restores.push(() =>
+        Object.defineProperty(global, 'localStorage', descriptor as PropertyDescriptor)
+      );
+
+      const { result } = setup();
+      await act(() => audio.loadMetadata(3600));
+      expect(audio.currentTime).toBe(0);
+
+      // Neither a save nor a clear throws into the player
+      await act(() => {
+        audio.playTo(500);
+        audio.pause();
+        audio.end();
+        window.dispatchEvent(new Event('pagehide'));
+      });
+      expect(result.current.size).toBe(0);
+    });
+  });
+
+  it('stops listening once unmounted, keeping the last position', async () => {
+    const { unmount } = setup();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => audio.playTo(321));
+
+    await act(async () => unmount());
+    expect(savedAt('a')).toBe(321);
+
+    audio.playTo(500);
+    audio.pause();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(savedAt('a')).toBe(321);
+  });
+});

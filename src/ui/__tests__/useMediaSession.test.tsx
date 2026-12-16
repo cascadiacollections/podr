@@ -6,6 +6,7 @@ import { act, renderHook } from '@testing-library/preact';
 
 import { INowPlaying } from '../PlayerBar';
 import { toMediaArtwork, useMediaSession } from '../useMediaSession';
+import { usePlaybackSpeed } from '../usePlaybackSpeed';
 import { createFakeAudio } from './fakeAudio';
 
 class FakeMediaMetadata {
@@ -180,6 +181,40 @@ describe('useMediaSession', () => {
     // A stream has no length to scrub through
     audio.setDuration(Number.POSITIVE_INFINITY);
     expect(session.setPositionState).toHaveBeenLastCalledWith();
+  });
+
+  it('reports the playback speed with the position, and follows a change of speed', async () => {
+    const session = installSession();
+    const audio = createFakeAudio('https://a.example/1.mp3');
+    const audioRef = { current: audio };
+
+    const { result } = renderHook(() => {
+      useMediaSession(audioRef, episode);
+      return usePlaybackSpeed(audioRef);
+    });
+    audio.setDuration(600);
+    audio.currentTime = 120;
+
+    await act(async () => {
+      result.current.cycle();
+      // jsdom fires ratechange on a later task
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+
+    // The lock screen's scrubber moves at the speed the audio plays at
+    expect(session.setPositionState).toHaveBeenLastCalledWith({
+      duration: 600,
+      playbackRate: 1.2,
+      position: 120,
+    });
+
+    audio.currentTime = 300;
+    expect(session.setPositionState).toHaveBeenLastCalledWith({
+      duration: 600,
+      playbackRate: 1.2,
+      position: 300,
+    });
+    localStorage.clear();
   });
 
   it('carries on when the browser refuses an action or a position', () => {

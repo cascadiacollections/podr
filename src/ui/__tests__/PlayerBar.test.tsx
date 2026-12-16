@@ -3,10 +3,20 @@ import { createRef } from 'preact';
 
 import { PlayerBar } from '../PlayerBar';
 
+const speedProps = { speed: 1, onCycleSpeed: (): void => undefined };
+
+const NOW_PLAYING = {
+  guid: 'episode-1',
+  feedUrl: 'https://feeds.example/history',
+  title: 'The Great Fire of London',
+  podcastName: 'The Rest Is History',
+  artworkUrl: '',
+};
+
 describe('PlayerBar', () => {
   it('stays hidden until an episode is loaded', () => {
     const audioRef = createRef<HTMLAudioElement>();
-    const { container } = render(<PlayerBar audioRef={audioRef} />);
+    const { container } = render(<PlayerBar {...speedProps} audioRef={audioRef} />);
 
     const bar = container.querySelector('.player-bar');
 
@@ -16,7 +26,7 @@ describe('PlayerBar', () => {
 
   it('keeps the audio element mounted so playback survives re-renders', () => {
     const audioRef = createRef<HTMLAudioElement>();
-    const { container, rerender } = render(<PlayerBar audioRef={audioRef} />);
+    const { container, rerender } = render(<PlayerBar {...speedProps} audioRef={audioRef} />);
 
     const audio = container.querySelector('audio');
     expect(audio).toBeInTheDocument();
@@ -25,6 +35,7 @@ describe('PlayerBar', () => {
 
     rerender(
       <PlayerBar
+        {...speedProps}
         audioRef={audioRef}
         nowPlaying={{
           guid: 'episode-1',
@@ -44,6 +55,7 @@ describe('PlayerBar', () => {
     const audioRef = createRef<HTMLAudioElement>();
     const { container } = render(
       <PlayerBar
+        {...speedProps}
         audioRef={audioRef}
         nowPlaying={{
           guid: 'episode-1',
@@ -71,7 +83,7 @@ describe('PlayerBar', () => {
       artworkUrl: '',
     };
     const { container, rerender } = render(
-      <PlayerBar audioRef={audioRef} nowPlaying={nowPlaying} />
+      <PlayerBar {...speedProps} audioRef={audioRef} nowPlaying={nowPlaying} />
     );
 
     expect(container.querySelector('img')).toBeNull();
@@ -79,6 +91,7 @@ describe('PlayerBar', () => {
 
     rerender(
       <PlayerBar
+        {...speedProps}
         audioRef={audioRef}
         nowPlaying={{ ...nowPlaying, artworkUrl: 'javascript:alert(1)' }}
       />
@@ -88,6 +101,7 @@ describe('PlayerBar', () => {
 
     rerender(
       <PlayerBar
+        {...speedProps}
         audioRef={audioRef}
         nowPlaying={{ ...nowPlaying, artworkUrl: 'http://cdn.example.com/art.jpg' }}
       />
@@ -101,6 +115,7 @@ describe('PlayerBar', () => {
     const audioRef = createRef<HTMLAudioElement>();
     const { container } = render(
       <PlayerBar
+        {...speedProps}
         audioRef={audioRef}
         nowPlaying={{
           guid: 'episode-1',
@@ -122,6 +137,48 @@ describe('PlayerBar', () => {
       'Space Play or pause',
       '←Left arrow Back 15 seconds',
       '→Right arrow Forward 30 seconds',
+      '<Less than Slower',
+      '>Greater than Faster',
     ]);
+  });
+
+  it('names the speed button for what it sets and the speed now', () => {
+    const audioRef = createRef<HTMLAudioElement>();
+    const onCycleSpeed = jest.fn();
+    const { rerender } = render(
+      <PlayerBar
+        audioRef={audioRef}
+        nowPlaying={NOW_PLAYING}
+        speed={1.5}
+        onCycleSpeed={onCycleSpeed}
+      />
+    );
+
+    const button = screen.getByRole('button', { name: 'Playback speed 1.5 times' });
+    // The visible label, which the name contains for speech input
+    expect(button.querySelector('[aria-hidden="true"]')?.textContent).toBe('×');
+    button.click();
+    expect(onCycleSpeed).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <PlayerBar
+        audioRef={audioRef}
+        nowPlaying={NOW_PLAYING}
+        speed={0.8}
+        onCycleSpeed={onCycleSpeed}
+        speedAnnouncement="Playback speed 0.8 times, the slowest"
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Playback speed 0.8 times' })).toBe(button);
+    expect(screen.getByRole('status')).toHaveTextContent('Playback speed 0.8 times, the slowest');
+  });
+
+  it('keeps the speed status region mounted and quiet until the speed changes', () => {
+    const audioRef = createRef<HTMLAudioElement>();
+    const { container } = render(<PlayerBar {...speedProps} audioRef={audioRef} />);
+
+    const status = container.querySelector('[role="status"]');
+    expect(status).toBeInTheDocument();
+    expect(status?.textContent).toBe('');
   });
 });

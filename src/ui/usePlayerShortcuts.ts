@@ -48,19 +48,29 @@ const ACTIVATED_BY_SPACE = [
   '[role="radio"]',
 ].join(', ');
 
+export type PlayerShortcut = 'toggle' | 'back' | 'forward' | 'slower' | 'faster';
+
+/**
+ * `<` and `>` change the speed, as on YouTube. They are matched by the
+ * character typed, so Shift is allowed for them alone: US keyboards type
+ * them with Shift and the comma and period keys, and German ones type `<`
+ * without it.
+ */
+const isSpeedKey = (key: string): boolean => key === '<' || key === '>';
+
 /**
  * The action a key stands for, or undefined to leave the key to the page.
  * Shortcuts with a modifier (browser and screen reader commands, Shift+arrow
- * selection) are never taken.
+ * selection) are never taken, except the Shift that types `<` and `>`.
  */
-export const getShortcut = (event: KeyboardEvent): 'toggle' | 'back' | 'forward' | undefined => {
+export const getShortcut = (event: KeyboardEvent): PlayerShortcut | undefined => {
   if (
     event.defaultPrevented ||
     event.isComposing ||
     event.altKey ||
     event.ctrlKey ||
     event.metaKey ||
-    event.shiftKey
+    (event.shiftKey && !isSpeedKey(event.key))
   ) {
     return undefined;
   }
@@ -79,19 +89,27 @@ export const getShortcut = (event: KeyboardEvent): 'toggle' | 'back' | 'forward'
       return 'back';
     case 'ArrowRight':
       return 'forward';
+    case '<':
+      return 'slower';
+    case '>':
+      return 'faster';
     default:
       return undefined;
   }
 };
 
 /**
- * Space plays or pauses, and the left and right arrows skip back and forward,
- * from anywhere on the page once an episode is loaded. Typing in the search
- * field, or using any control that has keys of its own, is left alone.
+ * Space plays or pauses, the left and right arrows skip back and forward, and
+ * `<` and `>` slow down and speed up, from anywhere on the page once an episode
+ * is loaded. Typing in the search field, or using any control that has keys of
+ * its own, is left alone.
+ * @param onSpeedStep - Moves the speed one step down (-1) or up (1); without
+ *   it, `<` and `>` are left to the page
  */
 export const usePlayerShortcuts = (
   audioRef: { readonly current: HTMLAudioElement | null },
-  enabled: boolean
+  enabled: boolean,
+  onSpeedStep?: (direction: 1 | -1) => void
 ): void => {
   useEffect(() => {
     if (!enabled) {
@@ -101,8 +119,9 @@ export const usePlayerShortcuts = (
     const onKeyDown = (event: KeyboardEvent): void => {
       const audio = audioRef.current;
       const shortcut = audio && hasEpisode(audio) ? getShortcut(event) : undefined;
+      const isSpeed = shortcut === 'slower' || shortcut === 'faster';
 
-      if (!audio || !shortcut) {
+      if (!audio || !shortcut || (isSpeed && !onSpeedStep)) {
         return;
       }
 
@@ -111,6 +130,8 @@ export const usePlayerShortcuts = (
 
       if (shortcut === 'toggle') {
         togglePlayback(audio);
+      } else if (isSpeed) {
+        onSpeedStep?.(shortcut === 'faster' ? 1 : -1);
       } else {
         seekBy(audio, shortcut === 'back' ? -SKIP_BACK_SECONDS : SKIP_FORWARD_SECONDS);
       }
@@ -118,5 +139,5 @@ export const usePlayerShortcuts = (
 
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [audioRef, enabled]);
+  }, [audioRef, enabled, onSpeedStep]);
 };

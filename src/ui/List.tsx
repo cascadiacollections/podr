@@ -15,6 +15,8 @@ export interface IListProps {
   readonly emptyMessage?: string;
   /** The episode currently loaded in the player, highlighted in the list */
   readonly currentGuid?: string;
+  /** Where episodes were left, in seconds by guid, shown on their rows */
+  readonly resumePositions?: ReadonlyMap<string, number>;
   /**
    * Identity of the list, usually the podcast's feed URL. Pagination resets
    * when this changes, not when a refresh replaces the episode array.
@@ -53,6 +55,7 @@ export const List: FunctionComponent<IListProps> = memo(
     isLoading = false,
     emptyMessage = LIST_CONFIG.DEFAULT_EMPTY_MESSAGE,
     currentGuid,
+    resumePositions,
     resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
@@ -86,9 +89,10 @@ export const List: FunctionComponent<IListProps> = memo(
           onClick={onClick}
           isCurrent={result.guid === currentGuid}
           distinguisher={distinguishers[index]}
+          resumeAt={resumePositions?.get(result.guid)}
         />
       ));
-    }, [visibleResults, onClick, currentGuid, distinguishers]);
+    }, [visibleResults, onClick, currentGuid, distinguishers, resumePositions]);
 
     return (
       <div aria-busy={isLoading ? 'true' : 'false'}>
@@ -137,6 +141,10 @@ export const List: FunctionComponent<IListProps> = memo(
     }
 
     if (prevProps.resetKey !== nextProps.resetKey) {
+      return false;
+    }
+
+    if (prevProps.resumePositions !== nextProps.resumePositions) {
       return false;
     }
 

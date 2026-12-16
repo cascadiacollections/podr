@@ -10,7 +10,7 @@ import { toPersistedEpisodes } from '../ui/appModel';
 import { IFeedItem } from '../ui/Result';
 import { parseStoredFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { parseStoredFeeds, toSecureHttpUrl } from '../utils/helpers';
-import { getLocalStorage } from '../utils/storage';
+import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { renderableTopPodcasts } from './fetchPodcasts';
 import { QUERY_CACHE_KEY } from './queryClient';
 
@@ -240,21 +240,6 @@ export function serializePersistedClient(client: PersistedClient): string {
 
 /** Attempts per save, the first included, before a full disk is given up on. */
 export const MAX_SAVE_ATTEMPTS = 8;
-
-/** Whether a storage write failed for lack of room, as each engine reports it. */
-export function isQuotaError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-
-  const { name, code } = error as { name?: unknown; code?: unknown };
-  return (
-    name === 'QuotaExceededError' ||
-    name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
-    code === 22 ||
-    code === 1014
-  );
-}
 
 /**
  * What to try after a save failed.
