@@ -179,16 +179,32 @@ function defineLazyDescription<T extends object>(
 }
 
 /**
+ * Plain decimal seconds. Number() and parseInt would also take "+16", "1e3",
+ * "0x10" or "12abc", none of which a feed means as a length.
+ */
+const SECONDS_PATTERN = /^\d+(?:\.\d+)?$/;
+const LEADING_CLOCK_PART = /^\d+$/;
+const CLOCK_PART = /^\d{1,2}$/;
+const LAST_CLOCK_PART = /^\d{1,2}(?:\.\d+)?$/;
+
+/** Whole seconds, or 0 for a length that is not one (negative, NaN, past exact integers). */
+function wholeSeconds(value: number): number {
+  const seconds = Math.floor(value);
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0;
+}
+
+/**
  * Parses an episode duration into whole seconds.
  *
  * Feeds report `itunes:duration` inconsistently: seconds as a number, seconds as
- * a string, or a clock value such as "1:02:33" or "42:15". All are accepted.
+ * a string, or a clock value such as "1:02:33" or "42:15". All are accepted;
+ * anything else, such as "+16", "1e3" or "1:75:00", is an unknown length.
  * @param value - The raw duration value from the feed
  * @returns Duration in seconds, or 0 when it cannot be determined
  */
 export function parseDuration(value: unknown): number {
   if (typeof value === 'number') {
-    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    return wholeSeconds(value);
   }
 
   if (typeof value !== 'string') {
@@ -197,30 +213,32 @@ export function parseDuration(value: unknown): number {
 
   const trimmed = value.trim();
 
-  if (!trimmed) {
+  if (SECONDS_PATTERN.test(trimmed)) {
+    return wholeSeconds(Number(trimmed));
+  }
+
+  // Clock notation: [HH:]MM:SS, most significant part first. The leading
+  // part may run past 59 ("75:00"); the others are a clock's two digits.
+  const parts = trimmed.split(CLOCK_SEPARATOR);
+
+  if (parts.length < 2 || parts.length > 3 || !LEADING_CLOCK_PART.test(parts[0])) {
     return 0;
   }
 
-  if (!trimmed.includes(CLOCK_SEPARATOR)) {
-    const seconds = Number.parseInt(trimmed, 10);
-    return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
-  }
+  let seconds = Number(parts[0]);
 
-  // Clock notation: [HH:]MM:SS, most significant part first
-  const parts = trimmed.split(CLOCK_SEPARATOR);
-  let seconds = 0;
+  for (let index = 1; index < parts.length; index++) {
+    const part = parts[index];
+    const pattern = index === parts.length - 1 ? LAST_CLOCK_PART : CLOCK_PART;
 
-  for (const part of parts) {
-    const parsed = Number.parseInt(part, 10);
-
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    if (!pattern.test(part) || Number(part) >= SECONDS_PER_MINUTE) {
       return 0;
     }
 
-    seconds = seconds * SECONDS_PER_MINUTE + parsed;
+    seconds = seconds * SECONDS_PER_MINUTE + Number(part);
   }
 
-  return seconds;
+  return wholeSeconds(seconds);
 }
 
 /** Hex digits of the digest in a repeated guid's suffix, as the feed service writes it */
