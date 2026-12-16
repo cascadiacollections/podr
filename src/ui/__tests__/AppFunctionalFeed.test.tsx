@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { App } from '../AppFunctional';
+import { resetFeedMovesForTests } from '../feedMoves';
 
 /**
  * A favorite that is restored from localStorage, giving the test something to click
@@ -83,6 +84,7 @@ describe('App episode fetching', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    resetFeedMovesForTests();
   });
 
   test('renders episodes returned by the feed service', async () => {
@@ -297,6 +299,66 @@ describe('App episode fetching', () => {
         expect.anything()
       );
     });
+  });
+
+  test('takes played marks, resume positions and queued episodes to a moved feed', async () => {
+    const movedUrl = 'https://new.example.com/feed.rss';
+    const oldKey = (guid: string): string => `${STORED_FEED.feedUrl} ${guid}`;
+    const newKey = (guid: string): string => `${movedUrl} ${guid}`;
+    const episode = (guid: string) => ({
+      guid,
+      title: `Episode ${guid}`,
+      enclosure: { link: `https://example.com/${guid}.mp3`, duration: 3600 },
+    });
+
+    localStorage.setItem('podr_played_episodes', JSON.stringify([oldKey('done')]));
+    localStorage.setItem('podr_resume_positions', JSON.stringify([[oldKey('half'), 1800]]));
+    localStorage.setItem(
+      'podr_up_next',
+      JSON.stringify([
+        {
+          key: oldKey('later'),
+          feedUrl: STORED_FEED.feedUrl,
+          guid: 'later',
+          title: 'Episode later',
+          podcastName: STORED_FEED.collectionName,
+          artworkUrl: '',
+          audioUrl: 'https://example.com/later.mp3',
+        },
+      ])
+    );
+    global.fetch = mockFetchWithFeed({
+      status: 'ok',
+      feed: { url: STORED_FEED.feedUrl, redirectedUrl: movedUrl, title: 'My Show' },
+      items: [episode('done'), episode('half'), episode('later')],
+    });
+
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
+
+    await waitFor(() => {
+      expect(new URLSearchParams(window.location.search).get('feed')).toBe(movedUrl);
+    });
+
+    // Storage holds them under the new address only
+    expect(JSON.parse(localStorage.getItem('podr_played_episodes') || '[]')).toEqual([
+      newKey('done'),
+    ]);
+    expect(JSON.parse(localStorage.getItem('podr_resume_positions') || '[]')).toEqual([
+      [newKey('half'), 1800],
+    ]);
+    expect(JSON.parse(localStorage.getItem('podr_up_next') || '[]')).toMatchObject([
+      { key: newKey('later'), feedUrl: movedUrl, guid: 'later' },
+    ]);
+
+    // And the moved feed's rows still show them
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Mark Episode done as unplayed' })
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText(/Resume at 30:00/)).toBeInTheDocument();
+    expect(screen.getByText(/In queue/)).toBeInTheDocument();
   });
 
   test('keeps the saved address when the feed reports no move', async () => {

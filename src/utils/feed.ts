@@ -1,6 +1,7 @@
 import { IFeedItem } from '../ui/Result';
 import { toSecureHttpUrl } from './helpers';
 import { readHtmlText } from './htmlText';
+import { sha256Hex } from './sha256';
 
 /**
  * Stable empty item list, shared to keep memoized consumers from re-rendering.
@@ -222,13 +223,41 @@ export function parseDuration(value: unknown): number {
   return seconds;
 }
 
+/** Hex digits of the digest in a repeated guid's suffix, as the feed service writes it */
+const REPEAT_SUFFIX_LENGTH = 12;
+
+/**
+ * A guid of its own for an episode whose guid an earlier one in the feed
+ * already has (a rerun, a copied item). The guid keys the episode's row, its
+ * played mark, resume position and place in the queue, so the suffix comes
+ * from the episode itself and not its place in the list, which every new
+ * episode shifts: `guid#` and the first 12 hex digits of the SHA-256 of its
+ * audio URL, else its date, else its title, then `-2`, `-3`… for identical
+ * copies in feed order. This is the feed service's own rule
+ * (podr-service#734), so a feed parsed before the service named repeats, or
+ * by an older service, keys them the same.
+ * @param guid - The guid an earlier episode already has
+ * @param what - The episode's audio URL, date or title, as the service sent it
+ * @param usedGuids - The guids given out so far
+ */
+function repeatGuid(guid: string, what: string, usedGuids: ReadonlySet<string>): string {
+  const stem = `${guid}#${sha256Hex(what).slice(0, REPEAT_SUFFIX_LENGTH)}`;
+  let repeat = stem;
+
+  for (let n = 2; usedGuids.has(repeat); n++) {
+    repeat = `${stem}-${n}`;
+  }
+
+  return repeat;
+}
+
 /**
  * Converts a single raw feed entry into a fully populated IFeedItem.
  *
  * Every field is defaulted so downstream components never dereference a missing
  * `enclosure` - feeds routinely omit it on trailer or bonus entries.
  * @param entry - The raw feed entry
- * @param index - Position in the feed, used as a last-resort key
+ * @param index - Position in the feed, the key of an entry with nothing else to go by
  * @param usedGuids - Guids already given to earlier entries of the same feed
  * @param read - How the description becomes text
  * @returns A normalized feed item
@@ -247,12 +276,9 @@ function toFeedItem(
   const link = toSecureHttpUrl(toText(enclosure.link) || toText(entry.link));
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
   const baseGuid = toText(entry.guid) || link || identity || `item-${index}`;
-  // Feeds do repeat a guid (re-uploads, copied items). The guid keys the list
-  // rows, so a repeat keeps its position as a suffix and stays distinct.
-  let guid = baseGuid;
-  for (let n = index; usedGuids.has(guid); n++) {
-    guid = `${baseGuid}#${n}`;
-  }
+  const guid = usedGuids.has(baseGuid)
+    ? repeatGuid(baseGuid, toText(enclosure.link) || pubDate || rawTitle, usedGuids)
+    : baseGuid;
   usedGuids.add(guid);
 
   return defineLazyDescription(

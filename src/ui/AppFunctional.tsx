@@ -18,6 +18,7 @@ import { isConstrainedConnection, useOnlineStatus } from '../utils/network';
 import { readStoredJson } from '../utils/storage';
 import { describeSearchStatus, OFFLINE_MESSAGE, parseResultsFeed, toFeed } from './appModel';
 import { BrowseView } from './BrowseView';
+import { currentFeedUrl } from './feedMoves';
 import { INowPlaying, PlayerBar } from './PlayerBar';
 import { PodcastView } from './PodcastView';
 import { PromoBanner } from './PromoBanner';
@@ -159,7 +160,9 @@ const AppShell = (): JSX.Element => {
 
   // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const currentGuid =
-    playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
+    playing && selected && currentFeedUrl(playing.feedUrl) === selected.feedUrl
+      ? playing.guid
+      : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
 
   const playerUpNext = useMemo(

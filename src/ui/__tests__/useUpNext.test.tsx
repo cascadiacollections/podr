@@ -7,6 +7,7 @@
 import { signal } from '@preact/signals';
 import { act, cleanup, renderHook } from '@testing-library/preact';
 
+import { moveFeedState, resetFeedMovesForTests } from '../feedMoves';
 import { PLAYED_EPISODES_KEY } from '../playedEpisodes';
 import { INowPlaying } from '../PlayerBar';
 import { episodeKey, RESUME_POSITIONS_KEY } from '../resumePositions';
@@ -81,6 +82,7 @@ describe('useUpNext', () => {
     await act(() => cleanup());
     jest.useRealTimers();
     localStorage.clear();
+    resetFeedMovesForTests();
     delete (navigator as { mediaSession?: unknown }).mediaSession;
   });
 
@@ -306,6 +308,59 @@ describe('useUpNext', () => {
       expect(JSON.parse(localStorage.getItem(RESUME_POSITIONS_KEY) ?? '[]')).toEqual([
         [episodeKey(FEED, 'a'), 200],
       ]);
+    });
+  });
+
+  describe('when the feed permanently moves', () => {
+    const MOVED = 'https://moved.example/show';
+
+    it('takes the queued episodes along, and never writes the old keys back', async () => {
+      const { result } = setup();
+      await act(() => result.current.upNext.enqueue(entry('a'), 'last'));
+      await act(() => result.current.upNext.enqueue(entry('b'), 'last'));
+
+      await act(() => moveFeedState(FEED, MOVED));
+
+      expect(result.current.upNext.queue.map((item: IQueuedEpisode) => item.key)).toEqual([
+        episodeKey(MOVED, 'a'),
+        episodeKey(MOVED, 'b'),
+      ]);
+
+      // A later change writes the moved queue, not the one from before the move
+      await act(() => result.current.upNext.remove(episodeKey(MOVED, 'b')));
+      expect(
+        (JSON.parse(localStorage.getItem(UP_NEXT_KEY) ?? '[]') as IQueuedEpisode[]).map(
+          (item: IQueuedEpisode) => item.key
+        )
+      ).toEqual([episodeKey(MOVED, 'a')]);
+    });
+
+    it('saves the episode playing under the new address, without seeking it', async () => {
+      setup();
+      await startEpisode('a', 1800);
+      await act(() => audio.playTo(200));
+
+      await act(() => moveFeedState(FEED, MOVED));
+      await act(() => audio.playTo(400));
+      expect(audio.currentTime).toBe(400);
+      await act(() => audio.pause());
+
+      expect(JSON.parse(localStorage.getItem(RESUME_POSITIONS_KEY) ?? '[]')).toEqual([
+        [episodeKey(MOVED, 'a'), 400],
+      ]);
+    });
+
+    it('marks an episode that ends after the move as played under the new address', async () => {
+      const { result } = setup();
+      await startEpisode('a');
+      await act(() => result.current.upNext.enqueue(entry('b'), 'last'));
+
+      await act(() => moveFeedState(FEED, MOVED));
+      await endEpisode();
+
+      expect(playedKeys()).toEqual([episodeKey(MOVED, 'a')]);
+      expect(nowPlaying.value?.guid).toBe('b');
+      expect(result.current.upNext.queue).toEqual([]);
     });
   });
 });

@@ -1,5 +1,5 @@
-import { getLocalStorage, isQuotaError } from '../utils/storage';
-import { END_MARGIN_SECONDS } from './resumePositions';
+import { getLocalStorage, isQuotaError, writeStoredJsonOnce } from '../utils/storage';
+import { END_MARGIN_SECONDS, movedEpisodeKey } from './resumePositions';
 
 /**
  * Which episodes the listener has finished, or marked as played, so their rows
@@ -130,4 +130,36 @@ export const readPlayedEpisodes = (feedUrl: string): ReadonlySet<string> => {
   }
 
   return played;
+};
+
+/**
+ * The played list with one feed's episodes moved to its new address. An
+ * episode marked under both stays played, as the newer of the two marks.
+ */
+export const moveFeedPlayedKeys = (
+  keys: ReadonlyArray<string>,
+  from: string,
+  to: string
+): string[] => parsePlayedKeys(keys.map((key: string) => movedEpisodeKey(key, from, to)));
+
+/**
+ * Moves a feed's played marks from its old address to its new one, in one
+ * write. A write that fails, a full disk included, leaves them where they were.
+ * @returns False when the marks are still under the old address
+ */
+export const moveFeedPlayedEpisodes = (from: string, to: string): boolean => {
+  const storage = from && to && from !== to ? getLocalStorage() : undefined;
+
+  if (!storage) {
+    return true;
+  }
+
+  const keys = readKeys(storage);
+  const prefix = `${from}${KEY_SEPARATOR}`;
+
+  if (!keys.some((key: string) => key.startsWith(prefix))) {
+    return true;
+  }
+
+  return writeStoredJsonOnce(storage, PLAYED_EPISODES_KEY, moveFeedPlayedKeys(keys, from, to));
 };

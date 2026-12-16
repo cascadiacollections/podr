@@ -1,6 +1,7 @@
 import { Signal } from '@preact/signals';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
+import { currentFeedUrl, subscribeFeedMoves } from './feedMoves';
 import { setEpisodePlayed } from './playedEpisodes';
 import { INowPlaying } from './PlayerBar';
 import { episodeTitle } from './Result';
@@ -9,6 +10,7 @@ import {
   addToQueue,
   IQueuedEpisode,
   MAX_UP_NEXT_ENTRIES,
+  moveFeedInQueue,
   moveInQueue,
   QueuePlacement,
   readUpNext,
@@ -39,8 +41,9 @@ export const QUEUE_FULL_MESSAGE = `The queue is full at ${MAX_UP_NEXT_ENTRIES} e
 
 const NOT_HELD = (): boolean => false;
 
+// Under its feed's current address, should the feed have moved while it played
 const keyOf = (playing: INowPlaying | undefined): string =>
-  playing ? episodeKey(playing.feedUrl, playing.guid) : '';
+  playing ? episodeKey(currentFeedUrl(playing.feedUrl), playing.guid) : '';
 
 const findIn = (queue: ReadonlyArray<IQueuedEpisode>, key: string): IQueuedEpisode | undefined =>
   queue.find((entry: IQueuedEpisode) => entry.key === key);
@@ -163,6 +166,21 @@ export const useUpNext = (
     }
   }, [playNow]);
 
+  // A feed that moved to a new address takes its queued episodes along.
+  // Storage has already been moved (feedMoves.ts), so this only follows it.
+  useEffect(
+    () =>
+      subscribeFeedMoves((from: string, to: string) => {
+        const next = moveFeedInQueue(queueRef.current, from, to);
+
+        if (next !== queueRef.current) {
+          queueRef.current = next;
+          setQueue(next);
+        }
+      }),
+    []
+  );
+
   const playing = nowPlaying.value;
 
   // However it started (a row, the queue, a link), the episode playing is no
@@ -182,9 +200,8 @@ export const useUpNext = (
   // second.
   useEffect(() => {
     const audio = audioRef.current;
-    const endedKey = keyOf(playing);
 
-    if (!audio || !endedKey) {
+    if (!audio || !keyOf(playing)) {
       return undefined;
     }
 
@@ -192,6 +209,8 @@ export const useUpNext = (
       if (holdsEpisodeEnd(event) || queueRef.current.length === 0) {
         return;
       }
+
+      const endedKey = keyOf(playing);
 
       setEpisodePlayed(endedKey, true);
       clearResumePosition(endedKey);
