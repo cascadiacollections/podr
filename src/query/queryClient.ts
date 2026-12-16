@@ -67,6 +67,17 @@ export function shouldRetry(failureCount: number, error: Error): boolean {
 }
 
 /**
+ * For `refetchOnWindowFocus` and `refetchOnReconnect` on queries that do not
+ * refresh good data on those events: a failed one still tries again. A load
+ * that failed while the phone was locked, or on a connection the browser
+ * never reported as lost, would otherwise keep its error on screen until the
+ * listener found a way to retry by hand.
+ */
+export function refetchIfFailed(query: { readonly state: { readonly status: string } }): boolean {
+  return query.state.status === 'error';
+}
+
+/**
  * Analytics description for a failed query.
  * Search text stays out of it: the privacy policy says a search is reported
  * by the fact it happened, never by what was typed.

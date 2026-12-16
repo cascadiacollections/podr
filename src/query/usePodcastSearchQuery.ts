@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 
 import { APP_CONFIG, IFeed } from '../utils/AppContext';
 import { fetchPodcastSearch } from './fetchPodcasts';
+import { refetchIfFailed } from './queryClient';
 
 /**
  * Search hits for one term. The term travels with the hits so a placeholder
@@ -23,7 +24,8 @@ export function searchQueryKey(term: string, limit: number = APP_CONFIG.SEARCH.D
  * Disabled below the minimum length, so a single character never leaves the
  * device. `keepPreviousData` holds the last hits on screen while the next
  * term is in flight. Focus does not refetch: a chart changing under a reader
- * is useful, a result list rearranging itself is not.
+ * is useful, a result list rearranging itself is not. A failed search is
+ * the exception: there is nothing on screen to rearrange.
  */
 export function usePodcastSearchQuery(term: string): UseQueryResult<ISearchData, Error> {
   const trimmed = term.trim();
@@ -37,7 +39,7 @@ export function usePodcastSearchQuery(term: string): UseQueryResult<ISearchData,
     }),
     enabled: trimmed.length >= APP_CONFIG.SEARCH.MIN_QUERY_LENGTH,
     placeholderData: keepPreviousData,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: refetchIfFailed,
   });
 }
 
