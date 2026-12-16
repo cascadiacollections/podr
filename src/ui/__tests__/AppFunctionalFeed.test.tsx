@@ -608,6 +608,93 @@ describe('App episode fetching', () => {
     jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockRestore();
   });
 
+  test('hands the episode to the lock screen and the keyboard once it plays', async () => {
+    let paused = true;
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {
+      paused = true;
+    });
+    const pausedGetter = jest
+      .spyOn(HTMLMediaElement.prototype, 'paused', 'get')
+      .mockImplementation(() => paused);
+    const setActionHandler = jest.fn();
+    Object.defineProperty(navigator, 'mediaSession', {
+      value: { metadata: null, playbackState: 'none', setActionHandler },
+      configurable: true,
+    });
+    Object.defineProperty(window, 'MediaMetadata', {
+      value: class {
+        public constructor(public readonly init: MediaMetadataInit) {}
+      },
+      configurable: true,
+      writable: true,
+    });
+
+    global.fetch = mockFetchWithFeed({
+      status: 'ok',
+      items: [
+        {
+          guid: 'keys-1',
+          title: 'Keyboard Episode',
+          description: 'plain',
+          pubDate: '2026-02-02',
+          enclosure: { link: 'https://cdn.example.com/keys.mp3', duration: 60 },
+        },
+      ],
+    });
+
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
+
+      // Nothing is loaded yet, so Space still scrolls the page
+      expect(fireEvent.keyDown(document.body, { key: ' ', cancelable: true })).toBe(true);
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Play Keyboard Episode' }));
+      expect(play).toHaveBeenCalledTimes(1);
+
+      const session = navigator.mediaSession as unknown as {
+        metadata: { init: MediaMetadataInit } | null;
+      };
+      expect(session.metadata?.init).toEqual({
+        title: 'Keyboard Episode',
+        artist: STORED_FEED.collectionName,
+        album: STORED_FEED.collectionName,
+        artwork: [
+          { src: STORED_FEED.artworkUrl100, sizes: '100x100' },
+          { src: STORED_FEED.artworkUrl600, sizes: '600x600' },
+        ],
+      });
+      expect(setActionHandler.mock.calls.map(([action]) => action)).toEqual([
+        'play',
+        'pause',
+        'seekbackward',
+        'seekforward',
+        'seekto',
+      ]);
+
+      // Space from the page (not the focused episode button) pauses and resumes
+      expect(fireEvent.keyDown(document.body, { key: ' ', cancelable: true })).toBe(false);
+      expect(pause).toHaveBeenCalledTimes(1);
+      fireEvent.keyDown(document.body, { key: ' ' });
+      expect(play).toHaveBeenCalledTimes(2);
+
+      // Typing a search does neither
+      fireEvent.keyDown(screen.getByRole('searchbox'), { key: ' ' });
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('group')).toHaveTextContent('Shortcuts for the keyboard');
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+      pausedGetter.mockRestore();
+      delete (navigator as { mediaSession?: unknown }).mediaSession;
+      delete (window as { MediaMetadata?: unknown }).MediaMetadata;
+    }
+  });
+
   test("plays another podcast's episode that shares a guid with the one playing", async () => {
     let paused = true;
     const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {

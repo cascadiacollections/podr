@@ -9,6 +9,7 @@
     "/lib/",
     "/lib-commonjs/",
     "/src/ui/__tests__/setup.ts",
+    "/src/ui/__tests__/fakeAudio.ts",
     "/webpack-plugins/"
   ],
   "transformIgnorePatterns": [

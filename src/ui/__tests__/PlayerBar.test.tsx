@@ -97,4 +97,31 @@ describe('PlayerBar', () => {
       'https://cdn.example.com/art.jpg'
     );
   });
+  it('lists the keyboard shortcuts in a disclosure', () => {
+    const audioRef = createRef<HTMLAudioElement>();
+    const { container } = render(
+      <PlayerBar
+        audioRef={audioRef}
+        nowPlaying={{
+          guid: 'episode-1',
+          feedUrl: 'https://feeds.example/history',
+          title: 'The Great Fire of London',
+          podcastName: 'The Rest Is History',
+          artworkUrl: '',
+        }}
+      />
+    );
+
+    const summary = container.querySelector('.player-bar__keys summary');
+    expect(summary).toHaveTextContent('Shortcuts for the keyboard');
+
+    const items = [...container.querySelectorAll('.player-bar__keys li')].map(
+      item => item.textContent
+    );
+    expect(items).toEqual([
+      'Space Play or pause',
+      '←Left arrow Back 15 seconds',
+      '→Right arrow Forward 30 seconds',
+    ]);
+  });
 });
