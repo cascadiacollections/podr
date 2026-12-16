@@ -25,9 +25,11 @@ import { Search } from './Search';
 import { SiteFooter } from './SiteFooter';
 import { useEpisodePlayer } from './useEpisodePlayer';
 import { useMediaSession } from './useMediaSession';
+import { usePlaybackSpeed } from './usePlaybackSpeed';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
 import { usePodcastLibrary } from './usePodcastLibrary';
 import { usePodcastNavigation } from './usePodcastNavigation';
+import { useResumePosition } from './useResumePosition';
 import { useStoredSignal } from './useStoredSignal';
 
 const NO_EPISODES = EMPTY_ARRAY;
@@ -111,9 +113,12 @@ const AppShell = (): JSX.Element => {
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
   const playing = nowPlaying.value;
 
-  // The lock screen and notification controls, and Space and the arrow keys
+  // The lock screen and notification controls, and Space, the arrows, < and >
+  const playbackSpeed = usePlaybackSpeed(audioRef);
   useMediaSession(audioRef, playing);
-  usePlayerShortcuts(audioRef, Boolean(playing));
+  usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
+  // Where this podcast's episodes were left, for the hints on their rows
+  const resumePositions = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
 
   // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const currentGuid =
@@ -195,6 +200,7 @@ const AppShell = (): JSX.Element => {
             isFavorite={isSelectedFavorite}
             error={feedError}
             currentGuid={currentGuid}
+            resumePositions={resumePositions}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}
@@ -215,7 +221,13 @@ const AppShell = (): JSX.Element => {
 
       <SiteFooter />
 
-      <PlayerBar audioRef={audioRef} nowPlaying={nowPlaying.value} />
+      <PlayerBar
+        audioRef={audioRef}
+        nowPlaying={nowPlaying.value}
+        speed={playbackSpeed.speed}
+        onCycleSpeed={playbackSpeed.cycle}
+        speedAnnouncement={playbackSpeed.announcement}
+      />
     </div>
   );
 };

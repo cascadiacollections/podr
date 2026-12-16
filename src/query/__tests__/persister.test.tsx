@@ -14,9 +14,9 @@ import { renderHook, waitFor } from '@testing-library/preact';
 import { ComponentChildren } from 'preact';
 
 import { IFeedItem } from '../../ui/Result';
+import { isQuotaError } from '../../utils/storage';
 import {
   createPodrQueryPersister,
-  isQuotaError,
   MAX_SAVE_ATTEMPTS,
   serializePersistedClient,
   shrinkPersistedClient,

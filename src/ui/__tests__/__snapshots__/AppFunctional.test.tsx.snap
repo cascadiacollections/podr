@@ -210,6 +210,33 @@ exports[`App component loads top podcasts on mount 1`] = `
         controls=""
         preload="none"
       />
+      <button
+        class="player-bar__speed"
+        type="button"
+      >
+        <span
+          class="visually-hidden"
+        >
+          Playback speed 
+        </span>
+        1
+        <span
+          aria-hidden="true"
+        >
+          ×
+        </span>
+        <span
+          class="visually-hidden"
+        >
+           times
+        </span>
+      </button>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
       <details
         class="player-bar__keys"
       >
@@ -275,6 +302,38 @@ exports[`App component loads top podcasts on mount 1`] = `
               Forward 
               30
                seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &lt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Less than
+                </span>
+              </kbd>
+               
+              Slower
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &gt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Greater than
+                </span>
+              </kbd>
+               
+              Faster
             </li>
           </ul>
           <p
@@ -505,6 +564,33 @@ exports[`App component renders without crashing 1`] = `
         controls=""
         preload="none"
       />
+      <button
+        class="player-bar__speed"
+        type="button"
+      >
+        <span
+          class="visually-hidden"
+        >
+          Playback speed 
+        </span>
+        1
+        <span
+          aria-hidden="true"
+        >
+          ×
+        </span>
+        <span
+          class="visually-hidden"
+        >
+           times
+        </span>
+      </button>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
       <details
         class="player-bar__keys"
       >
@@ -570,6 +656,38 @@ exports[`App component renders without crashing 1`] = `
               Forward 
               30
                seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &lt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Less than
+                </span>
+              </kbd>
+               
+              Slower
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &gt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Greater than
+                </span>
+              </kbd>
+               
+              Faster
             </li>
           </ul>
           <p

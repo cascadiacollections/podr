@@ -21,6 +21,21 @@ export function getLocalStorage(
   }
 }
 
+/** Whether a storage write failed for lack of room, as each engine reports it. */
+export function isQuotaError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  const { name, code } = error as { name?: unknown; code?: unknown };
+  return (
+    name === 'QuotaExceededError' ||
+    name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    code === 22 ||
+    code === 1014
+  );
+}
+
 export function readStoredJson<T>(key: string, fallback: T): T {
   const localStorage = getLocalStorage();
 

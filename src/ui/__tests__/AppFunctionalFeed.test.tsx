@@ -695,6 +695,111 @@ describe('App episode fetching', () => {
     }
   });
 
+  test('plays at the chosen speed, and picks an episode up where it was left', async () => {
+    let paused = true;
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      paused = false;
+      this.dispatchEvent(new Event('play'));
+      return Promise.resolve();
+    });
+    const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      paused = true;
+      this.dispatchEvent(new Event('pause'));
+    });
+    const pausedGetter = jest
+      .spyOn(HTMLMediaElement.prototype, 'paused', 'get')
+      .mockImplementation(() => paused);
+
+    localStorage.setItem('podr_playback_speed', '1.5');
+    localStorage.setItem(
+      'podr_resume_positions',
+      JSON.stringify([[`${STORED_FEED.feedUrl} resume-1`, 754]])
+    );
+    global.fetch = mockFetchWithFeed({
+      status: 'ok',
+      items: [
+        {
+          guid: 'resume-1',
+          title: 'Resumed Episode',
+          description: 'plain',
+          pubDate: '2026-02-02',
+          enclosure: { link: 'https://cdn.example.com/resume.mp3', duration: 3600 },
+        },
+        {
+          guid: 'fresh-1',
+          title: 'Fresh Episode',
+          description: 'plain',
+          pubDate: '2026-02-01',
+          enclosure: { link: 'https://cdn.example.com/fresh.mp3', duration: 3600 },
+        },
+      ],
+    });
+
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
+
+      // The row says where the episode resumes, as part of its description
+      const resumed = await screen.findByRole('button', { name: 'Play Resumed Episode' });
+      expect(resumed).toHaveAccessibleDescription(/Resume at 12:34$/);
+      expect(
+        screen.getByRole('button', { name: 'Play Fresh Episode' })
+      ).not.toHaveAccessibleDescription(/Resume/);
+
+      fireEvent.click(resumed);
+      const audio = document.querySelector('audio') as HTMLAudioElement;
+      // The saved speed, from the first episode on
+      expect(audio.playbackRate).toBe(1.5);
+      expect(audio.defaultPlaybackRate).toBe(1.5);
+
+      // The metadata arrives and playback moves to where it was left
+      fireEvent(audio, new Event('loadedmetadata'));
+      expect(audio.currentTime).toBe(754);
+
+      // The speed button cycles and says so
+      fireEvent.click(screen.getByRole('button', { name: 'Playback speed 1.5 times' }));
+      expect(audio.playbackRate).toBe(1.75);
+      expect(localStorage.getItem('podr_playback_speed')).toBe('1.75');
+      expect(screen.getByText('Playback speed 1.75 times')).toHaveAttribute('role', 'status');
+
+      // > from the page steps up, and stops at 2×
+      fireEvent.keyDown(document.body, { key: '>', shiftKey: true });
+      fireEvent.keyDown(document.body, { key: '>', shiftKey: true });
+      expect(audio.playbackRate).toBe(2);
+      expect(screen.getByRole('button', { name: 'Playback speed 2 times' })).toBeInTheDocument();
+      expect(screen.getByText('Playback speed 2 times, the fastest')).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: '<', shiftKey: true });
+      expect(audio.playbackRate).toBe(1.75);
+
+      // Listening on, then pausing, keeps the new place
+      audio.currentTime = 1000;
+      fireEvent(audio, new Event('timeupdate'));
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Pause or resume Resumed Episode (now playing)' })
+      );
+      expect(JSON.parse(localStorage.getItem('podr_resume_positions') ?? '[]')).toEqual([
+        [`${STORED_FEED.feedUrl} resume-1`, 1000],
+      ]);
+
+      // Another episode plays from its start, and the first one's row shows its new place
+      fireEvent.click(screen.getByRole('button', { name: 'Play Fresh Episode' }));
+      expect(audio.playbackRate).toBe(1.75);
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Play Resumed Episode' })
+        ).toHaveAccessibleDescription(/Resume at 16:40$/)
+      );
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+      pausedGetter.mockRestore();
+    }
+  });
+
   test("plays another podcast's episode that shares a guid with the one playing", async () => {
     let paused = true;
     const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {

@@ -57,6 +57,8 @@ export interface IPodcastViewProps {
   readonly error?: { readonly message: string; readonly reason?: string };
   /** The episode loaded in the player, highlighted in the list */
   readonly currentGuid?: string;
+  /** Where episodes were left, in seconds by guid */
+  readonly resumePositions?: ReadonlyMap<string, number>;
   readonly onBack: () => void;
   readonly onToggleFavorite: () => void;
   readonly onPlay: (item: IFeedItem) => void;
@@ -77,6 +79,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   isFavorite,
   error,
   currentGuid,
+  resumePositions,
   onBack,
   onToggleFavorite,
   onPlay,
@@ -197,6 +200,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
           onClick={onPlay}
           isLoading={isLoading}
           currentGuid={currentGuid}
+          resumePositions={resumePositions}
           resetKey={feed.feedUrl}
         />
       </section>

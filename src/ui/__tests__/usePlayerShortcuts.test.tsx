@@ -19,8 +19,8 @@ describe('usePlayerShortcuts', () => {
     document.body.replaceChildren();
   });
 
-  const setup = (enabled = true) =>
-    renderHook(() => usePlayerShortcuts({ current: audio }, enabled));
+  const setup = (enabled = true, onSpeedStep?: (direction: 1 | -1) => void) =>
+    renderHook(() => usePlayerShortcuts({ current: audio }, enabled, onSpeedStep));
 
   it('plays and pauses with Space, without scrolling the page', () => {
     setup();
@@ -56,6 +56,7 @@ describe('usePlayerShortcuts', () => {
     expect(press(target, ' ')).toBe(true);
     expect(press(target, 'ArrowLeft')).toBe(true);
     expect(press(target, 'ArrowRight')).toBe(true);
+    expect(press(target, '>', { shiftKey: true })).toBe(true);
 
     expect(audio.play).not.toHaveBeenCalled();
     expect(audio.currentTime).toBe(600);
@@ -88,6 +89,44 @@ describe('usePlayerShortcuts', () => {
     expect(press(document.body, ' ', modifiers)).toBe(true);
     expect(audio.currentTime).toBe(600);
     expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  it('slows down with < and speeds up with >, typed with Shift or without', () => {
+    const onSpeedStep = jest.fn();
+    setup(true, onSpeedStep);
+
+    // US layout: Shift with the comma and period keys
+    expect(press(document.body, '<', { shiftKey: true, code: 'Comma' })).toBe(false);
+    expect(press(document.body, '>', { shiftKey: true, code: 'Period' })).toBe(false);
+    // German layout: < has a key of its own
+    expect(press(document.body, '<', { code: 'IntlBackslash' })).toBe(false);
+    expect(onSpeedStep.mock.calls).toEqual([[-1], [1], [-1]]);
+
+    // Comma and period themselves are not shortcuts
+    expect(press(document.body, ',')).toBe(true);
+    expect(press(document.body, '.')).toBe(true);
+    // Neither is Shift with another key
+    expect(press(document.body, 'ArrowRight', { shiftKey: true })).toBe(true);
+    expect(onSpeedStep).toHaveBeenCalledTimes(3);
+    expect(audio.currentTime).toBe(600);
+  });
+
+  it('leaves < and > to the page with Ctrl, Alt or Meta, while typing, or with no speed to change', async () => {
+    const onSpeedStep = jest.fn();
+    document.body.innerHTML = '<input type="search" />';
+    const input = document.body.querySelector('input') as HTMLElement;
+    const { unmount } = setup(true, onSpeedStep);
+
+    expect(press(document.body, '>', { shiftKey: true, ctrlKey: true })).toBe(true);
+    expect(press(document.body, '>', { shiftKey: true, altKey: true })).toBe(true);
+    expect(press(document.body, '<', { metaKey: true })).toBe(true);
+    expect(press(input, '<', { shiftKey: true })).toBe(true);
+    expect(onSpeedStep).not.toHaveBeenCalled();
+
+    await act(() => unmount());
+    setup(true);
+    expect(press(document.body, '>', { shiftKey: true })).toBe(true);
+    expect(onSpeedStep).not.toHaveBeenCalled();
   });
 
   it('ignores a held Space, a key already handled, and other keys', () => {

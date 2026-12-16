@@ -2,6 +2,8 @@ import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
 import { useCallback, useId, useMemo } from 'preact/hooks';
 
+import { isResumable } from './resumePositions';
+
 const SECONDS_PER_MINUTE = 60 as const;
 const MINUTES_PER_HOUR = 60 as const;
 
@@ -45,6 +47,19 @@ export function formatDuration(duration: number): string {
   }
 
   return minutes === 0 ? `${hours} hr` : `${hours} hr ${minutes} min`;
+}
+
+/**
+ * Formats a position in an episode as a clock reads it: "4:05", "1:02:09".
+ * @param seconds - Position in seconds, rounded down to the whole second
+ */
+export function formatClock(seconds: number): string {
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const hours = Math.floor(total / (SECONDS_PER_MINUTE * MINUTES_PER_HOUR));
+  const minutes = Math.floor(total / SECONDS_PER_MINUTE) % MINUTES_PER_HOUR;
+  const secs = String(total % SECONDS_PER_MINUTE).padStart(2, '0');
+
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`;
 }
 
 /**
@@ -158,6 +173,8 @@ export interface IResultProps {
    * from {@link episodeDistinguishers}
    */
   readonly distinguisher?: string;
+  /** Where the listener left this episode, in seconds; playing it resumes there */
+  readonly resumeAt?: number;
 }
 
 /**
@@ -177,7 +194,7 @@ export interface IResultProps {
  * pointer target and one tab stop, and the focus ring outlines the row.
  */
 export const Result: FunctionComponent<IResultProps> = memo(
-  ({ onClick, result, isCurrent = false, distinguisher = '' }: IResultProps) => {
+  ({ onClick, result, isCurrent = false, distinguisher = '', resumeAt }: IResultProps) => {
     const { title, pubDate, enclosure, description } = result;
     const shownTitle = episodeTitle(title);
 
@@ -193,7 +210,13 @@ export const Result: FunctionComponent<IResultProps> = memo(
 
     const formattedDate = useMemo(() => formatPubDate(pubDate), [pubDate]);
     const formattedDuration = useMemo(() => formatDuration(enclosureDuration), [enclosureDuration]);
-    const hasMeta = Boolean(formattedDate || formattedDuration);
+    // Not on the episode in the player, whose own controls show where it is.
+    // The feed's length rules out a position the player would not resume.
+    const resumeClock =
+      !isCurrent && isPlayable && resumeAt !== undefined && isResumable(resumeAt, enclosureDuration)
+        ? formatClock(resumeAt)
+        : '';
+    const hasMeta = Boolean(formattedDate || formattedDuration || resumeClock);
 
     // Choosing the loaded episode again pauses or resumes it
     const verb = isCurrent ? 'Pause or resume' : 'Play';
@@ -238,6 +261,17 @@ export const Result: FunctionComponent<IResultProps> = memo(
                 </>
               ) : null}
               {formattedDuration ? <span>{formattedDuration}</span> : null}
+              {resumeClock ? (
+                <>
+                  {formattedDate || formattedDuration ? (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span>{' '}
+                    </>
+                  ) : null}
+                  <span className="episode__resume">Resume at {resumeClock}</span>
+                </>
+              ) : null}
             </span>
           ) : null}
           {description ? <p className="episode__summary">{description}</p> : null}
@@ -262,6 +296,10 @@ export const Result: FunctionComponent<IResultProps> = memo(
     }
 
     if (prevProps.distinguisher !== nextProps.distinguisher) {
+      return false;
+    }
+
+    if (!Object.is(prevProps.resumeAt, nextProps.resumeAt)) {
       return false;
     }
 

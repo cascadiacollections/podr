@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/preact';
 
-import { formatDuration, formatPubDate, Result, IFeedItem } from '../Result';
+import { formatClock, formatDuration, formatPubDate, Result, IFeedItem } from '../Result';
 
 describe('Result component', () => {
   const mockFeedItem: IFeedItem = {
@@ -203,6 +203,81 @@ describe('Result component', () => {
     );
 
     expect(getByRole('button')).not.toHaveAttribute('aria-describedby');
+  });
+
+  test('says where a started episode resumes, as part of its description', () => {
+    const { getByRole, rerender } = render(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} resumeAt={754} />
+      </ol>
+    );
+
+    const button = getByRole('button');
+    const meta = document.getElementById(button.getAttribute('aria-describedby') as string);
+    expect(meta?.textContent).toMatch(/1 hr · Resume at 12:34$/);
+    // The name stays the action and the title
+    expect(button).toHaveAccessibleName('Play Test Episode Title');
+
+    // Not on the episode in the player, nor where it would not resume
+    rerender(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} resumeAt={754} isCurrent />
+      </ol>
+    );
+    expect(document.querySelector('.episode__resume')).toBeNull();
+
+    rerender(
+      <ol>
+        <Result result={mockFeedItem} onClick={jest.fn()} resumeAt={3590} />
+      </ol>
+    );
+    expect(document.querySelector('.episode__resume')).toBeNull();
+
+    rerender(
+      <ol>
+        <Result
+          result={{ ...mockFeedItem, enclosure: { ...mockFeedItem.enclosure, link: '' } }}
+          onClick={jest.fn()}
+          resumeAt={754}
+        />
+      </ol>
+    );
+    expect(document.querySelector('.episode__resume')).toBeNull();
+  });
+
+  test('describes an episode by its resume point alone when that is all there is', () => {
+    const { getByRole } = render(
+      <ol>
+        <Result
+          result={{
+            ...mockFeedItem,
+            pubDate: '',
+            enclosure: { ...mockFeedItem.enclosure, duration: 0 },
+          }}
+          onClick={jest.fn()}
+          resumeAt={4000}
+        />
+      </ol>
+    );
+
+    const button = getByRole('button');
+    expect(
+      document.getElementById(button.getAttribute('aria-describedby') as string)
+    ).toHaveTextContent(/^Resume at 1:06:40$/);
+  });
+});
+
+describe('formatClock', () => {
+  test.each([
+    [0, '0:00'],
+    [-3, '0:00'],
+    [Number.NaN, '0:00'],
+    [9.9, '0:09'],
+    [754, '12:34'],
+    [3600, '1:00:00'],
+    [3725, '1:02:05'],
+  ])('formats %p seconds as %p', (seconds: number, expected: string) => {
+    expect(formatClock(seconds)).toBe(expected);
   });
 });
 
