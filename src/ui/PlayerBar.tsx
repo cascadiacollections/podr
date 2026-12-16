@@ -46,6 +46,10 @@ export interface IPlayerBarProps {
   readonly sleepAnnouncement?: string;
   /** The up-next queue and what its panel can do; without it the bar has no queue */
   readonly upNext?: IPlayerBarUpNext;
+  /** Why the loaded episode is not playing (see useAudioHealth); empty when it is fine */
+  readonly problem?: string;
+  /** Loads the episode again, offered with the problem */
+  readonly onRetry?: () => void;
 }
 
 export interface IPlayerBarUpNext extends IUpNextMenuProps {
@@ -79,6 +83,8 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   onChooseSleep = ignoreSleepChoice,
   sleepAnnouncement = '',
   upNext,
+  problem = '',
+  onRetry,
 }: IPlayerBarProps) => {
   const queue = upNext?.queue ?? NO_QUEUE;
   // Nothing loaded, but something queued: the bar offers the first of it
@@ -87,7 +93,13 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
 
   return (
     <section
-      className={first ? 'player-bar player-bar--idle' : 'player-bar'}
+      className={
+        first
+          ? 'player-bar player-bar--idle'
+          : nowPlaying && problem && onRetry
+            ? 'player-bar player-bar--problem'
+            : 'player-bar'
+      }
       hidden={!shown}
       aria-hidden={shown ? undefined : 'true'}
       aria-label="Episode player"
@@ -106,8 +118,20 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
           {first ? <span className="player-bar__label">Up next: </span> : null}
           {shown?.title}
         </div>
-        <div className="player-bar__subtitle">{shown?.podcastName}</div>
+        {/* In place of the podcast's name, inside the polite region, so it is heard */}
+        {nowPlaying && problem ? (
+          <div className="player-bar__problem">{problem}</div>
+        ) : (
+          <div className="player-bar__subtitle">{shown?.podcastName}</div>
+        )}
       </div>
+      {nowPlaying && problem && onRetry ? (
+        <button type="button" className="player-bar__retry" onClick={onRetry}>
+          {/* One hidden span for the whole name: split spans are read with a gap */}
+          <span aria-hidden="true">Try again</span>
+          <span className="visually-hidden">Try again: {episodeTitle(nowPlaying.title)}</span>
+        </button>
+      ) : null}
       {first && upNext ? (
         <button type="button" className="player-bar__start" onClick={upNext.onPlayFirst}>
           <span aria-hidden="true">▶ </span>Play

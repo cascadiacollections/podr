@@ -16,6 +16,7 @@ import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
 import { IFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { readStoredJson, writeStoredJson } from '../utils/storage';
 import { fetchPodcastFeed, IPodcastFeedData } from './fetchPodcasts';
+import { refetchIfFailed } from './queryClient';
 
 export const FEED_ERROR_MESSAGE = 'Could not load episodes for this podcast. Please try again.';
 
@@ -109,6 +110,8 @@ function rememberFeed(
  * again because the window regained focus hits the service and reparses every
  * description. Reopening the podcast after the cache goes stale still refreshes
  * it, and so does reconnecting. The chart is the query that refreshes on focus.
+ * A feed that failed to load does try again on focus, so coming back to the
+ * page is enough to recover from an outage.
  */
 export function usePodcastFeedQuery(
   selectedFeed: Signal<IFeed | null>,
@@ -141,7 +144,7 @@ export function usePodcastFeedQuery(
       return fetchPodcastFeed(feed, signal);
     },
     enabled: Boolean(feedUrl),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: refetchIfFailed,
     initialData: hasStored
       ? {
           episodes: stored.episodes,

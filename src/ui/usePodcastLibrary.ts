@@ -3,6 +3,7 @@ import { useCallback } from 'preact/hooks';
 
 import { trackEvent } from '../utils/analytics';
 import { IFeed } from '../utils/AppContext';
+import { redactUrl } from '../utils/redactUrl';
 
 /**
  * Adds or removes a podcast from the saved library, matched by feed URL.
@@ -26,7 +27,8 @@ export const usePodcastLibrary = (
 
       trackEvent('Feed', {
         eventAction: wasFavorite ? 'unfavorite' : 'favorite',
-        eventLabel: feed.feedUrl,
+        // A private feed's address is its password
+        eventLabel: redactUrl(feed.feedUrl),
         transport: 'beacon',
       });
     },

@@ -62,6 +62,75 @@ export function formatClock(seconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`;
 }
 
+/** ISO 8601, as the feed service writes dates it could read: 2026-01-02[T03:04[:05[.678]]][Z|±hh[:]mm] */
+const ISO_PUB_DATE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
+
+/** RFC 822/2822, as RSS writes them: [Mon, ]2 Jan 2006[ 15:04[:05][ +0000|GMT]] */
+const RFC_PUB_DATE =
+  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:[+-]\d{4}|[a-z]{1,5}))?)?$/i;
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Whether the parts name a real day and time, before the engine rolls Feb 30 into March. */
+function isCalendarDate(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number
+): boolean {
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  return (
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysInMonth &&
+    hour <= 23 &&
+    minute <= 59 &&
+    second <= 59
+  );
+}
+
+/**
+ * Reads a feed's publication date, strictly. The engine's own parser takes
+ * nearly anything: "Episode 12" is December 2001, "+12026" a five-digit year,
+ * and Feb 30 rolls into March. Only an ISO 8601 or RFC 822 date with a
+ * four-digit year and a real day is read.
+ * @param value - The date as given by the feed
+ * @returns The date, or undefined when the field is not one
+ */
+export function parsePubDate(value: string): Date | undefined {
+  if (!value || typeof value !== 'string') {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+  const iso = ISO_PUB_DATE.exec(trimmed);
+  const rfc = iso ? null : RFC_PUB_DATE.exec(trimmed);
+  let parts: number[];
+
+  if (iso) {
+    parts = [iso[1], iso[2], iso[3], iso[4], iso[5], iso[6]].map(part => Number(part ?? 0));
+  } else if (rfc) {
+    const month = MONTHS.indexOf(rfc[2].toLowerCase()) + 1;
+    parts = [rfc[3], String(month), rfc[1], rfc[4], rfc[5], rfc[6]].map(part => Number(part ?? 0));
+  } else {
+    return undefined;
+  }
+
+  const [year, month, day, hour, minute, second] = parts;
+
+  if (!isCalendarDate(year, month, day, hour, minute, second)) {
+    return undefined;
+  }
+
+  const date = new Date(trimmed);
+  return Number.isFinite(date.getTime()) ? date : undefined;
+}
+
 /**
  * Formats a publication date, leaving out the year for this year's episodes
  * @param isoString - The date as given by the feed
@@ -69,13 +138,9 @@ export function formatClock(seconds: number): string {
  * @returns The formatted date, or an empty string when there is none to show
  */
 export function formatPubDate(isoString: string, now: Date = new Date()): string {
-  if (!isoString || typeof isoString !== 'string') {
-    return '';
-  }
+  const date = parsePubDate(isoString);
 
-  const date = new Date(isoString);
-
-  if (!Number.isFinite(date.getTime())) {
+  if (!date) {
     return '';
   }
 
@@ -304,6 +369,8 @@ export const Result: FunctionComponent<IResultProps> = memo(
     }, [result, isPlayed, onTogglePlayed]);
 
     const formattedDate = useMemo(() => formatPubDate(pubDate), [pubDate]);
+    // An RFC 822 date is not a valid datetime attribute; the ISO form is
+    const machineDate = useMemo(() => parsePubDate(pubDate)?.toISOString(), [pubDate]);
     const formattedDuration = useMemo(() => formatDuration(enclosureDuration), [enclosureDuration]);
     // Not on the episode in the player, whose own controls show where it is.
     // The feed's length rules out a position the player would not resume.
@@ -371,7 +438,7 @@ export const Result: FunctionComponent<IResultProps> = memo(
           </button>
           {hasMeta ? (
             <span className="episode__meta" id={metaId}>
-              {formattedDate ? <time dateTime={pubDate}>{formattedDate}</time> : null}
+              {formattedDate ? <time dateTime={machineDate}>{formattedDate}</time> : null}
               {/* Spaces outside the hidden dot, so the description reads "Dec 5 1 hr" */}
               {formattedDate && formattedDuration ? (
                 <>

@@ -4,6 +4,7 @@ import { useCallback } from 'preact/hooks';
 import { trackEvent } from '../utils/analytics';
 import { IFeed } from '../utils/AppContext';
 import { getSecureUrl } from '../utils/helpers';
+import { redactUrl } from '../utils/redactUrl';
 import { INowPlaying } from './PlayerBar';
 import { IFeedItem } from './Result';
 import { episodeKey } from './resumePositions';
@@ -22,7 +23,7 @@ export const toPlayableEpisode = (
 
   if (!url) {
     trackEvent('exception', {
-      description: `audio_missing_enclosure_${item.guid}`,
+      description: `audio_missing_enclosure_${redactUrl(item.guid)}`,
       fatal: false,
     });
     return undefined;
@@ -34,7 +35,7 @@ export const toPlayableEpisode = (
     audioUrl = getSecureUrl(url);
   } catch {
     trackEvent('exception', {
-      description: `audio_unsafe_enclosure_${item.guid}`,
+      description: `audio_unsafe_enclosure_${redactUrl(item.guid)}`,
       fatal: false,
     });
     return undefined;
@@ -67,7 +68,8 @@ export const loadEpisode = (
 ): void => {
   trackEvent('Audio', {
     eventAction: 'play',
-    eventLabel: episode.audioUrl,
+    // Premium and private audio carries its key in the address
+    eventLabel: redactUrl(episode.audioUrl),
     transport: 'beacon',
   });
 
@@ -118,7 +120,7 @@ export const useEpisodePlayer = (
 
         trackEvent('Audio', {
           eventAction: isPlaying ? 'pause' : 'play',
-          eventLabel: episode.audioUrl,
+          eventLabel: redactUrl(episode.audioUrl),
           transport: 'beacon',
         });
 

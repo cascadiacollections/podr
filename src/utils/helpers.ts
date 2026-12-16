@@ -126,6 +126,9 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
   }
 
   const feeds: IFeed[] = [];
+  // The library is keyed by address; a copy saved twice (by two tabs, or with
+  // stray spaces) is restored once
+  const seen = new Set<string>();
 
   for (const entry of payload) {
     if (!isRecord(entry) || typeof entry.feedUrl !== 'string') {
@@ -135,9 +138,11 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
     const feedUrl = entry.feedUrl.trim();
 
     // Only web addresses are opened or sent to the feed service
-    if (!WEB_URL_PATTERN.test(feedUrl)) {
+    if (!WEB_URL_PATTERN.test(feedUrl) || seen.has(feedUrl)) {
       continue;
     }
+
+    seen.add(feedUrl);
 
     const artistName = typeof entry.artistName === 'string' ? entry.artistName.trim() : '';
     const feed: IFeed = {

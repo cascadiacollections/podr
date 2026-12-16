@@ -2,6 +2,7 @@ import { useQuery, UseQueryResult } from '@tanstack/preact-query';
 
 import { APP_CONFIG, ITopPodcast } from '../utils/AppContext';
 import { fetchTopPodcasts, parseTopChart } from './fetchPodcasts';
+import { refetchIfFailed } from './queryClient';
 
 export const TOP_PODCASTS_KEY = ['top-podcasts'] as const;
 
@@ -25,7 +26,7 @@ function inlinedChart(): readonly ITopPodcast[] | undefined {
 /**
  * Top podcasts: the build-time copy when there is one, then the static file,
  * then the API. A constrained connection keeps the copy it already has and
- * skips the background refresh.
+ * skips the background refresh, but still retries a chart that failed.
  */
 export function useTopPodcastsQuery(
   preferSmallArtwork: boolean
@@ -44,7 +45,7 @@ export function useTopPodcastsQuery(
     // is treated as fresh and left alone.
     initialDataUpdatedAt: inlined && !preferSmallArtwork ? 0 : undefined,
     staleTime: preferSmallArtwork ? Infinity : APP_CONFIG.PERFORMANCE.CACHE_TTL_MS,
-    refetchOnWindowFocus: !preferSmallArtwork,
-    refetchOnReconnect: !preferSmallArtwork,
+    refetchOnWindowFocus: preferSmallArtwork ? refetchIfFailed : true,
+    refetchOnReconnect: preferSmallArtwork ? refetchIfFailed : true,
   });
 }
