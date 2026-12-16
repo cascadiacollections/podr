@@ -120,7 +120,12 @@ const AppShell = (): JSX.Element => {
   const playing = nowPlaying.value;
 
   // The lock screen and notification controls, and Space, the arrows, < and >
-  const playbackSpeed = usePlaybackSpeed(audioRef);
+  // Each podcast keeps its own speed
+  const playbackSpeed = usePlaybackSpeed(
+    audioRef,
+    playing?.feedUrl ?? '',
+    playing?.podcastName ?? ''
+  );
   const sleepTimer = useSleepTimer(audioRef);
   // An episode that errors, or never starts, says so in the bar
   const audioHealth = useAudioHealth(audioRef);
