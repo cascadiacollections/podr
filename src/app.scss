@@ -1212,6 +1212,33 @@ button {
   color: var(--text-muted);
 }
 
+.player-bar__problem {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* Beside the transport, outlined so the episode's own play button stays the main one */
+.player-bar__retry {
+  flex: 0 0 auto;
+  min-width: 5.5rem;
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.player-bar__retry:hover {
+  background-color: var(--border);
+}
+
 .player-bar audio {
   flex: 2 1 18rem;
   width: 100%;
@@ -1620,6 +1647,15 @@ button {
 
   .player-bar__queue {
     order: 4;
+  }
+
+  /* On the audio line, which gives up the room for it */
+  .player-bar__retry {
+    order: 3;
+  }
+
+  .player-bar--problem audio {
+    flex-basis: calc(100% - 3.25rem - 5.5rem - 2 * var(--space-3));
   }
 
   /* A fixed width, up to the two digits a full queue needs */

@@ -26,6 +26,7 @@ import { IFeedItem, QueueAction } from './Result';
 import { Search } from './Search';
 import { SiteFooter } from './SiteFooter';
 import { IQueuedEpisode } from './upNext';
+import { useAudioHealth } from './useAudioHealth';
 import { toPlayableEpisode, useEpisodePlayer } from './useEpisodePlayer';
 import { useMediaSession } from './useMediaSession';
 import { usePlaybackSpeed } from './usePlaybackSpeed';
@@ -121,6 +122,8 @@ const AppShell = (): JSX.Element => {
   // The lock screen and notification controls, and Space, the arrows, < and >
   const playbackSpeed = usePlaybackSpeed(audioRef);
   const sleepTimer = useSleepTimer(audioRef);
+  // An episode that errors, or never starts, says so in the bar
+  const audioHealth = useAudioHealth(audioRef);
   usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
   // Where this podcast's episodes were left and which were played, for their rows
   const progress = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
@@ -295,6 +298,8 @@ const AppShell = (): JSX.Element => {
         onChooseSleep={sleepTimer.choose}
         sleepAnnouncement={sleepTimer.announcement}
         upNext={playerUpNext}
+        problem={audioHealth.problem}
+        onRetry={audioHealth.retry}
       />
     </div>
   );

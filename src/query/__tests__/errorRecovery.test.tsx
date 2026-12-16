@@ -95,7 +95,10 @@ function ChartProbe({ constrained }: { readonly constrained: boolean }) {
 
 describe('a failed load retries itself', () => {
   test('the podcast page retries a failed feed when the page is visible again', async () => {
-    global.fetch = jest.fn().mockImplementationOnce(offline).mockImplementation(() => jsonResponse(FEED));
+    global.fetch = jest
+      .fn()
+      .mockImplementationOnce(offline)
+      .mockImplementation(() => jsonResponse(FEED));
 
     render(<FeedProbe />, { wrapper: QueryTestProvider });
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
@@ -107,7 +110,10 @@ describe('a failed load retries itself', () => {
   });
 
   test('the podcast page retries a failed feed when the connection returns', async () => {
-    global.fetch = jest.fn().mockImplementationOnce(offline).mockImplementation(() => jsonResponse(FEED));
+    global.fetch = jest
+      .fn()
+      .mockImplementationOnce(offline)
+      .mockImplementation(() => jsonResponse(FEED));
 
     render(<FeedProbe />, { wrapper: QueryTestProvider });
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
