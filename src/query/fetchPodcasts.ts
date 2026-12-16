@@ -45,10 +45,23 @@ export function renderableTopPodcasts(entries: unknown): readonly ITopPodcast[] 
     return [];
   }
 
-  return entries.filter(
-    (candidate: unknown): candidate is ITopPodcast =>
-      isRecord(candidate) && hasLabel(candidate.title) && hasLabel(candidate.id)
-  );
+  // Cards are keyed by the entry's id, so a podcast listed twice is shown once
+  const seen = new Set<string>();
+
+  return entries.filter((candidate: unknown): candidate is ITopPodcast => {
+    if (!isRecord(candidate) || !hasLabel(candidate.title) || !hasLabel(candidate.id)) {
+      return false;
+    }
+
+    const id = (candidate.id as { readonly label: string }).label;
+
+    if (seen.has(id)) {
+      return false;
+    }
+
+    seen.add(id);
+    return true;
+  });
 }
 
 async function readTopChart(response: Response): Promise<readonly ITopPodcast[]> {
@@ -136,11 +149,15 @@ export async function fetchPodcastSearch(
   const json = (await response.json()) as ISearchResponse;
   const results = json?.results ?? [];
   const feeds: IFeed[] = [];
+  // The catalog can list one feed under two entries, and the HTTPS upgrade
+  // makes http and https copies one address. Cards are keyed by it.
+  const seen = new Set<string>();
 
   for (const entry of results) {
     const feed = toSearchFeed(entry);
 
-    if (feed) {
+    if (feed && !seen.has(feed.feedUrl)) {
+      seen.add(feed.feedUrl);
       feeds.push(feed);
     }
   }
