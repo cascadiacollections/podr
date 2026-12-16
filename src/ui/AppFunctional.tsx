@@ -24,6 +24,8 @@ import { PromoBanner } from './PromoBanner';
 import { Search } from './Search';
 import { SiteFooter } from './SiteFooter';
 import { useEpisodePlayer } from './useEpisodePlayer';
+import { useMediaSession } from './useMediaSession';
+import { usePlayerShortcuts } from './usePlayerShortcuts';
 import { usePodcastLibrary } from './usePodcastLibrary';
 import { usePodcastNavigation } from './usePodcastNavigation';
 import { useStoredSignal } from './useStoredSignal';
@@ -107,8 +109,13 @@ const AppShell = (): JSX.Element => {
   const viewFeed = feedReady && selected && feedData ? presentFeed(selected, feedData) : selected;
   const details = feedReady && feedData ? feedData.details : EMPTY_FEED_DETAILS;
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
-  // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const playing = nowPlaying.value;
+
+  // The lock screen and notification controls, and Space and the arrow keys
+  useMediaSession(audioRef, playing);
+  usePlayerShortcuts(audioRef, Boolean(playing));
+
+  // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const currentGuid =
     playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';

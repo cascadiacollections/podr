@@ -1112,6 +1112,91 @@ button {
   height: 2.5rem;
 }
 
+.player-bar__keys {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.player-bar__keys-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* As tall as the audio controls beside it, well over 24px (WCAG 2.5.8) */
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.player-bar__keys-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.player-bar__keys-toggle:hover,
+.player-bar__keys[open] > .player-bar__keys-toggle {
+  color: var(--text);
+  background-color: var(--surface-sunken);
+}
+
+.player-bar__keys-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-3));
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.875rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-high);
+}
+
+.player-bar__keys-heading {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+}
+
+.player-bar__keys-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-bar__keys-note {
+  margin: var(--space-2) 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.player-bar kbd {
+  display: inline-block;
+  min-width: 2rem;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--space-1);
+}
+
+/* Shortcuts need a keyboard; a phone or tablet without one has no use for them */
+@media (hover: none) and (pointer: coarse) {
+  .player-bar__keys {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   :root {
     /* The bar wraps its transport controls onto a second line here, and the main

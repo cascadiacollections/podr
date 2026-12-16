@@ -210,6 +210,80 @@ exports[`App component loads top podcasts on mount 1`] = `
         controls=""
         preload="none"
       />
+      <details
+        class="player-bar__keys"
+      >
+        <summary
+          class="player-bar__keys-toggle"
+        >
+          Shortcuts
+          <span
+            class="visually-hidden"
+          >
+             for the keyboard
+          </span>
+        </summary>
+        <div
+          class="player-bar__keys-panel"
+        >
+          <p
+            class="player-bar__keys-heading"
+          >
+            Keyboard shortcuts
+          </p>
+          <ul
+            class="player-bar__keys-list"
+          >
+            <li>
+              <kbd>
+                Space
+              </kbd>
+               Play or pause
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  ←
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Left arrow
+                </span>
+              </kbd>
+               
+              Back 
+              15
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Right arrow
+                </span>
+              </kbd>
+               
+              Forward 
+              30
+               seconds
+            </li>
+          </ul>
+          <p
+            class="player-bar__keys-note"
+          >
+            Not while typing or using another control.
+          </p>
+        </div>
+      </details>
     </section>
   </div>
 </div>
@@ -431,6 +505,80 @@ exports[`App component renders without crashing 1`] = `
         controls=""
         preload="none"
       />
+      <details
+        class="player-bar__keys"
+      >
+        <summary
+          class="player-bar__keys-toggle"
+        >
+          Shortcuts
+          <span
+            class="visually-hidden"
+          >
+             for the keyboard
+          </span>
+        </summary>
+        <div
+          class="player-bar__keys-panel"
+        >
+          <p
+            class="player-bar__keys-heading"
+          >
+            Keyboard shortcuts
+          </p>
+          <ul
+            class="player-bar__keys-list"
+          >
+            <li>
+              <kbd>
+                Space
+              </kbd>
+               Play or pause
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  ←
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Left arrow
+                </span>
+              </kbd>
+               
+              Back 
+              15
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Right arrow
+                </span>
+              </kbd>
+               
+              Forward 
+              30
+               seconds
+            </li>
+          </ul>
+          <p
+            class="player-bar__keys-note"
+          >
+            Not while typing or using another control.
+          </p>
+        </div>
+      </details>
     </section>
   </div>
 </div>

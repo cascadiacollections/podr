@@ -1,6 +1,7 @@
-import { FunctionComponent, Ref } from 'preact';
+import { FunctionComponent, JSX, Ref } from 'preact';
 
 import { Artwork } from './Artwork';
+import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from './playerControls';
 
 /**
  * The episode currently loaded into the player
@@ -16,6 +17,8 @@ export interface INowPlaying {
   readonly title: string;
   readonly podcastName: string;
   readonly artworkUrl: string;
+  /** A larger copy of the artwork for the lock screen, where the podcast has one */
+  readonly largeArtworkUrl?: string;
 }
 
 export interface IPlayerBarProps {
@@ -65,6 +68,43 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
         preload="none"
         aria-label={nowPlaying ? `Player for ${nowPlaying.title}` : 'Episode player'}
       />
+      <PlayerShortcutsHelp />
     </section>
   );
 };
+
+/**
+ * Lists the player's keyboard shortcuts (see usePlayerShortcuts). A native
+ * disclosure, so it opens with Enter or Space and needs no script of its own.
+ * Hidden on touch screens, which have no keyboard to use them with.
+ */
+const PlayerShortcutsHelp = (): JSX.Element => (
+  <details className="player-bar__keys">
+    <summary className="player-bar__keys-toggle">
+      Shortcuts<span className="visually-hidden"> for the keyboard</span>
+    </summary>
+    <div className="player-bar__keys-panel">
+      <p className="player-bar__keys-heading">Keyboard shortcuts</p>
+      <ul className="player-bar__keys-list">
+        <li>
+          <kbd>Space</kbd> Play or pause
+        </li>
+        <li>
+          <kbd>
+            <span aria-hidden="true">←</span>
+            <span className="visually-hidden">Left arrow</span>
+          </kbd>{' '}
+          Back {SKIP_BACK_SECONDS} seconds
+        </li>
+        <li>
+          <kbd>
+            <span aria-hidden="true">→</span>
+            <span className="visually-hidden">Right arrow</span>
+          </kbd>{' '}
+          Forward {SKIP_FORWARD_SECONDS} seconds
+        </li>
+      </ul>
+      <p className="player-bar__keys-note">Not while typing or using another control.</p>
+    </div>
+  </details>
+);

@@ -191,6 +191,7 @@ describe('useEpisodePlayer with episodes it cannot play', () => {
       title: 'Ep',
       podcastName: '',
       artworkUrl: '',
+      largeArtworkUrl: '',
     });
   });
 

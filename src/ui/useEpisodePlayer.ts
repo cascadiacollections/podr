@@ -80,6 +80,7 @@ export const useEpisodePlayer = (
         title: item.title,
         podcastName: podcast?.collectionName ?? '',
         artworkUrl: podcast?.artworkUrl100 ?? '',
+        largeArtworkUrl: podcast?.artworkUrl600 ?? '',
       };
 
       if (audio) {
