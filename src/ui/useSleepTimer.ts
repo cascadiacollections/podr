@@ -21,6 +21,13 @@ export interface ISleepTimer {
   /** What the player's status region says after the timer is set, cleared or ends */
   readonly announcement: string;
   readonly choose: (choice: SleepTimerChoice) => void;
+  /**
+   * Whether an `ended` event is one the timer stops playback at: true while
+   * "End of episode" is chosen, and for the event that ended the timer, which
+   * by then is back to 'off'. Anything else that acts on an episode ending
+   * (the up-next queue) asks first, whichever of them hears the event first.
+   */
+  readonly holdsEpisodeEnd: (event: Event) => boolean;
 }
 
 /** How often a running timer checks the clocks when nothing else asks it to */
@@ -53,8 +60,9 @@ const setVolume = (audio: HTMLAudioElement, volume: number): void => {
  * which only starts again from a tap, and a timer that came back would count
  * down over silence or cut short a session the listener chose to start again.
  *
- * "End of episode" pauses at the end of whatever episode is playing then.
- * Today the player stops there anyway; it matters once episodes play on.
+ * "End of episode" pauses at the end of whatever episode is playing then,
+ * and the up-next queue, which asks `holdsEpisodeEnd`, does not start the
+ * next one.
  */
 export const useSleepTimer = (audioRef: {
   readonly current: HTMLAudioElement | null;
@@ -67,6 +75,8 @@ export const useSleepTimer = (audioRef: {
   const countdownRef = useRef<ISleepCountdown | null>(null);
   // The volume the fade started from, while one is under way
   const fadeFromRef = useRef<number | null>(null);
+  // The `ended` event that ended an "End of episode" timer
+  const heldEndRef = useRef<Event | null>(null);
 
   const restoreVolume = useCallback(() => {
     const from = fadeFromRef.current;
@@ -183,10 +193,20 @@ export const useSleepTimer = (audioRef: {
       return undefined;
     }
 
-    audio.addEventListener('ended', finish);
+    const onEnded = (event: Event): void => {
+      heldEndRef.current = event;
+      finish();
+    };
 
-    return () => audio.removeEventListener('ended', finish);
+    audio.addEventListener('ended', onEnded);
+
+    return () => audio.removeEventListener('ended', onEnded);
   }, [audioRef, finish, untilEpisodeEnds]);
 
-  return { choice, minutesLeft, announcement, choose };
+  const holdsEpisodeEnd = useCallback(
+    (event: Event): boolean => choiceRef.current === 'episode' || heldEndRef.current === event,
+    []
+  );
+
+  return { choice, minutesLeft, announcement, choose, holdsEpisodeEnd };
 };

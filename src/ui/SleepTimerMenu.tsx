@@ -1,7 +1,7 @@
 import { JSX } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
 import { describeChoice, SLEEP_TIMER_CHOICES, SleepTimerChoice } from './sleepTimer';
+import { usePanelDisclosure } from './usePanelDisclosure';
 
 export interface ISleepTimerMenuProps {
   readonly choice: SleepTimerChoice;
@@ -61,69 +61,14 @@ export const SleepTimerMenu = ({
   minutesLeft,
   onChoose,
 }: ISleepTimerMenuProps): JSX.Element => {
-  const detailsRef = useRef<HTMLDetailsElement>(null);
-  const toggleRef = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-
-  const close = useCallback((returnFocus: boolean): void => {
-    const details = detailsRef.current;
-
-    if (details?.open) {
-      details.open = false;
-    }
-
-    if (returnFocus) {
-      toggleRef.current?.focus();
-    }
-  }, []);
-
-  // Escape, from the toggle or a choice, closes the panel back to the toggle.
-  // Listened for on the element itself so it works from the first frame, before
-  // the toggle event below has re-rendered anything.
-  useEffect(() => {
-    const details = detailsRef.current;
-
-    if (!details) {
-      return undefined;
-    }
-
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape' && !event.defaultPrevented && details.open) {
-        event.preventDefault();
-        close(true);
-      }
-    };
-
-    details.addEventListener('keydown', onKeyDown);
-
-    return () => details.removeEventListener('keydown', onKeyDown);
-  }, [close]);
-
-  // While it is open, a press anywhere else closes it
-  useEffect(() => {
-    if (!open) {
-      return undefined;
-    }
-
-    const onPointerDown = (event: Event): void => {
-      const details = detailsRef.current;
-
-      if (details && event.target instanceof Node && !details.contains(event.target)) {
-        details.open = false;
-      }
-    };
-
-    document.addEventListener('pointerdown', onPointerDown);
-
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [open]);
+  const { detailsRef, toggleRef, onToggle, close } = usePanelDisclosure();
 
   return (
     <details
       ref={detailsRef}
       className="player-bar__sleep"
       name="player-bar-panel"
-      onToggle={(event: Event) => setOpen((event.currentTarget as HTMLDetailsElement).open)}
+      onToggle={onToggle}
     >
       <summary
         ref={toggleRef}

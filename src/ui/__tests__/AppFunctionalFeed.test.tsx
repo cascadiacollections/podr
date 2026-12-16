@@ -685,10 +685,11 @@ describe('App episode fetching', () => {
       // Typing a search does neither
       fireEvent.keyDown(screen.getByRole('searchbox'), { key: ' ' });
       expect(pause).toHaveBeenCalledTimes(1);
-      // The player bar's disclosures (details are groups): the sleep timer, then the shortcuts
+      // The player bar's disclosures (details are groups): the sleep timer, up next, then the shortcuts
       const disclosures = screen.getAllByRole('group').filter(group => group.tagName === 'DETAILS');
       expect(disclosures.map(group => group.querySelector('summary')?.textContent)).toEqual([
         'Sleep timer, off',
+        'Up next, 0 episodes',
         'Shortcuts for the keyboard',
       ]);
     } finally {
@@ -895,5 +896,91 @@ describe('App episode fetching', () => {
     play.mockRestore();
     pause.mockRestore();
     jest.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockRestore();
+  });
+  test('queues episodes from their rows, keeps them across a reload and plays on', async () => {
+    let paused = true;
+    const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      paused = false;
+      return Promise.resolve();
+    });
+    const pausedGetter = jest
+      .spyOn(HTMLMediaElement.prototype, 'paused', 'get')
+      .mockImplementation(() => paused);
+
+    global.fetch = mockFetchWithFeed({
+      status: 'ok',
+      items: [
+        {
+          guid: 'q-1',
+          title: 'First Episode',
+          pubDate: '2026-02-03 09:00:00',
+          enclosure: { link: 'https://example.com/q1.mp3', duration: 600 },
+        },
+        {
+          guid: 'q-2',
+          title: 'Second Episode',
+          pubDate: '2026-02-02 09:00:00',
+          enclosure: { link: 'https://example.com/q2.mp3', duration: 600 },
+        },
+      ],
+    });
+
+    try {
+      const first = render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: STORED_FEED.collectionName }));
+      await screen.findByText('Second Episode');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Queue options for Second Episode' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add to queue: Second Episode' }));
+
+      await waitFor(() => {
+        expect(
+          screen
+            .getAllByRole('status')
+            .some(region => region.textContent === 'Added Second Episode to the queue')
+        ).toBe(true);
+      });
+      expect(
+        screen.getByRole('button', { name: 'Play Second Episode' })
+      ).toHaveAccessibleDescription(/In queue/);
+      // Nothing is loaded, so the bar offers the queue
+      expect(screen.getByRole('region', { name: 'Episode player' })).toHaveTextContent(
+        'Up next: Second Episode'
+      );
+
+      // Kept across a reload, and played from the bar
+      first.unmount();
+      render(<App />);
+      fireEvent.click(screen.getByRole('button', { name: 'Play up next: Second Episode' }));
+      const audio = document.querySelector('audio') as HTMLAudioElement;
+      expect(audio.getAttribute('src')).toBe('https://example.com/q2.mp3');
+      expect(JSON.parse(localStorage.getItem('podr_up_next') ?? '[]')).toEqual([]);
+
+      // Queued behind the episode playing, it starts when that one ends. The
+      // reload reopened the podcast, which history.state carries.
+      await screen.findByText('First Episode');
+      fireEvent.click(screen.getByRole('button', { name: 'Queue options for First Episode' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Play next: First Episode' }));
+      await waitFor(() => {
+        expect(
+          screen.getByRole('button', { name: 'Play First Episode' })
+        ).toHaveAccessibleDescription(/In queue/);
+      });
+
+      paused = true;
+      fireEvent(audio, new Event('ended'));
+      await waitFor(() => {
+        expect(audio.getAttribute('src')).toBe('https://example.com/q1.mp3');
+      });
+      expect(play).toHaveBeenCalledTimes(2);
+      await waitFor(() => {
+        expect(document.querySelector('.player-bar__queue summary')).toHaveTextContent(
+          'Up next, 0 episodes'
+        );
+      });
+    } finally {
+      play.mockRestore();
+      pausedGetter.mockRestore();
+    }
   });
 });

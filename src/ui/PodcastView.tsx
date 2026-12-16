@@ -6,7 +6,7 @@ import { IFeedDetails } from '../utils/feed';
 import { toSecureHttpUrl } from '../utils/helpers';
 import { Artwork } from './Artwork';
 import { List } from './List';
-import { episodeTitle, IFeedItem } from './Result';
+import { episodeTitle, IFeedItem, QueueAction } from './Result';
 
 /**
  * Artwork shown at 160px, so the 600px source covers high-density displays
@@ -63,6 +63,10 @@ export interface IPodcastViewProps {
   readonly played?: ReadonlySet<string>;
   /** Marks an episode as played or unplayed, by guid; without it rows have no such button */
   readonly onSetPlayed?: (guid: string, played: boolean) => void;
+  /** The guids of this podcast's episodes in the up-next queue */
+  readonly queued?: ReadonlySet<string>;
+  /** Queues an episode or takes it out; without it rows have no queue menu */
+  readonly onQueue?: (item: IFeedItem, action: QueueAction) => void;
   readonly onBack: () => void;
   readonly onToggleFavorite: () => void;
   readonly onPlay: (item: IFeedItem) => void;
@@ -86,6 +90,8 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   resumePositions,
   played,
   onSetPlayed,
+  queued,
+  onQueue,
   onBack,
   onToggleFavorite,
   onPlay,
@@ -226,6 +232,8 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
           resumePositions={resumePositions}
           played={played}
           onTogglePlayed={onSetPlayed ? handleTogglePlayed : undefined}
+          queued={queued}
+          onQueue={onQueue}
           resetKey={feed.feedUrl}
         />
       </section>

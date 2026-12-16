@@ -63,11 +63,27 @@ const setActionHandler = (
  * notification shade, headset buttons and a watch can show and control the
  * episode: title, podcast and artwork, play and pause, skips, and a scrubber
  * that follows the audio element's position.
+ * @param onNextTrack - Plays the next queued episode. Given only while the
+ *   up-next queue holds one, so the "next" button shows only then; the seek
+ *   buttons stay either way.
  */
 export const useMediaSession = (
   audioRef: { readonly current: HTMLAudioElement | null },
-  nowPlaying: INowPlaying | undefined
+  nowPlaying: INowPlaying | undefined,
+  onNextTrack?: () => void
 ): void => {
+  useEffect(() => {
+    const session = getMediaSession();
+
+    if (!session || !onNextTrack) {
+      return undefined;
+    }
+
+    setActionHandler(session, 'nexttrack', () => onNextTrack());
+
+    return () => setActionHandler(session, 'nexttrack', null);
+  }, [onNextTrack]);
+
   useEffect(() => {
     const session = getMediaSession();
 

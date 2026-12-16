@@ -3,8 +3,11 @@ import { FunctionComponent, JSX, Ref } from 'preact';
 import { Artwork } from './Artwork';
 import { formatSpeed } from './playbackSpeed';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from './playerControls';
+import { episodeTitle } from './Result';
 import { SleepTimerChoice } from './sleepTimer';
 import { SleepTimerMenu } from './SleepTimerMenu';
+import { IQueuedEpisode } from './upNext';
+import { IUpNextMenuProps, UpNextMenu } from './UpNextMenu';
 
 /**
  * The episode currently loaded into the player
@@ -41,7 +44,16 @@ export interface IPlayerBarProps {
   readonly onChooseSleep?: (choice: SleepTimerChoice) => void;
   /** Said by a status region after the sleep timer is set, cleared or ends */
   readonly sleepAnnouncement?: string;
+  /** The up-next queue and what its panel can do; without it the bar has no queue */
+  readonly upNext?: IPlayerBarUpNext;
 }
+
+export interface IPlayerBarUpNext extends IUpNextMenuProps {
+  /** Plays the first queued episode, from the bar when nothing is loaded */
+  readonly onPlayFirst: () => void;
+}
+
+const NO_QUEUE: ReadonlyArray<IQueuedEpisode> = [];
 
 const ignoreSleepChoice = (): void => undefined;
 
@@ -49,8 +61,10 @@ const ignoreSleepChoice = (): void => undefined;
  * Persistent playback bar.
  *
  * The audio element is always mounted so playback survives every re-render, but
- * the bar only shows itself once something is loaded - an empty transport control
- * pinned to the bottom of the page was pure noise. Autoplay is intentionally
+ * the bar only shows itself once something is loaded or queued - an empty
+ * transport control pinned to the bottom of the page was pure noise. With
+ * episodes queued and nothing loaded (after a reload, say), it shows the first
+ * of them with a play button and the queue, and none of the transport. Autoplay is intentionally
  * absent: it starts on the click that chose the episode, which is also what
  * mobile browsers require.
  */
@@ -64,27 +78,42 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   sleepMinutesLeft = 0,
   onChooseSleep = ignoreSleepChoice,
   sleepAnnouncement = '',
+  upNext,
 }: IPlayerBarProps) => {
+  const queue = upNext?.queue ?? NO_QUEUE;
+  // Nothing loaded, but something queued: the bar offers the first of it
+  const first = nowPlaying ? undefined : queue[0];
+  const shown = nowPlaying ?? first;
+
   return (
     <section
-      className="player-bar"
-      hidden={!nowPlaying}
-      aria-hidden={nowPlaying ? undefined : 'true'}
+      className={first ? 'player-bar player-bar--idle' : 'player-bar'}
+      hidden={!shown}
+      aria-hidden={shown ? undefined : 'true'}
       aria-label="Episode player"
     >
-      {nowPlaying ? (
+      {shown ? (
         <Artwork
           className="player-bar__artwork"
-          src={nowPlaying.artworkUrl}
+          src={shown.artworkUrl}
           width={44}
           height={44}
           lazy={false}
         />
       ) : null}
       <div className="player-bar__text" aria-live="polite">
-        <div className="player-bar__title">{nowPlaying?.title}</div>
-        <div className="player-bar__subtitle">{nowPlaying?.podcastName}</div>
+        <div className="player-bar__title">
+          {first ? <span className="player-bar__label">Up next: </span> : null}
+          {shown?.title}
+        </div>
+        <div className="player-bar__subtitle">{shown?.podcastName}</div>
       </div>
+      {first && upNext ? (
+        <button type="button" className="player-bar__start" onClick={upNext.onPlayFirst}>
+          <span aria-hidden="true">▶ </span>Play
+          <span className="visually-hidden"> up next: {episodeTitle(first.title)}</span>
+        </button>
+      ) : null}
       {/* Episode media has no caption track to attach. */}
       {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
@@ -117,6 +146,15 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
       <p className="visually-hidden" role="status">
         {sleepAnnouncement}
       </p>
+      {upNext ? (
+        <UpNextMenu
+          queue={queue}
+          onPlayNow={upNext.onPlayNow}
+          onRemove={upNext.onRemove}
+          onMove={upNext.onMove}
+          onClear={upNext.onClear}
+        />
+      ) : null}
       <PlayerShortcutsHelp />
     </section>
   );

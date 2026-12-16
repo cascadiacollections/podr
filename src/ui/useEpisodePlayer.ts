@@ -6,6 +6,85 @@ import { IFeed } from '../utils/AppContext';
 import { getSecureUrl } from '../utils/helpers';
 import { INowPlaying } from './PlayerBar';
 import { IFeedItem } from './Result';
+import { episodeKey } from './resumePositions';
+import { IQueuedEpisode } from './upNext';
+
+/**
+ * Everything the player needs to play one of a podcast's episodes, also what
+ * the up-next queue keeps. Undefined, with the reason reported, when the
+ * episode has no audio or its audio is not a web URL.
+ */
+export const toPlayableEpisode = (
+  item: IFeedItem,
+  podcast: IFeed | null
+): IQueuedEpisode | undefined => {
+  const url: string = item.enclosure.link;
+
+  if (!url) {
+    trackEvent('exception', {
+      description: `audio_missing_enclosure_${item.guid}`,
+      fatal: false,
+    });
+    return undefined;
+  }
+
+  let audioUrl: string;
+
+  try {
+    audioUrl = getSecureUrl(url);
+  } catch {
+    trackEvent('exception', {
+      description: `audio_unsafe_enclosure_${item.guid}`,
+      fatal: false,
+    });
+    return undefined;
+  }
+
+  const feedUrl = podcast?.feedUrl ?? '';
+
+  return {
+    key: episodeKey(feedUrl, item.guid),
+    guid: item.guid,
+    feedUrl,
+    title: item.title,
+    podcastName: podcast?.collectionName ?? '',
+    artworkUrl: podcast?.artworkUrl100 ?? '',
+    largeArtworkUrl: podcast?.artworkUrl600 ?? '',
+    audioUrl,
+  };
+};
+
+/**
+ * Loads an episode into the player and starts it. Playback normally begins
+ * from the click that chose the episode, which is also what mobile browsers
+ * require of a player that does not autoplay; the up-next queue also starts
+ * the next episode when one ends, which browsers allow a page already playing.
+ */
+export const loadEpisode = (
+  audio: HTMLAudioElement | null,
+  nowPlaying: Signal<INowPlaying | undefined>,
+  episode: IQueuedEpisode
+): void => {
+  trackEvent('Audio', {
+    eventAction: 'play',
+    eventLabel: episode.audioUrl,
+    transport: 'beacon',
+  });
+
+  nowPlaying.value = {
+    guid: episode.guid,
+    feedUrl: episode.feedUrl,
+    title: episode.title,
+    podcastName: episode.podcastName,
+    artworkUrl: episode.artworkUrl,
+    largeArtworkUrl: episode.largeArtworkUrl ?? '',
+  };
+
+  if (audio) {
+    audio.src = episode.audioUrl;
+    void audio.play?.()?.catch(() => undefined);
+  }
+};
 
 /**
  * Loads the chosen episode into the persistent audio element.
@@ -22,39 +101,24 @@ export const useEpisodePlayer = (
 
   return useCallback(
     (item: IFeedItem) => {
-      const url: string = item.enclosure.link;
+      const episode = toPlayableEpisode(item, selectedFeed.value);
 
-      if (!url) {
-        trackEvent('exception', {
-          description: `audio_missing_enclosure_${item.guid}`,
-          fatal: false,
-        });
-        return;
-      }
-
-      let secureUrl: string;
-
-      try {
-        secureUrl = getSecureUrl(url);
-      } catch {
-        trackEvent('exception', {
-          description: `audio_unsafe_enclosure_${item.guid}`,
-          fatal: false,
-        });
+      if (!episode) {
         return;
       }
 
       const audio = audioRef.current;
       // Decided by the audio actually loaded, not the guid: guids are only unique
       // within one feed, so another show's episode "1" is a different episode
-      const sameEpisode = Boolean(nowPlaying.value) && audio?.getAttribute('src') === secureUrl;
+      const sameEpisode =
+        Boolean(nowPlaying.value) && audio?.getAttribute('src') === episode.audioUrl;
 
       if (audio && sameEpisode) {
         const isPlaying = !audio.paused;
 
         trackEvent('Audio', {
           eventAction: isPlaying ? 'pause' : 'play',
-          eventLabel: secureUrl,
+          eventLabel: episode.audioUrl,
           transport: 'beacon',
         });
 
@@ -66,29 +130,7 @@ export const useEpisodePlayer = (
         return;
       }
 
-      trackEvent('Audio', {
-        eventAction: 'play',
-        eventLabel: secureUrl,
-        transport: 'beacon',
-      });
-
-      const podcast = selectedFeed.value;
-
-      nowPlaying.value = {
-        guid: item.guid,
-        feedUrl: podcast?.feedUrl ?? '',
-        title: item.title,
-        podcastName: podcast?.collectionName ?? '',
-        artworkUrl: podcast?.artworkUrl100 ?? '',
-        largeArtworkUrl: podcast?.artworkUrl600 ?? '',
-      };
-
-      if (audio) {
-        audio.src = secureUrl;
-        // Playback begins from the click that chose the episode, which is also what
-        // mobile browsers require of a player that does not autoplay
-        void audio.play?.()?.catch(() => undefined);
-      }
+      loadEpisode(audio, nowPlaying, episode);
     },
     [audioRef, nowPlaying, selectedFeed]
   );
