@@ -17,6 +17,10 @@ export interface IListProps {
   readonly currentGuid?: string;
   /** Where episodes were left, in seconds by guid, shown on their rows */
   readonly resumePositions?: ReadonlyMap<string, number>;
+  /** The guids of played episodes, marked on their rows */
+  readonly played?: ReadonlySet<string>;
+  /** Marks an episode as played or unplayed; without it rows have no such button */
+  readonly onTogglePlayed?: (item: IFeedItem, played: boolean) => void;
   /**
    * Identity of the list, usually the podcast's feed URL. Pagination resets
    * when this changes, not when a refresh replaces the episode array.
@@ -56,6 +60,8 @@ export const List: FunctionComponent<IListProps> = memo(
     emptyMessage = LIST_CONFIG.DEFAULT_EMPTY_MESSAGE,
     currentGuid,
     resumePositions,
+    played,
+    onTogglePlayed,
     resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
@@ -90,9 +96,19 @@ export const List: FunctionComponent<IListProps> = memo(
           isCurrent={result.guid === currentGuid}
           distinguisher={distinguishers[index]}
           resumeAt={resumePositions?.get(result.guid)}
+          isPlayed={played?.has(result.guid) ?? false}
+          onTogglePlayed={onTogglePlayed}
         />
       ));
-    }, [visibleResults, onClick, currentGuid, distinguishers, resumePositions]);
+    }, [
+      visibleResults,
+      onClick,
+      currentGuid,
+      distinguishers,
+      resumePositions,
+      played,
+      onTogglePlayed,
+    ]);
 
     return (
       <div aria-busy={isLoading ? 'true' : 'false'}>
@@ -145,6 +161,13 @@ export const List: FunctionComponent<IListProps> = memo(
     }
 
     if (prevProps.resumePositions !== nextProps.resumePositions) {
+      return false;
+    }
+
+    if (
+      prevProps.played !== nextProps.played ||
+      prevProps.onTogglePlayed !== nextProps.onTogglePlayed
+    ) {
       return false;
     }
 

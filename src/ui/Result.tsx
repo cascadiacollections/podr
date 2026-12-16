@@ -175,6 +175,25 @@ export interface IResultProps {
   readonly distinguisher?: string;
   /** Where the listener left this episode, in seconds; playing it resumes there */
   readonly resumeAt?: number;
+  /** Whether the listener finished this episode or marked it as played */
+  readonly isPlayed?: boolean;
+  /**
+   * Marks the episode as played, or unplayed when it is. Without it the row
+   * has no such button.
+   */
+  readonly onTogglePlayed?: (result: IFeedItem, played: boolean) => void;
+}
+
+/**
+ * How far through an episode a position is, as a percentage for the progress
+ * bar, or undefined when the length is unknown
+ */
+export function progressPercent(seconds: number, duration: number): number | undefined {
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(seconds)) {
+    return undefined;
+  }
+
+  return Math.min(100, Math.max(0, Math.round((seconds / duration) * 100)));
 }
 
 /**
@@ -191,10 +210,22 @@ export interface IResultProps {
  * every focus, since feeds put whole show notes there.
  *
  * The button's ::after stretches over the row, so the whole row is still one
- * pointer target and one tab stop, and the focus ring outlines the row.
+ * pointer target, and the focus ring outlines the row. The one other control,
+ * the ✓ that marks the episode as played or unplayed, sits above it at the
+ * row's end, and is named for its episode the same way: "Mark <title> as
+ * played". A played episode says "Played" after its length; one left partway
+ * says where, with a bar showing how far that is when the feed gives a length.
  */
 export const Result: FunctionComponent<IResultProps> = memo(
-  ({ onClick, result, isCurrent = false, distinguisher = '', resumeAt }: IResultProps) => {
+  ({
+    onClick,
+    result,
+    isCurrent = false,
+    distinguisher = '',
+    resumeAt,
+    isPlayed = false,
+    onTogglePlayed,
+  }: IResultProps) => {
     const { title, pubDate, enclosure, description } = result;
     const shownTitle = episodeTitle(title);
 
@@ -208,15 +239,31 @@ export const Result: FunctionComponent<IResultProps> = memo(
       onClick(result);
     }, [result, onClick]);
 
+    const handleTogglePlayed = useCallback(() => {
+      onTogglePlayed?.(result, !isPlayed);
+    }, [result, isPlayed, onTogglePlayed]);
+
     const formattedDate = useMemo(() => formatPubDate(pubDate), [pubDate]);
     const formattedDuration = useMemo(() => formatDuration(enclosureDuration), [enclosureDuration]);
     // Not on the episode in the player, whose own controls show where it is.
     // The feed's length rules out a position the player would not resume.
     const resumeClock =
-      !isCurrent && isPlayable && resumeAt !== undefined && isResumable(resumeAt, enclosureDuration)
+      !isCurrent &&
+      !isPlayed &&
+      isPlayable &&
+      resumeAt !== undefined &&
+      isResumable(resumeAt, enclosureDuration)
         ? formatClock(resumeAt)
         : '';
-    const hasMeta = Boolean(formattedDate || formattedDuration || resumeClock);
+    const progress =
+      resumeClock && resumeAt !== undefined
+        ? progressPercent(resumeAt, enclosureDuration)
+        : undefined;
+    // The player's own controls stand for the episode it holds
+    const showPlayed = isPlayed && !isCurrent && isPlayable;
+    const canMark = Boolean(onTogglePlayed) && isPlayable && !isCurrent;
+    const hasMeta = Boolean(formattedDate || formattedDuration || resumeClock || showPlayed);
+    const metaBeforeStatus = Boolean(formattedDate || formattedDuration);
 
     // Choosing the loaded episode again pauses or resumes it
     const verb = isCurrent ? 'Pause or resume' : 'Play';
@@ -225,12 +272,18 @@ export const Result: FunctionComponent<IResultProps> = memo(
     // the same whether or not a browser spaces out the hidden span.
     const aside = [distinguisher, status].filter(Boolean).join(', ');
     const after = aside ? ` (${aside})` : '';
+    // Named like the play button, so each row's is unique too
+    const markName = `Mark ${shownTitle}${distinguisher ? ` (${distinguisher})` : ''} as ${
+      isPlayed ? 'unplayed' : 'played'
+    }`;
 
     const className = isCurrent
       ? 'episode episode--current'
-      : isPlayable
-        ? 'episode'
-        : 'episode episode--unavailable';
+      : !isPlayable
+        ? 'episode episode--unavailable'
+        : showPlayed
+          ? 'episode episode--played'
+          : 'episode';
 
     return (
       <li className={className}>
@@ -261,21 +314,44 @@ export const Result: FunctionComponent<IResultProps> = memo(
                 </>
               ) : null}
               {formattedDuration ? <span>{formattedDuration}</span> : null}
-              {resumeClock ? (
+              {resumeClock || showPlayed ? (
                 <>
-                  {formattedDate || formattedDuration ? (
+                  {metaBeforeStatus ? (
                     <>
                       {' '}
                       <span aria-hidden="true">·</span>{' '}
                     </>
                   ) : null}
-                  <span className="episode__resume">Resume at {resumeClock}</span>
+                  {resumeClock ? (
+                    <span className="episode__resume">Resume at {resumeClock}</span>
+                  ) : (
+                    <span className="episode__played">
+                      <span aria-hidden="true">✓ </span>Played
+                    </span>
+                  )}
                 </>
               ) : null}
             </span>
           ) : null}
+          {progress !== undefined ? (
+            // The resume time above says the same in words
+            <span className="episode__progress" aria-hidden="true">
+              <span className="episode__progress-fill" style={{ width: `${progress}%` }} />
+            </span>
+          ) : null}
           {description ? <p className="episode__summary">{description}</p> : null}
         </div>
+        {canMark ? (
+          <button
+            type="button"
+            className={isPlayed ? 'episode__mark episode__mark--played' : 'episode__mark'}
+            onClick={handleTogglePlayed}
+            title={isPlayed ? 'Mark unplayed' : 'Mark played'}
+          >
+            <span aria-hidden="true">✓</span>
+            <span className="visually-hidden">{markName}</span>
+          </button>
+        ) : null}
       </li>
     );
   },
@@ -300,6 +376,13 @@ export const Result: FunctionComponent<IResultProps> = memo(
     }
 
     if (!Object.is(prevProps.resumeAt, nextProps.resumeAt)) {
+      return false;
+    }
+
+    if (
+      prevProps.isPlayed !== nextProps.isPlayed ||
+      prevProps.onTogglePlayed !== nextProps.onTogglePlayed
+    ) {
       return false;
     }
 

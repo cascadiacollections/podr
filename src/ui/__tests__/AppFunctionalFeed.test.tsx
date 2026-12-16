@@ -793,6 +793,31 @@ describe('App episode fetching', () => {
           screen.getByRole('button', { name: 'Play Resumed Episode' })
         ).toHaveAccessibleDescription(/Resume at 16:40$/)
       );
+
+      // Marking it played forgets its place, and says so
+      expect(screen.queryByRole('button', { name: /^Mark Fresh Episode/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Resumed Episode as played' }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Play Resumed Episode' })
+        ).toHaveAccessibleDescription(/Played$/)
+      );
+      expect(screen.getByText('Marked Resumed Episode as played')).toHaveAttribute(
+        'role',
+        'status'
+      );
+      expect(JSON.parse(localStorage.getItem('podr_played_episodes') ?? '[]')).toEqual([
+        `${STORED_FEED.feedUrl} resume-1`,
+      ]);
+      expect(JSON.parse(localStorage.getItem('podr_resume_positions') ?? '[]')).toEqual([]);
+
+      // And back
+      fireEvent.click(screen.getByRole('button', { name: 'Mark Resumed Episode as unplayed' }));
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Play Resumed Episode' })
+        ).not.toHaveAccessibleDescription(/Played/)
+      );
     } finally {
       play.mockRestore();
       pause.mockRestore();

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/preact';
+import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';
 import { EMPTY_FEED_DETAILS } from '../../utils/feed';
@@ -82,5 +82,44 @@ describe('PodcastView', () => {
     expect(
       screen.getByRole('button', { name: /^In your library\s?, press to remove$/ })
     ).toBeInTheDocument();
+  });
+
+  test('marks episodes played and unplayed, and says so in a live region', () => {
+    const onSetPlayed = jest.fn();
+    const view = (played: ReadonlySet<string>) => (
+      <PodcastView
+        feed={FEED}
+        details={EMPTY_FEED_DETAILS}
+        episodes={ONE_EPISODE}
+        isLoading={false}
+        isFavorite={false}
+        played={played}
+        onSetPlayed={onSetPlayed}
+        onBack={jest.fn()}
+        onToggleFavorite={jest.fn()}
+        onPlay={jest.fn()}
+      />
+    );
+    const announcement = (): HTMLElement | undefined =>
+      screen
+        .getAllByRole('status')
+        .find((region: HTMLElement) => (region.textContent ?? '').startsWith('Marked '));
+    const { rerender } = render(view(new Set()));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Episode One as played' }));
+    expect(onSetPlayed).toHaveBeenLastCalledWith('one', true);
+    expect(announcement()).toHaveTextContent('Marked Episode One as played');
+    // Outside the busy list, so it is heard while the list refreshes
+    expect(announcement()?.closest('[aria-busy]')).toBeNull();
+
+    rerender(view(new Set(['one'])));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Episode One as unplayed' }));
+    expect(onSetPlayed).toHaveBeenLastCalledWith('one', false);
+    expect(announcement()).toHaveTextContent('Marked Episode One as unplayed');
+  });
+
+  test('offers no mark button when played state cannot be kept', () => {
+    renderView({ isLoading: false, episodes: ONE_EPISODE });
+    expect(screen.queryByRole('button', { name: /^Mark / })).toBeNull();
   });
 });
