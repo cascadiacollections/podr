@@ -1,6 +1,13 @@
 import { fireEvent, render } from '@testing-library/preact';
 
-import { formatClock, formatDuration, formatPubDate, Result, IFeedItem } from '../Result';
+import {
+  formatClock,
+  formatDuration,
+  formatPubDate,
+  progressPercent,
+  Result,
+  IFeedItem,
+} from '../Result';
 
 describe('Result component', () => {
   const mockFeedItem: IFeedItem = {
@@ -264,6 +271,144 @@ describe('Result component', () => {
     expect(
       document.getElementById(button.getAttribute('aria-describedby') as string)
     ).toHaveTextContent(/^Resume at 1:06:40$/);
+  });
+});
+
+const PLAYABLE: IFeedItem = {
+  guid: 'ep',
+  title: 'Test Episode Title',
+  description: '',
+  pubDate: '',
+  enclosure: { duration: 3600, link: 'https://example.com/episode.mp3' },
+};
+const NO_AUDIO: IFeedItem = { ...PLAYABLE, enclosure: { ...PLAYABLE.enclosure, link: '' } };
+const NO_LENGTH: IFeedItem = { ...PLAYABLE, enclosure: { ...PLAYABLE.enclosure, duration: 0 } };
+
+describe('played episodes', () => {
+  const renderRow = (props: Partial<Parameters<typeof Result>[0]> = {}) =>
+    render(
+      <ol>
+        <Result result={PLAYABLE} onClick={jest.fn()} onTogglePlayed={jest.fn()} {...props} />
+      </ol>
+    );
+
+  test('says a played episode was played, as part of its description', () => {
+    const { getByRole } = renderRow({ isPlayed: true });
+
+    const button = getByRole('button', { name: 'Play Test Episode Title' });
+    // The dot and the ✓ are hidden: heard as "1 hr Played"
+    expect(button).toHaveAccessibleDescription('1 hr Played');
+    expect(button.closest('li')).toHaveClass('episode--played');
+  });
+
+  test('shows "Played" rather than a resume point', () => {
+    const { container } = renderRow({ isPlayed: true, resumeAt: 754 });
+
+    expect(container.querySelector('.episode__resume')).toBeNull();
+    expect(container.querySelector('.episode__progress')).toBeNull();
+    expect(container.querySelector('.episode__played')).toHaveTextContent('Played');
+  });
+
+  test('names the mark button for its episode and what it will do', () => {
+    const { getByRole, rerender } = renderRow();
+    expect(getByRole('button', { name: 'Mark Test Episode Title as played' })).toBeInTheDocument();
+
+    rerender(
+      <ol>
+        <Result result={PLAYABLE} onClick={jest.fn()} onTogglePlayed={jest.fn()} isPlayed />
+      </ol>
+    );
+    expect(
+      getByRole('button', { name: 'Mark Test Episode Title as unplayed' })
+    ).toBeInTheDocument();
+
+    // A title another episode shares is told apart as the play button tells it
+    rerender(
+      <ol>
+        <Result
+          result={PLAYABLE}
+          onClick={jest.fn()}
+          onTogglePlayed={jest.fn()}
+          distinguisher="2 of 3"
+        />
+      </ol>
+    );
+    expect(
+      getByRole('button', { name: 'Mark Test Episode Title (2 of 3) as played' })
+    ).toBeInTheDocument();
+  });
+
+  test('marks the episode played, or unplayed when it is, without playing it', () => {
+    const onClick = jest.fn();
+    const onTogglePlayed = jest.fn();
+    const { getByRole, rerender } = renderRow({ onClick, onTogglePlayed });
+
+    fireEvent.click(getByRole('button', { name: /^Mark .* as played$/ }));
+    expect(onTogglePlayed).toHaveBeenLastCalledWith(PLAYABLE, true);
+
+    rerender(
+      <ol>
+        <Result result={PLAYABLE} onClick={onClick} onTogglePlayed={onTogglePlayed} isPlayed />
+      </ol>
+    );
+    fireEvent.click(getByRole('button', { name: /^Mark .* as unplayed$/ }));
+    expect(onTogglePlayed).toHaveBeenLastCalledWith(PLAYABLE, false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test('has no mark button on the episode in the player, one without audio, or without a handler', () => {
+    const { queryByRole, rerender } = renderRow({ isCurrent: true, isPlayed: true });
+    expect(queryByRole('button', { name: /^Mark / })).toBeNull();
+    // The player's own controls stand for it
+    expect(document.querySelector('.episode__played')).toBeNull();
+
+    rerender(
+      <ol>
+        <Result result={NO_AUDIO} onClick={jest.fn()} onTogglePlayed={jest.fn()} />
+      </ol>
+    );
+    expect(queryByRole('button', { name: /^Mark / })).toBeNull();
+
+    rerender(
+      <ol>
+        <Result result={PLAYABLE} onClick={jest.fn()} />
+      </ol>
+    );
+    expect(queryByRole('button', { name: /^Mark / })).toBeNull();
+  });
+
+  test('draws how far in a started episode is, hidden from assistive technology', () => {
+    const { container, rerender } = renderRow({ resumeAt: 900 });
+
+    const bar = container.querySelector('.episode__progress');
+    expect(bar).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector<HTMLElement>('.episode__progress-fill')?.style.width).toBe(
+      '25%'
+    );
+
+    // No bar without a length to measure against
+    rerender(
+      <ol>
+        <Result result={NO_LENGTH} onClick={jest.fn()} resumeAt={900} />
+      </ol>
+    );
+    expect(container.querySelector('.episode__progress')).toBeNull();
+    expect(container.querySelector('.episode__resume')).toHaveTextContent('Resume at 15:00');
+  });
+});
+
+describe('progressPercent', () => {
+  test.each([
+    [900, 3600, 25],
+    [0, 3600, 0],
+    [4000, 3600, 100],
+    [-5, 3600, 0],
+    [900, 0, undefined],
+    [900, Number.NaN, undefined],
+    [900, Number.POSITIVE_INFINITY, undefined],
+    [Number.NaN, 3600, undefined],
+  ])('puts %p of %p seconds at %p%%', (seconds: number, duration: number, expected?: number) => {
+    expect(progressPercent(seconds, duration)).toBe(expected);
   });
 });
 

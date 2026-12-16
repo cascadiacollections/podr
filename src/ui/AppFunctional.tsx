@@ -117,8 +117,8 @@ const AppShell = (): JSX.Element => {
   const playbackSpeed = usePlaybackSpeed(audioRef);
   useMediaSession(audioRef, playing);
   usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
-  // Where this podcast's episodes were left, for the hints on their rows
-  const resumePositions = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
+  // Where this podcast's episodes were left and which were played, for their rows
+  const progress = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
 
   // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const currentGuid =
@@ -200,7 +200,9 @@ const AppShell = (): JSX.Element => {
             isFavorite={isSelectedFavorite}
             error={feedError}
             currentGuid={currentGuid}
-            resumePositions={resumePositions}
+            resumePositions={progress.positions}
+            played={progress.played}
+            onSetPlayed={progress.setPlayed}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}

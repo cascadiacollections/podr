@@ -6,7 +6,7 @@ import { IFeedDetails } from '../utils/feed';
 import { toSecureHttpUrl } from '../utils/helpers';
 import { Artwork } from './Artwork';
 import { List } from './List';
-import { IFeedItem } from './Result';
+import { episodeTitle, IFeedItem } from './Result';
 
 /**
  * Artwork shown at 160px, so the 600px source covers high-density displays
@@ -59,6 +59,10 @@ export interface IPodcastViewProps {
   readonly currentGuid?: string;
   /** Where episodes were left, in seconds by guid */
   readonly resumePositions?: ReadonlyMap<string, number>;
+  /** The guids of episodes finished or marked as played */
+  readonly played?: ReadonlySet<string>;
+  /** Marks an episode as played or unplayed, by guid; without it rows have no such button */
+  readonly onSetPlayed?: (guid: string, played: boolean) => void;
   readonly onBack: () => void;
   readonly onToggleFavorite: () => void;
   readonly onPlay: (item: IFeedItem) => void;
@@ -80,12 +84,26 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   error,
   currentGuid,
   resumePositions,
+  played,
+  onSetPlayed,
   onBack,
   onToggleFavorite,
   onPlay,
 }: IPodcastViewProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [shareState, setShareState] = useState<ShareState>('idle');
+  // Said when an episode is marked, since the ✓ only changes colour
+  const [playedAnnouncement, setPlayedAnnouncement] = useState('');
+
+  const handleTogglePlayed = useCallback(
+    (item: IFeedItem, isPlayed: boolean) => {
+      onSetPlayed?.(item.guid, isPlayed);
+      setPlayedAnnouncement(
+        `Marked ${episodeTitle(item.title)} as ${isPlayed ? 'played' : 'unplayed'}`
+      );
+    },
+    [onSetPlayed]
+  );
 
   // A new page deserves a new reading position: move focus to its heading so
   // keyboard and screen reader users start at the podcast, not the old grid
@@ -115,9 +133,10 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
     return () => window.clearTimeout(timer);
   }, [shareState]);
 
-  // A new podcast starts without the last one's confirmation
+  // A new podcast starts without the last one's confirmations
   useEffect(() => {
     setShareState('idle');
+    setPlayedAnnouncement('');
   }, [feed.feedUrl]);
 
   return (
@@ -195,12 +214,18 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
         <p className="visually-hidden" role="status">
           {isLoading ? (episodeCount > 0 ? 'Refreshing episodes…' : 'Loading episodes…') : ''}
         </p>
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+        <p className="visually-hidden" role="status">
+          {playedAnnouncement}
+        </p>
         <List
           results={episodes}
           onClick={onPlay}
           isLoading={isLoading}
           currentGuid={currentGuid}
           resumePositions={resumePositions}
+          played={played}
+          onTogglePlayed={onSetPlayed ? handleTogglePlayed : undefined}
           resetKey={feed.feedUrl}
         />
       </section>

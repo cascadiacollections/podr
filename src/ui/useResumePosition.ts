@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 
+import { isFinished, readPlayedEpisodes, setEpisodePlayed } from './playedEpisodes';
 import { INowPlaying } from './PlayerBar';
 import { seekTo } from './playerControls';
 import {
   clearResumePosition,
   episodeKey,
+  isResumable,
   readResumePosition,
   readResumePositions,
   saveResumePosition,
@@ -17,6 +19,21 @@ export const RESUME_SAVE_INTERVAL_MS = 5000;
 const HAVE_METADATA = 1;
 
 const NO_POSITIONS: ReadonlyMap<string, number> = new Map();
+const NO_PLAYED: ReadonlySet<string> = new Set();
+
+/** How far the listed podcast's episodes have been heard */
+export interface IEpisodeProgress {
+  /** Where episodes were left, in seconds by guid */
+  readonly positions: ReadonlyMap<string, number>;
+  /** The guids of episodes finished or marked as played */
+  readonly played: ReadonlySet<string>;
+  /**
+   * Marks one of the listed episodes as played or unplayed, by guid. Either
+   * way its saved position is forgotten: a played episode is done, and an
+   * unplayed one starts again from the beginning.
+   */
+  readonly setPlayed: (guid: string, played: boolean) => void;
+}
 
 /**
  * Remembers where each episode was left, and plays it from there next time.
@@ -25,27 +42,47 @@ const NO_POSITIONS: ReadonlyMap<string, number> = new Map();
  * it is in the last half minute or past the end. The position is then saved
  * every few seconds while it plays, and at once on pause, when the page is
  * hidden or closed, and when another episode replaces it. Finishing the
- * episode forgets it. Storage that is full, refused or missing only means the
- * position is not kept; playback carries on.
+ * episode, or leaving it in its last half minute, marks it as played and
+ * forgets the position; getting past the first seconds of a played episode
+ * again makes it unplayed. Storage that is full, refused or missing only means
+ * none of this is kept; playback carries on.
  * @param listedFeedUrl - The podcast whose episodes are listed, if any
- * @returns Where that podcast's episodes were left, in seconds by guid. It is
- *   read again when the podcast changes and when a save changes what the list
- *   shows (pause, finishing, switching episodes), not on every periodic save.
+ * @returns Where that podcast's episodes were left and which were played. Both
+ *   are read again when the podcast changes and when a save changes what the
+ *   list shows (pause, finishing, switching episodes, marking one), not on
+ *   every periodic save.
  */
 export const useResumePosition = (
   audioRef: { readonly current: HTMLAudioElement | null },
   nowPlaying: INowPlaying | undefined,
   listedFeedUrl = ''
-): ReadonlyMap<string, number> => {
+): IEpisodeProgress => {
   // Counts the saves the list should see
   const [revision, setRevision] = useState(0);
   const [positions, setPositions] = useState<ReadonlyMap<string, number>>(NO_POSITIONS);
+  const [played, setPlayedGuids] = useState<ReadonlySet<string>>(NO_PLAYED);
 
   // Read in an effect, whose dependencies are kept as written: the React
   // Compiler would drop `revision` from a useMemo whose body does not use it
   useEffect(() => {
     setPositions(listedFeedUrl ? readResumePositions(listedFeedUrl) : NO_POSITIONS);
+    setPlayedGuids(listedFeedUrl ? readPlayedEpisodes(listedFeedUrl) : NO_PLAYED);
   }, [listedFeedUrl, revision]);
+
+  const setPlayed = useCallback(
+    (guid: string, isPlayed: boolean): void => {
+      const key = listedFeedUrl ? episodeKey(listedFeedUrl, guid) : '';
+
+      if (!key) {
+        return;
+      }
+
+      setEpisodePlayed(key, isPlayed);
+      clearResumePosition(key);
+      setRevision((value: number) => value + 1);
+    },
+    [listedFeedUrl]
+  );
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -66,6 +103,16 @@ export const useResumePosition = (
     let lastTime = 0;
     let lastDuration = Number.NaN;
     let savedAt = 0;
+    // What this effect last stored about the episode being played, so the
+    // periodic saves do not read the played list every few seconds
+    let markedPlayed: boolean | undefined;
+
+    const markPlayed = (isPlayed: boolean): void => {
+      if (markedPlayed !== isPlayed) {
+        markedPlayed = isPlayed;
+        setEpisodePlayed(key, isPlayed);
+      }
+    };
 
     const track = (): boolean => {
       if (!restored || !isThisEpisode()) {
@@ -79,6 +126,14 @@ export const useResumePosition = (
 
     const save = (): void => {
       saveResumePosition(key, lastTime, lastDuration);
+
+      if (isFinished(lastTime, lastDuration)) {
+        markPlayed(true);
+      } else if (isResumable(lastTime, lastDuration)) {
+        // Heard again past the first seconds: no longer done with
+        markPlayed(false);
+      }
+
       savedAt = Date.now();
     };
 
@@ -115,6 +170,7 @@ export const useResumePosition = (
       if (restored && isThisEpisode()) {
         lastTime = 0;
         clearResumePosition(key);
+        markPlayed(true);
         setRevision((value: number) => value + 1);
       }
     };
@@ -161,5 +217,5 @@ export const useResumePosition = (
     };
   }, [audioRef, nowPlaying]);
 
-  return positions;
+  return { positions, played, setPlayed };
 };

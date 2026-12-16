@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from '@testing-library/preact';
 
+import { PLAYED_EPISODES_KEY } from '../playedEpisodes';
 import { INowPlaying } from '../PlayerBar';
 import { episodeKey, RESUME_POSITIONS_KEY } from '../resumePositions';
 import { RESUME_SAVE_INTERVAL_MS, useResumePosition } from '../useResumePosition';
@@ -20,6 +21,9 @@ const stored = (): Array<[string, number]> =>
 
 const savedAt = (guid: string): number | undefined =>
   stored().find(([key]) => key === episodeKey(FEED, guid))?.[1];
+
+const playedKeys = (): string[] =>
+  JSON.parse(localStorage.getItem(PLAYED_EPISODES_KEY) ?? '[]') as string[];
 
 const seed = (entries: Array<[string, number]>): void => {
   localStorage.setItem(
@@ -212,13 +216,13 @@ describe('useResumePosition', () => {
     );
     const { result, rerender } = setup(null);
 
-    expect([...result.current]).toEqual([
+    expect([...result.current.positions]).toEqual([
       ['a', 754],
       ['b', 99],
     ]);
 
     rerender({ playing: undefined, feedUrl: '' });
-    expect(result.current.size).toBe(0);
+    expect(result.current.positions.size).toBe(0);
 
     rerender({ playing: episode('a'), feedUrl: FEED });
     await act(() => audio.loadMetadata(3600));
@@ -226,7 +230,113 @@ describe('useResumePosition', () => {
       audio.playTo(900);
       audio.pause();
     });
-    expect(result.current.get('a')).toBe(900);
+    expect(result.current.positions.get('a')).toBe(900);
+  });
+
+  describe('played episodes', () => {
+    it('marks an episode played when it ends, and lists it', async () => {
+      const { result } = setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => audio.playTo(1200));
+
+      await act(() => audio.end());
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+      expect([...result.current.played]).toEqual(['a']);
+    });
+
+    it('counts leaving an episode in its outro as finishing it', async () => {
+      setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => {
+        audio.playTo(3590);
+        audio.pause();
+      });
+
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+    });
+
+    it('makes a played episode unplayed once it is heard again past the start', async () => {
+      localStorage.setItem(PLAYED_EPISODES_KEY, JSON.stringify([episodeKey(FEED, 'a')]));
+      const { result } = setup();
+      expect(result.current.played.has('a')).toBe(true);
+      await act(() => audio.loadMetadata(3600));
+
+      // The first seconds of a replay do not count
+      await act(() => {
+        audio.playTo(5);
+        audio.pause();
+      });
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+
+      await act(() => {
+        audio.playTo(60);
+        audio.pause();
+      });
+      expect(playedKeys()).toEqual([]);
+      expect(result.current.played.has('a')).toBe(false);
+      expect(result.current.positions.get('a')).toBe(60);
+    });
+
+    it('does not read the played list on every periodic save', async () => {
+      setup();
+      await act(() => audio.loadMetadata(3600));
+      // The stand-in's getItem is already a jest.fn, which keeps earlier calls
+      const getItem = jest.spyOn(localStorage, 'getItem');
+      getItem.mockClear();
+
+      for (let second = 100; second <= 130; second += 5) {
+        jest.advanceTimersByTime(RESUME_SAVE_INTERVAL_MS);
+        await act(() => audio.playTo(second));
+      }
+
+      const playedReads = getItem.mock.calls.filter(
+        ([name]: [string]) => name === PLAYED_EPISODES_KEY
+      );
+      expect(playedReads).toHaveLength(1);
+    });
+
+    it('marks a listed episode played or unplayed, forgetting where it was left', async () => {
+      seed([
+        ['b', 754],
+        ['c', 99],
+      ]);
+      const { result } = setup(null);
+      expect(result.current.positions.get('b')).toBe(754);
+
+      await act(() => result.current.setPlayed('b', true));
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'b')]);
+      expect(savedAt('b')).toBeUndefined();
+      expect(result.current.played.has('b')).toBe(true);
+      expect(result.current.positions.has('b')).toBe(false);
+      expect(result.current.positions.get('c')).toBe(99);
+
+      await act(() => result.current.setPlayed('b', false));
+      expect(playedKeys()).toEqual([]);
+      expect(result.current.played.size).toBe(0);
+    });
+
+    it('marks nothing without a listed podcast or a guid', async () => {
+      const { result, rerender } = setup(null, '');
+      await act(() => result.current.setPlayed('b', true));
+      rerender({ playing: undefined, feedUrl: FEED });
+      await act(() => result.current.setPlayed('', true));
+
+      expect(localStorage.getItem(PLAYED_EPISODES_KEY)).toBeNull();
+    });
+
+    it('lists only the open podcast, and nothing without one', async () => {
+      localStorage.setItem(
+        PLAYED_EPISODES_KEY,
+        JSON.stringify([episodeKey(FEED, 'a'), episodeKey('https://other.example/feed', 'z')])
+      );
+      const { result, rerender } = setup(null);
+      expect([...result.current.played]).toEqual(['a']);
+
+      rerender({ playing: undefined, feedUrl: '' });
+      expect(result.current.played.size).toBe(0);
+    });
   });
 
   it('does nothing without an episode or an element', async () => {
@@ -297,7 +407,7 @@ describe('useResumePosition', () => {
         audio.end();
         window.dispatchEvent(new Event('pagehide'));
       });
-      expect(result.current.size).toBe(0);
+      expect(result.current.positions.size).toBe(0);
     });
   });
 
