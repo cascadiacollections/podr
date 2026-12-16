@@ -1,5 +1,5 @@
 import { toSecureHttpUrl } from '../utils/helpers';
-import { getLocalStorage, isQuotaError } from '../utils/storage';
+import { getLocalStorage, isQuotaError, writeStoredJsonOnce } from '../utils/storage';
 import { INowPlaying } from './PlayerBar';
 import { episodeKey } from './resumePositions';
 
@@ -236,4 +236,52 @@ export const moveInQueue = (
   const moved = [...queue];
   [moved[from], moved[to]] = [moved[to], moved[from]];
   return moved;
+};
+
+/**
+ * The queue with one feed's episodes moved to its new address. An episode
+ * queued under both keeps its earlier place, the one that plays sooner.
+ * @returns The new queue, or the same array when nothing changed
+ */
+export const moveFeedInQueue = (
+  queue: ReadonlyArray<IQueuedEpisode>,
+  from: string,
+  to: string
+): ReadonlyArray<IQueuedEpisode> => {
+  if (
+    !from ||
+    !to ||
+    from === to ||
+    !queue.some((entry: IQueuedEpisode) => entry.feedUrl === from)
+  ) {
+    return queue;
+  }
+
+  const seen = new Set<string>();
+  const moved: IQueuedEpisode[] = [];
+
+  for (const entry of queue) {
+    const next =
+      entry.feedUrl === from ? { ...entry, feedUrl: to, key: episodeKey(to, entry.guid) } : entry;
+
+    if (!seen.has(next.key)) {
+      seen.add(next.key);
+      moved.push(next);
+    }
+  }
+
+  return moved;
+};
+
+/**
+ * Moves a feed's queued episodes from its old address to its new one, in one
+ * write. A write that fails, a full disk included, leaves them where they were.
+ * @returns False when the queue still holds them under the old address
+ */
+export const moveFeedUpNext = (from: string, to: string): boolean => {
+  const storage = getLocalStorage();
+  const queue = storage ? readUpNext() : [];
+  const moved = moveFeedInQueue(queue, from, to);
+
+  return !storage || moved === queue || writeStoredJsonOnce(storage, UP_NEXT_KEY, moved);
 };

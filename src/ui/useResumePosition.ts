@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 
+import { currentFeedUrl } from './feedMoves';
 import { isFinished, readPlayedEpisodes, setEpisodePlayed } from './playedEpisodes';
 import { INowPlaying } from './PlayerBar';
 import { seekTo } from './playerControls';
@@ -86,11 +87,15 @@ export const useResumePosition = (
 
   useEffect(() => {
     const audio = audioRef.current;
-    const key = nowPlaying ? episodeKey(nowPlaying.feedUrl, nowPlaying.guid) : '';
 
-    if (!audio || !key) {
+    if (!audio || !nowPlaying || !episodeKey(nowPlaying.feedUrl, nowPlaying.guid)) {
       return undefined;
     }
+
+    // Read at each save: the feed can move to a new address while it plays,
+    // and its saved state moves with it (feedMoves.ts)
+    const { feedUrl, guid } = nowPlaying;
+    const keyNow = (): string => episodeKey(currentFeedUrl(feedUrl), guid);
 
     // Events from the next episode's source, which the click that chose it sets
     // before this effect is cleaned up, are not this episode's
@@ -110,7 +115,7 @@ export const useResumePosition = (
     const markPlayed = (isPlayed: boolean): void => {
       if (markedPlayed !== isPlayed) {
         markedPlayed = isPlayed;
-        setEpisodePlayed(key, isPlayed);
+        setEpisodePlayed(keyNow(), isPlayed);
       }
     };
 
@@ -125,7 +130,7 @@ export const useResumePosition = (
     };
 
     const save = (): void => {
-      saveResumePosition(key, lastTime, lastDuration);
+      saveResumePosition(keyNow(), lastTime, lastDuration);
 
       if (isFinished(lastTime, lastDuration)) {
         markPlayed(true);
@@ -143,7 +148,7 @@ export const useResumePosition = (
       }
 
       restored = true;
-      const position = readResumePosition(key, audio.duration);
+      const position = readResumePosition(keyNow(), audio.duration);
 
       if (position !== undefined) {
         seekTo(audio, position);
@@ -169,7 +174,7 @@ export const useResumePosition = (
     const onEnded = (): void => {
       if (restored && isThisEpisode()) {
         lastTime = 0;
-        clearResumePosition(key);
+        clearResumePosition(keyNow());
         markPlayed(true);
         setRevision((value: number) => value + 1);
       }

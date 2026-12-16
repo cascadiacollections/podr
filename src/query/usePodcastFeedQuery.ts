@@ -11,6 +11,7 @@ import {
   withFeedDetails,
   withResolvedMetadata,
 } from '../ui/appModel';
+import { moveFeedState } from '../ui/feedMoves';
 import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
 import { IFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { readStoredJson, writeStoredJson } from '../utils/storage';
@@ -168,6 +169,9 @@ export function usePodcastFeedQuery(
 
     if (next !== current) {
       if (next.feedUrl !== current.feedUrl) {
+        // Played marks, resume positions and the queue are keyed by the feed's
+        // address: move them before anything reads them under the new one
+        moveFeedState(current.feedUrl, next.feedUrl);
         // Keep the episodes on screen under the new address, and leave them
         // stale so the new address is actually requested.
         queryClient.setQueryData(

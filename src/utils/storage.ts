@@ -64,3 +64,18 @@ export function writeStoredJson(key: string, value: unknown): void {
     // Storage is an optional browser enhancement.
   }
 }
+
+/**
+ * Writes a value once, with no retry and no trimming: on any failure, a full
+ * disk included, storage keeps what it held. For a change that must not cost
+ * the stored data anything, such as moving it under a new name.
+ * @returns Whether the value was stored
+ */
+export function writeStoredJsonOnce(storage: Storage, key: string, value: unknown): boolean {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}

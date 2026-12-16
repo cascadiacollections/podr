@@ -7,6 +7,7 @@ import { JSX } from 'preact';
 // Import modern functional component instead of class component
 import { App } from './ui/AppFunctional';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+import { retryFeedMoves } from './ui/feedMoves';
 import { mountPage } from './ui/mountPage';
 import { NotFound } from './ui/NotFound';
 import { PrivacyPolicy } from './ui/PrivacyPolicy';
@@ -35,6 +36,9 @@ const Page = (): JSX.Element => {
 };
 
 if (typeof window !== 'undefined' && rootEl) {
+  // Episode state a moved feed could not take along last time, before the app reads it
+  retryFeedMoves();
+
   mountPage(
     rootEl,
     <ErrorBoundary>

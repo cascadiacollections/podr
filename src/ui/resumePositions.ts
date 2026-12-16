@@ -1,4 +1,4 @@
-import { getLocalStorage, isQuotaError } from '../utils/storage';
+import { getLocalStorage, isQuotaError, writeStoredJsonOnce } from '../utils/storage';
 
 /**
  * Where each episode was left, so playing it again picks up from there.
@@ -40,6 +40,13 @@ type ResumeEntry = readonly [key: string, seconds: number];
  */
 export const episodeKey = (feedUrl: string, guid: string): string =>
   guid ? `${feedUrl}${KEY_SEPARATOR}${guid}` : '';
+
+/**
+ * An episode key with its feed's address changed from `from` to `to`, as when
+ * the feed permanently moves; any other feed's key as it is.
+ */
+export const movedEpisodeKey = (key: string, from: string, to: string): string =>
+  key.startsWith(`${from}${KEY_SEPARATOR}`) ? `${to}${key.slice(from.length)}` : key;
 
 const isEntry = (value: unknown): value is ResumeEntry =>
   Array.isArray(value) &&
@@ -170,4 +177,50 @@ export const readResumePositions = (feedUrl: string): ReadonlyMap<string, number
   }
 
   return positions;
+};
+
+/**
+ * The positions with one feed's episodes moved to its new address. An episode
+ * saved under both addresses keeps the later position, as the newest of the
+ * two entries.
+ */
+export const moveFeedEntries = (
+  entries: ReadonlyArray<ResumeEntry>,
+  from: string,
+  to: string
+): ResumeEntry[] => {
+  const merged = new Map<string, number>();
+
+  for (const [key, seconds] of entries) {
+    const moved = movedEpisodeKey(key, from, to);
+    const other = merged.get(moved);
+
+    // Deleting first moves a repeated key to where its newest copy is
+    merged.delete(moved);
+    merged.set(moved, other === undefined ? seconds : Math.max(other, seconds));
+  }
+
+  return [...merged];
+};
+
+/**
+ * Moves a feed's saved positions from its old address to its new one, in one
+ * write. A write that fails, a full disk included, leaves them where they were.
+ * @returns False when the positions are still under the old address
+ */
+export const moveFeedResumePositions = (from: string, to: string): boolean => {
+  const storage = from && to && from !== to ? getLocalStorage() : undefined;
+
+  if (!storage) {
+    return true;
+  }
+
+  const entries = readEntries(storage);
+  const prefix = `${from}${KEY_SEPARATOR}`;
+
+  if (!entries.some(([key]: ResumeEntry) => key.startsWith(prefix))) {
+    return true;
+  }
+
+  return writeStoredJsonOnce(storage, RESUME_POSITIONS_KEY, moveFeedEntries(entries, from, to));
 };
