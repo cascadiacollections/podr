@@ -3,6 +3,7 @@ import { Query, QueryCache, QueryClient, QueryKey } from '@tanstack/preact-query
 import { trackEvent } from '../utils/analytics';
 import { APP_CONFIG } from '../utils/AppContext';
 import { readErrorMessage, readErrorName } from '../utils/helpers';
+import { redactUrl } from '../utils/redactUrl';
 
 /**
  * How long a cached query is kept, in memory and in localStorage.
@@ -103,7 +104,8 @@ export function describeQueryFailure(queryKey: QueryKey): string {
   }
 
   if (kind === 'feed') {
-    return `feed_fetch_${queryKeyText(queryKey[1], '')}`;
+    // A private feed's address carries its key
+    return `feed_fetch_${redactUrl(queryKeyText(queryKey[1], ''))}`;
   }
 
   if (kind === 'top-podcasts') {
