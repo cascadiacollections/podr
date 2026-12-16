@@ -3,6 +3,8 @@ import { FunctionComponent, JSX, Ref } from 'preact';
 import { Artwork } from './Artwork';
 import { formatSpeed } from './playbackSpeed';
 import { SKIP_BACK_SECONDS, SKIP_FORWARD_SECONDS } from './playerControls';
+import { SleepTimerChoice } from './sleepTimer';
+import { SleepTimerMenu } from './SleepTimerMenu';
 
 /**
  * The episode currently loaded into the player
@@ -32,7 +34,16 @@ export interface IPlayerBarProps {
   readonly onCycleSpeed: () => void;
   /** Said by a status region after the speed changes; empty until then */
   readonly speedAnnouncement?: string;
+  /** The sleep timer's choice: off, minutes, or the end of the episode */
+  readonly sleepChoice?: SleepTimerChoice;
+  /** Whole minutes left on a timed sleep, rounded up */
+  readonly sleepMinutesLeft?: number;
+  readonly onChooseSleep?: (choice: SleepTimerChoice) => void;
+  /** Said by a status region after the sleep timer is set, cleared or ends */
+  readonly sleepAnnouncement?: string;
 }
+
+const ignoreSleepChoice = (): void => undefined;
 
 /**
  * Persistent playback bar.
@@ -49,6 +60,10 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   speed,
   onCycleSpeed,
   speedAnnouncement = '',
+  sleepChoice = 'off',
+  sleepMinutesLeft = 0,
+  onChooseSleep = ignoreSleepChoice,
+  sleepAnnouncement = '',
 }: IPlayerBarProps) => {
   return (
     <section
@@ -92,6 +107,16 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
       <p className="visually-hidden" role="status">
         {speedAnnouncement}
       </p>
+      <SleepTimerMenu
+        choice={sleepChoice}
+        minutesLeft={sleepMinutesLeft}
+        onChoose={onChooseSleep}
+      />
+      {/* Its own region, so a speed change and the timer ending cannot talk over each other */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+      <p className="visually-hidden" role="status">
+        {sleepAnnouncement}
+      </p>
       <PlayerShortcutsHelp />
     </section>
   );
@@ -103,7 +128,8 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
  * Hidden on touch screens, which have no keyboard to use them with.
  */
 const PlayerShortcutsHelp = (): JSX.Element => (
-  <details className="player-bar__keys">
+  // Shares a name with the sleep timer's disclosure, so only one is open at a time
+  <details className="player-bar__keys" name="player-bar-panel">
     <summary className="player-bar__keys-toggle">
       Shortcuts<span className="visually-hidden"> for the keyboard</span>
     </summary>

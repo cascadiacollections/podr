@@ -685,7 +685,12 @@ describe('App episode fetching', () => {
       // Typing a search does neither
       fireEvent.keyDown(screen.getByRole('searchbox'), { key: ' ' });
       expect(pause).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole('group')).toHaveTextContent('Shortcuts for the keyboard');
+      // The player bar's disclosures (details are groups): the sleep timer, then the shortcuts
+      const disclosures = screen.getAllByRole('group').filter(group => group.tagName === 'DETAILS');
+      expect(disclosures.map(group => group.querySelector('summary')?.textContent)).toEqual([
+        'Sleep timer, off',
+        'Shortcuts for the keyboard',
+      ]);
     } finally {
       play.mockRestore();
       pause.mockRestore();

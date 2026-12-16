@@ -1201,6 +1201,117 @@ button {
   border-color: var(--text-muted);
 }
 
+.player-bar__sleep {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+/* Drawn like the speed button beside it */
+.player-bar__sleep-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  /* Square when it shows the moon alone, on a phone */
+  min-width: 2.5rem;
+  /* As tall as the audio controls beside it, well over 24px (WCAG 2.5.8) */
+  height: 2.5rem;
+  padding: 0 var(--space-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
+  background-color: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.player-bar__sleep-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.player-bar__sleep-toggle:hover,
+.player-bar__sleep[open] > .player-bar__sleep-toggle {
+  border-color: var(--text-muted);
+}
+
+/* A running timer shows in the accent colour, not only in its text */
+.player-bar__sleep-toggle--on {
+  color: var(--accent-text);
+  border-color: currentColor;
+}
+
+.player-bar__sleep-icon {
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.player-bar__sleep-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-3));
+  width: max-content;
+  min-width: 11rem;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  font-size: 0.875rem;
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-high);
+}
+
+.player-bar__sleep-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-bar__sleep-option {
+  display: block;
+  width: 100%;
+  /* Comfortably over 24px (WCAG 2.5.8) for a finger */
+  min-height: 2.5rem;
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+}
+
+.player-bar__sleep-option:hover {
+  background-color: var(--surface-sunken);
+}
+
+/* The choice in effect: a check and bold text, not colour alone */
+.player-bar__sleep-option[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.player-bar__sleep-option[aria-pressed='true']::before {
+  content: '✓';
+  /* Empty alternative text: aria-pressed already says it, and "check mark" would join the name */
+  content: '✓' / '';
+  margin-right: var(--space-2);
+}
+
+.player-bar__sleep-option[aria-pressed='false']::before {
+  content: '';
+  display: inline-block;
+  width: 1ch;
+  margin-right: var(--space-2);
+}
+
 .player-bar__keys {
   position: relative;
   flex: 0 0 auto;
@@ -1300,5 +1411,23 @@ button {
   .player-bar audio {
     flex: 1 1 100%;
     order: 3;
+  }
+
+  /* Room on the first line for the speed and sleep buttons beside the title */
+  .player-bar__text {
+    flex-basis: 6rem;
+  }
+
+  /* Out of sight but still in the sleep toggle's name: the moon alone, or "End" */
+  .player-bar__sleep-wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 }
