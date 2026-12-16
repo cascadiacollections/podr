@@ -238,7 +238,120 @@ exports[`App component loads top podcasts on mount 1`] = `
         
       </p>
       <details
+        class="player-bar__sleep"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+            />
+          </svg>
+          <span
+            class="player-bar__sleep-wide"
+          >
+            Sleep
+          </span>
+          <span
+            class="visually-hidden"
+          >
+             timer, off
+          </span>
+        </summary>
+        <div
+          aria-labelledby="player-bar-sleep-heading"
+          class="player-bar__sleep-panel"
+          role="group"
+        >
+          <p
+            class="player-bar__keys-heading"
+            id="player-bar-sleep-heading"
+          >
+            Sleep timer
+          </p>
+          <ul
+            class="player-bar__sleep-list"
+          >
+            <li>
+              <button
+                aria-pressed="true"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                <span
+                  class="visually-hidden"
+                >
+                  Sleep timer 
+                </span>
+                Off
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                15 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                30 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                45 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                60 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                End of episode
+              </button>
+            </li>
+          </ul>
+        </div>
+      </details>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
         class="player-bar__keys"
+        name="player-bar-panel"
       >
         <summary
           class="player-bar__keys-toggle"
@@ -592,7 +705,120 @@ exports[`App component renders without crashing 1`] = `
         
       </p>
       <details
+        class="player-bar__sleep"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+            />
+          </svg>
+          <span
+            class="player-bar__sleep-wide"
+          >
+            Sleep
+          </span>
+          <span
+            class="visually-hidden"
+          >
+             timer, off
+          </span>
+        </summary>
+        <div
+          aria-labelledby="player-bar-sleep-heading"
+          class="player-bar__sleep-panel"
+          role="group"
+        >
+          <p
+            class="player-bar__keys-heading"
+            id="player-bar-sleep-heading"
+          >
+            Sleep timer
+          </p>
+          <ul
+            class="player-bar__sleep-list"
+          >
+            <li>
+              <button
+                aria-pressed="true"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                <span
+                  class="visually-hidden"
+                >
+                  Sleep timer 
+                </span>
+                Off
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                15 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                30 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                45 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                60 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                End of episode
+              </button>
+            </li>
+          </ul>
+        </div>
+      </details>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
         class="player-bar__keys"
+        name="player-bar-panel"
       >
         <summary
           class="player-bar__keys-toggle"

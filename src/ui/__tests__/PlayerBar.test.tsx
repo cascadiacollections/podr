@@ -170,15 +170,18 @@ describe('PlayerBar', () => {
       />
     );
     expect(screen.getByRole('button', { name: 'Playback speed 0.8 times' })).toBe(button);
-    expect(screen.getByRole('status')).toHaveTextContent('Playback speed 0.8 times, the slowest');
+    // The first of two regions; the sleep timer has the other
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(
+      'Playback speed 0.8 times, the slowest'
+    );
   });
 
-  it('keeps the speed status region mounted and quiet until the speed changes', () => {
+  it('keeps the speed and sleep status regions mounted and quiet until something changes', () => {
     const audioRef = createRef<HTMLAudioElement>();
     const { container } = render(<PlayerBar {...speedProps} audioRef={audioRef} />);
 
-    const status = container.querySelector('[role="status"]');
-    expect(status).toBeInTheDocument();
-    expect(status?.textContent).toBe('');
+    const regions = container.querySelectorAll('[role="status"]');
+    expect(regions).toHaveLength(2);
+    expect([...regions].map(region => region.textContent)).toEqual(['', '']);
   });
 });

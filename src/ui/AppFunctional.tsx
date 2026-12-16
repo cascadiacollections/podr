@@ -30,6 +30,7 @@ import { usePlayerShortcuts } from './usePlayerShortcuts';
 import { usePodcastLibrary } from './usePodcastLibrary';
 import { usePodcastNavigation } from './usePodcastNavigation';
 import { useResumePosition } from './useResumePosition';
+import { useSleepTimer } from './useSleepTimer';
 import { useStoredSignal } from './useStoredSignal';
 
 const NO_EPISODES = EMPTY_ARRAY;
@@ -115,6 +116,7 @@ const AppShell = (): JSX.Element => {
 
   // The lock screen and notification controls, and Space, the arrows, < and >
   const playbackSpeed = usePlaybackSpeed(audioRef);
+  const sleepTimer = useSleepTimer(audioRef);
   useMediaSession(audioRef, playing);
   usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
   // Where this podcast's episodes were left and which were played, for their rows
@@ -229,6 +231,10 @@ const AppShell = (): JSX.Element => {
         speed={playbackSpeed.speed}
         onCycleSpeed={playbackSpeed.cycle}
         speedAnnouncement={playbackSpeed.announcement}
+        sleepChoice={sleepTimer.choice}
+        sleepMinutesLeft={sleepTimer.minutesLeft}
+        onChooseSleep={sleepTimer.choose}
+        sleepAnnouncement={sleepTimer.announcement}
       />
     </div>
   );
