@@ -15,6 +15,15 @@ export interface ISearchData {
   readonly feeds: readonly IFeed[];
 }
 
+/**
+ * How long a search nobody is looking at stays cached. Every debounced term is
+ * a query of its own, and the cache is persisted to localStorage for a day, so
+ * with the default a long session kept every term's hits in memory and in
+ * storage (beside the resume positions and queue), with a timer each. The term
+ * is not restored after a reload, so an old term's hits are not read again.
+ */
+export const SEARCH_GC_TIME = 5 * 60 * 1000;
+
 export function searchQueryKey(term: string, limit: number = APP_CONFIG.SEARCH.DEFAULT_LIMIT) {
   return ['search', term, limit] as const;
 }
@@ -38,6 +47,7 @@ export function usePodcastSearchQuery(term: string): UseQueryResult<ISearchData,
       feeds: await fetchPodcastSearch(trimmed, limit, signal),
     }),
     enabled: trimmed.length >= APP_CONFIG.SEARCH.MIN_QUERY_LENGTH,
+    gcTime: SEARCH_GC_TIME,
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: refetchIfFailed,
   });
