@@ -54,9 +54,13 @@ function makeCaches() {
         const response = await globalThis.__swFetch(request);
         store.set(keyOf(request), response);
       },
+      // As in a browser, a replaced entry moves to the end of keys()
       put: async (request, response) => {
+        store.delete(keyOf(request));
         store.set(keyOf(request), response);
       },
+      keys: async () => [...store.keys()].map(url => new Request(url)),
+      delete: async request => store.delete(keyOf(request)),
       match: async request => {
         const hit = store.get(keyOf(request));
         return hit ? hit.clone() : undefined;
@@ -174,5 +178,37 @@ describe('service worker offline behavior', () => {
       request: get('https://podr.test/top-podcasts.json'),
     });
     expect(response.ok).toBe(true);
+  });
+});
+
+describe('service worker data cache', () => {
+  it('keeps at most 100 podcast responses, dropping the longest unrefreshed', async () => {
+    const sw = loadWorker();
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    const feed = 'https://api.podr.test/feed?rss_url=https%3A%2F%2Fshow.example%2Frss&count=300';
+    await sw.dispatch('fetch', { request: get(feed) });
+
+    // A long session of searches: each term is a URL of its own
+    for (let i = 0; i < 150; i++) {
+      await sw.dispatch('fetch', { request: get(`https://api.podr.test/?q=term${i}&limit=10`) });
+
+      // The open podcast is refreshed now and then
+      if (i % 50 === 49) {
+        await sw.dispatch('fetch', { request: get(feed) });
+      }
+    }
+
+    const data = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-data-'))[1];
+    expect(data.size).toBe(100);
+    expect(data.has(feed)).toBe(true);
+    expect(data.has('https://api.podr.test/?q=term149&limit=10')).toBe(true);
+    expect(data.has('https://api.podr.test/?q=term0&limit=10')).toBe(false);
+
+    // The feed is still there for an offline read
+    sw.setOnline(false);
+    const offline = await sw.dispatch('fetch', { request: get(feed) });
+    expect(offline.ok).toBe(true);
   });
 });

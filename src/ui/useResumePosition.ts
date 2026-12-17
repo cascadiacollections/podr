@@ -105,6 +105,10 @@ export const useResumePosition = (
     // Nothing is saved until the saved position has been read and restored,
     // or the first moments of loading would overwrite it
     let restored = false;
+    // This same source loading again (Try again after a failure). The element
+    // reports 0 until the new load's metadata arrives; that 0 is not where the
+    // listener got to, and saving it would forget the place.
+    let reloading = false;
     let lastTime = 0;
     let lastDuration = Number.NaN;
     let savedAt = 0;
@@ -120,7 +124,7 @@ export const useResumePosition = (
     };
 
     const track = (): boolean => {
-      if (!restored || !isThisEpisode()) {
+      if (!restored || reloading || !isThisEpisode()) {
         return false;
       }
 
@@ -158,6 +162,17 @@ export const useResumePosition = (
       savedAt = Date.now();
     };
 
+    const onEmptied = (): void => {
+      if (restored && isThisEpisode()) {
+        reloading = true;
+      }
+    };
+
+    const onLoadedMetadata = (): void => {
+      reloading = false;
+      restore();
+    };
+
     const onTimeUpdate = (): void => {
       if (track() && Date.now() - savedAt >= RESUME_SAVE_INTERVAL_MS) {
         save();
@@ -192,7 +207,8 @@ export const useResumePosition = (
       }
     };
 
-    audio.addEventListener('loadedmetadata', restore);
+    audio.addEventListener('emptied', onEmptied);
+    audio.addEventListener('loadedmetadata', onLoadedMetadata);
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
@@ -206,7 +222,8 @@ export const useResumePosition = (
     }
 
     return () => {
-      audio.removeEventListener('loadedmetadata', restore);
+      audio.removeEventListener('emptied', onEmptied);
+      audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
