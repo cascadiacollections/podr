@@ -20,11 +20,8 @@ import { createFakeAudio, IFakeAudio } from './fakeAudio';
 
 function setup(): { audio: IFakeAudio; result: { current: ReturnType<typeof useAudioHealth> } } {
   const audio = createFakeAudio('https://cdn.example.com/ep.mp3');
-  audio.load = jest.fn(() => {
-    // As a browser does: back to the start, then emptied
-    audio.currentTime = 0;
-    audio.dispatchEvent(new Event('emptied'));
-  });
+  // As a browser does: back to the start with nothing loaded, then emptied
+  audio.load = jest.fn(() => audio.changeSource(audio.getAttribute('src') ?? ''));
   const ref = { current: audio as HTMLAudioElement };
   const { result } = renderHook(() => useAudioHealth(ref));
   return { audio, result };
@@ -126,6 +123,38 @@ describe('useAudioHealth', () => {
 
     act(() => audio.loadMetadata(3600));
     expect(audio.currentTime).toBe(120);
+  });
+
+  test('trying again while the host is still down keeps the place for the next try', () => {
+    const { audio, result } = setup();
+    act(() => audio.loadMetadata(3600));
+    audio.playTo(1500);
+
+    act(() => failWith(audio, 2));
+    act(() => result.current.retry());
+    // The reload fails before any metadata: the element is back at 0
+    act(() => failWith(audio, 2));
+    expect(audio.currentTime).toBe(0);
+
+    act(() => result.current.retry());
+    act(() => audio.loadMetadata(3600));
+
+    expect(audio.currentTime).toBe(1500);
+  });
+
+  test('a try that never loaded does not move the episode chosen next', () => {
+    const { audio, result } = setup();
+    act(() => audio.loadMetadata(3600));
+    audio.playTo(1500);
+
+    act(() => failWith(audio, 2));
+    act(() => result.current.retry());
+    act(() => failWith(audio, 2));
+
+    act(() => audio.changeSource('https://cdn.example.com/other.mp3'));
+    act(() => audio.loadMetadata(1800));
+
+    expect(audio.currentTime).toBe(0);
   });
 
   test('nothing restarts on its own after a failure', () => {

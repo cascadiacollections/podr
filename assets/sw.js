@@ -42,6 +42,14 @@ const SHELL_URLS = ['/', '/index.html', '/top-podcasts.json', '/site.webmanifest
 const DATA_HOSTS = [self.__PODR_API_HOST__, 'itunes.apple.com'];
 
 /**
+ * The most podcast data responses kept for offline reads. Every search term and
+ * every feed is its own URL, so without a limit a long session (or the days
+ * between deploys) keeps adding entries nothing reads again. A refresh moves an
+ * entry to the end, so the ones dropped first are the longest unrefreshed.
+ */
+const DATA_CACHE_MAX_ENTRIES = 100;
+
+/**
  * Extensions treated as immutable, content-hashed app assets
  */
 const ASSET_PATTERN = /\.(?:js|css|woff2?|ttf|png|svg|ico|webp)$/i;
@@ -111,6 +119,27 @@ async function putSafely(cacheName, request, response) {
 }
 
 /**
+ * Drops a cache's oldest entries beyond `maxEntries`. A put replaces an entry
+ * at the end of the cache's list, so the first keys are the oldest writes.
+ * @param {string} cacheName
+ * @param {number} maxEntries
+ * @returns {Promise<void>}
+ */
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    const excess = keys.length - maxEntries;
+
+    if (excess > 0) {
+      await Promise.all(keys.slice(0, excess).map(request => cache.delete(request)));
+    }
+  } catch (error) {
+    // Trimming is housekeeping; the next write tries again
+  }
+}
+
+/**
  * Schedules background work on the event when possible, so the worker is not
  * terminated mid-write, while never blocking the response.
  * @param {FetchEvent | undefined} event
@@ -171,7 +200,12 @@ async function networkFirst(request, cacheName, event) {
     const response = await fetch(request);
 
     if (response && response.ok) {
-      runInBackground(event, putSafely(cacheName, request, response.clone()));
+      runInBackground(
+        event,
+        putSafely(cacheName, request, response.clone()).then(() =>
+          trimCache(cacheName, DATA_CACHE_MAX_ENTRIES)
+        )
+      );
     }
 
     return response;

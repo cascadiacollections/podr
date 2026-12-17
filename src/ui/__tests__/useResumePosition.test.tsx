@@ -113,6 +113,22 @@ describe('useResumePosition', () => {
     expect(savedAt('a')).toBe(105);
   });
 
+  it('keeps the saved place when the same episode reloads to try again', async () => {
+    setup();
+    await act(() => audio.loadMetadata(3600));
+    jest.advanceTimersByTime(RESUME_SAVE_INTERVAL_MS);
+    await act(() => audio.playTo(1500));
+    expect(savedAt('a')).toBe(1500);
+
+    // The host went away; Try again reloads the source, which reports 0
+    // before anything has loaded
+    jest.advanceTimersByTime(RESUME_SAVE_INTERVAL_MS * 4);
+    await act(() => audio.changeSource('https://cdn.example/a.mp3'));
+    await act(() => audio.pause());
+
+    expect(savedAt('a')).toBe(1500);
+  });
+
   it('saves at once on pause, and when the page is hidden or closed', async () => {
     setup();
     await act(() => audio.loadMetadata(3600));

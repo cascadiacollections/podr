@@ -1,10 +1,12 @@
 import { signal } from '@preact/signals';
 import { focusManager } from '@tanstack/preact-query';
+import { QueryClientProvider } from '@tanstack/preact-query';
 import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/preact-query-persist-client';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { ComponentChildren } from 'preact';
 
 import { APP_CONFIG, IFeed, ITopPodcast } from '../../utils/AppContext';
 import { createPodrQueryPersister } from '../persister';
@@ -18,7 +20,12 @@ import {
 } from '../queryClient';
 import { createTestQueryClient, QueryTestProvider } from '../queryWrapper';
 import { usePodcastFeedQuery } from '../usePodcastFeedQuery';
-import { usePodcastSearchQuery, useSearchTerm } from '../usePodcastSearchQuery';
+import {
+  SEARCH_GC_TIME,
+  searchQueryKey,
+  usePodcastSearchQuery,
+  useSearchTerm,
+} from '../usePodcastSearchQuery';
 import { useTopPodcastsQuery } from '../useTopPodcastsQuery';
 
 const jsonResponse = (data: unknown) =>
@@ -159,6 +166,37 @@ describe('podcast queries', () => {
       expect(screen.getByTestId('names')).toHaveTextContent('Beta Show');
     });
     expect(screen.getByTestId('placeholder')).toHaveTextContent('no');
+  });
+
+  test('drops an old term from the cache, and so from storage, a few minutes after', async () => {
+    // Before the queries exist, so their removal timers are fake too
+    jest.useFakeTimers();
+    global.fetch = jest.fn().mockImplementation(() => jsonResponse({ results: [ALPHA] }));
+    const client = createTestQueryClient();
+    const wrapper = ({ children }: { readonly children: ComponentChildren }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { rerender } = render(<SearchProbe term="alpha" />, { wrapper });
+    await waitFor(() => {
+      expect(screen.getByTestId('names')).toHaveTextContent('Alpha Show');
+    });
+
+    rerender(<SearchProbe term="beta" />);
+    await waitFor(() => {
+      expect(screen.getByTestId('placeholder')).toHaveTextContent('no');
+    });
+
+    // Days of typing would otherwise all be kept: the cache is persisted for QUERY_GC_TIME
+    const alpha = client.getQueryCache().find({ queryKey: searchQueryKey('alpha') });
+    expect(alpha?.gcTime).toBe(SEARCH_GC_TIME);
+    expect(SEARCH_GC_TIME).toBeLessThan(QUERY_GC_TIME);
+
+    act(() => {
+      jest.advanceTimersByTime(SEARCH_GC_TIME);
+    });
+    expect(client.getQueryCache().find({ queryKey: searchQueryKey('alpha') })).toBeUndefined();
+    // The term on screen stays
+    expect(client.getQueryCache().find({ queryKey: searchQueryKey('beta') })).toBeDefined();
   });
 
   test('reports a failed search through the shared reporter, without the term', async () => {

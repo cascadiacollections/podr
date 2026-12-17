@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
 /**
  * How long the player may try to start, or to resume after running out of
@@ -12,11 +12,20 @@ export const STALL_MESSAGE = 'Not loading. Check your connection.';
 export const NETWORK_MESSAGE = 'Stopped loading. Check your connection.';
 export const UNPLAYABLE_MESSAGE = "This audio can't be played.";
 
+/** HTMLMediaElement.HAVE_METADATA: the length, and so a place to seek to, is known */
+const HAVE_METADATA = 1;
 /** HTMLMediaElement.HAVE_FUTURE_DATA: enough to play on from here */
 const HAVE_FUTURE_DATA = 3;
 /** MediaError codes. MEDIA_ERR_ABORTED is the listener or the page stopping the load. */
 const MEDIA_ERR_ABORTED = 1;
 const MEDIA_ERR_NETWORK = 2;
+
+/** A retry's place to carry on from, until its source's metadata arrives */
+interface IPendingResume {
+  readonly src: string | null;
+  readonly at: number;
+  readonly onMetadata: () => void;
+}
 
 export interface IAudioHealth {
   /** What went wrong with the loaded episode, for the player bar; empty when nothing did */
@@ -117,6 +126,11 @@ export const useAudioHealth = (audioRef: {
     };
   }, [audioRef]);
 
+  // Where a retry should carry on from. It outlives the reload, because a reload
+  // that fails again leaves the element at 0 with nothing loaded, and the next
+  // try has to know where the listener really was.
+  const pendingResumeRef = useRef<IPendingResume | undefined>(undefined);
+
   const retry = useCallback(() => {
     const audio = audioRef.current;
 
@@ -124,18 +138,33 @@ export const useAudioHealth = (audioRef: {
       return;
     }
 
-    const resumeAt = audio.currentTime;
+    const src = audio.getAttribute('src');
+    const previous = pendingResumeRef.current;
+
+    if (previous) {
+      audio.removeEventListener('loadedmetadata', previous.onMetadata);
+      pendingResumeRef.current = undefined;
+    }
+
+    // A reload that never got its metadata has nothing to say about the position
+    const loaded = audio.readyState >= HAVE_METADATA && audio.currentTime > 0;
+    const resumeAt = loaded || previous?.src !== src ? audio.currentTime : previous.at;
     setProblem('');
 
     // load() goes back to the start; the listener expects to carry on
     if (resumeAt > 0) {
-      audio.addEventListener(
-        'loadedmetadata',
-        () => {
+      const onMetadata = (): void => {
+        audio.removeEventListener('loadedmetadata', onMetadata);
+        pendingResumeRef.current = undefined;
+
+        // Only for this episode: another one chosen meanwhile starts where it should
+        if (audio.getAttribute('src') === src) {
           audio.currentTime = resumeAt;
-        },
-        { once: true }
-      );
+        }
+      };
+
+      pendingResumeRef.current = { src, at: resumeAt, onMetadata };
+      audio.addEventListener('loadedmetadata', onMetadata);
     }
 
     audio.load();
