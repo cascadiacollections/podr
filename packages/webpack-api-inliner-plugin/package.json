@@ -44,7 +44,7 @@
   "license": "MIT",
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "jest": "^30.5.2",
     "preact": "^11.3.0",
     "typescript": "7.1.2",
