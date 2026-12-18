@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process');
 
 /**
  * Heft run-script task. Type-checks with the TypeScript 7.1 `tsc` binary
- * (`@typescript/native`, pinned to typescript@7.1.1-rc).
+ * (`@typescript/native`, pinned to typescript@7.1.2).
  *
  * Heft's TypeScript plugin still loads the `typescript` package, which is the
  * TypeScript 6 compiler API. TypeScript 7.1's package entry does not export
@@ -29,7 +29,7 @@ async function runAsync(options) {
     return;
   }
 
-  heftTaskSession.logger.terminal.writeLine('Type-checking with TypeScript 7.1.1-rc (tsc).');
+  heftTaskSession.logger.terminal.writeLine('Type-checking with TypeScript 7.1.2 (tsc).');
 
   // The package exports map does not include the bin path. package.json is
   // exported, and the bin lives next to it.

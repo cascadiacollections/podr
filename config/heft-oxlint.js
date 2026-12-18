@@ -5,8 +5,8 @@ const { spawn } = require('node:child_process');
 const { StringDecoder } = require('node:string_decoder');
 
 /**
- * Heft run-script task. Oxlint runs before ESLint. Type-aware rules use tsrs,
- * the backend that tracks TypeScript 7.1 (oxlint-tsgolint stops at 7.0).
+ * Heft run-script task. Oxlint runs before ESLint. Type-aware rules use
+ * oxlint-tsgolint 7.1.2000, which tracks TypeScript 7.1.
  * Watch mode skips it, matching @rushstack/heft-lint-plugin, so `heft start`
  * is not blocked on a full type-aware pass.
  *
