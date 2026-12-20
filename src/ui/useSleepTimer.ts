@@ -194,6 +194,11 @@ export const useSleepTimer = (audioRef: {
     }
 
     const onEnded = (event: Event): void => {
+      // An event from the previous source must not stop the new episode.
+      if (!audio.ended) {
+        return;
+      }
+
       heldEndRef.current = event;
       finish();
     };
