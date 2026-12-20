@@ -206,6 +206,8 @@ export const List: FunctionComponent<IListProps> = memo(
         prev.description !== next.description ||
         prev.pubDate !== next.pubDate ||
         prev.enclosure?.link !== next.enclosure?.link ||
+        prev.enclosure?.type !== next.enclosure?.type ||
+        prev.enclosure?.isItemLink !== next.enclosure?.isItemLink ||
         // Duration is numeric. Object.is matches Preact 11 hook deps: NaN equals NaN, and -0 does not equal 0.
         !Object.is(prev.enclosure?.duration, next.enclosure?.duration)
       ) {

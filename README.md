@@ -47,6 +47,16 @@ Podr revolutionizes podcast discovery with lightning-fast performance and a beau
 - 🎨 **Modern UI** - Clean, intuitive interface with smooth animations
 - ⚡ **Lightning Search** - Find any podcast in milliseconds
 - ⭐ **Smart Favorites** - One-click bookmarking with persistent storage
+- 🎬 **Video Podcasts** - Play video episodes in a floating player while browsing Podr
+
+Episodes marked **Video** open with native video controls, including fullscreen where available.
+**Minimize video** keeps playback going with compact controls. If your browser supports native
+picture-in-picture, use **Picture-in-picture** to watch outside the tab. Some browsers offer PiP
+through their own video controls instead; the in-app player works either way.
+
+Podr uses the feed enclosure’s MIME type first. If it is absent or generic, only direct enclosure
+URLs ending in `.mp4`, `.m4v`, or `.webm` are treated as video. Playback depends on the browser’s
+support for the enclosure’s format and codecs.
 
 ### 🛠️ **Developer Ready**
 

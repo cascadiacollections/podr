@@ -9,11 +9,13 @@ import { INowPlaying } from './PlayerBar';
 import { IFeedItem } from './Result';
 import { episodeKey } from './resumePositions';
 import { IQueuedEpisode } from './upNext';
+import { isVideoEnclosure } from './videoEnclosure';
+import { exitVideoPictureInPicture } from './videoPictureInPicture';
 
 /**
  * Everything the player needs to play one of a podcast's episodes, also what
  * the up-next queue keeps. Undefined, with the reason reported, when the
- * episode has no audio or its audio is not a web URL.
+ * episode has no playable enclosure or its URL is not a web URL.
  */
 export const toPlayableEpisode = (
   item: IFeedItem,
@@ -52,6 +54,7 @@ export const toPlayableEpisode = (
     artworkUrl: podcast?.artworkUrl100 ?? '',
     largeArtworkUrl: podcast?.artworkUrl600 ?? '',
     audioUrl,
+    ...(isVideoEnclosure({ ...item.enclosure, link: audioUrl }) ? { isVideo: true } : {}),
   };
 };
 
@@ -64,7 +67,8 @@ export const toPlayableEpisode = (
 export const loadEpisode = (
   audio: HTMLAudioElement | null,
   nowPlaying: Signal<INowPlaying | undefined>,
-  episode: IQueuedEpisode
+  episode: IQueuedEpisode,
+  video: HTMLVideoElement | null = null
 ): void => {
   trackEvent('Audio', {
     eventAction: 'play',
@@ -73,6 +77,26 @@ export const loadEpisode = (
     transport: 'beacon',
   });
 
+  const media = episode.isVideo ? video : audio;
+  const previous = episode.isVideo ? audio : video;
+
+  // Keep both transports mounted for the user gesture, but never leave an
+  // inactive source playing or downloading. Layout and PiP don't call this.
+  if (previous?.hasAttribute('src')) {
+    if (previous === video) {
+      void exitVideoPictureInPicture(video).catch(() => undefined);
+    }
+    if (!previous.paused) {
+      previous.pause();
+    }
+    previous.removeAttribute('src');
+    previous.load();
+  }
+
+  if (media) {
+    media.src = episode.audioUrl;
+  }
+
   nowPlaying.value = {
     guid: episode.guid,
     feedUrl: episode.feedUrl,
@@ -80,22 +104,21 @@ export const loadEpisode = (
     podcastName: episode.podcastName,
     artworkUrl: episode.artworkUrl,
     largeArtworkUrl: episode.largeArtworkUrl ?? '',
+    ...(episode.isVideo ? { isVideo: true } : {}),
   };
 
-  if (audio) {
-    audio.src = episode.audioUrl;
-    void audio.play?.()?.catch(() => undefined);
-  }
+  void media?.play?.()?.catch(() => undefined);
 };
 
 /**
- * Loads the chosen episode into the persistent audio element.
+ * Loads the chosen episode into its persistent media element.
  * Choosing that same episode again pauses it, or resumes it from where it stopped.
  */
 export const useEpisodePlayer = (
   audioRef: { readonly current: HTMLAudioElement | null },
   selectedFeed: Signal<IFeed | null>,
-  nowPlaying: Signal<INowPlaying | undefined>
+  nowPlaying: Signal<INowPlaying | undefined>,
+  videoRef?: { readonly current: HTMLVideoElement | null }
 ): ((item: IFeedItem) => void) => {
   // Pause/resume reads `nowPlaying.value` at click time, then writes it. The
   // compiler would freeze the read at the first render.
@@ -109,14 +132,15 @@ export const useEpisodePlayer = (
         return;
       }
 
-      const audio = audioRef.current;
-      // Decided by the audio actually loaded, not the guid: guids are only unique
+      const video = videoRef?.current ?? null;
+      const media = episode.isVideo ? video : audioRef.current;
+      // Decided by the source actually loaded, not the guid: guids are only unique
       // within one feed, so another show's episode "1" is a different episode
       const sameEpisode =
-        Boolean(nowPlaying.value) && audio?.getAttribute('src') === episode.audioUrl;
+        Boolean(nowPlaying.value) && media?.getAttribute('src') === episode.audioUrl;
 
-      if (audio && sameEpisode) {
-        const isPlaying = !audio.paused;
+      if (media && sameEpisode) {
+        const isPlaying = !media.paused;
 
         trackEvent('Audio', {
           eventAction: isPlaying ? 'pause' : 'play',
@@ -125,15 +149,15 @@ export const useEpisodePlayer = (
         });
 
         if (isPlaying) {
-          audio.pause();
+          media.pause();
         } else {
-          void audio.play?.()?.catch(() => undefined);
+          void media.play?.()?.catch(() => undefined);
         }
         return;
       }
 
-      loadEpisode(audio, nowPlaying, episode);
+      loadEpisode(audioRef.current, nowPlaying, episode, video);
     },
-    [audioRef, nowPlaying, selectedFeed]
+    [audioRef, nowPlaying, selectedFeed, videoRef]
   );
 };

@@ -10,15 +10,15 @@ export const SKIP_BACK_SECONDS = 15;
 export const SKIP_FORWARD_SECONDS = 30;
 
 /** Whether an episode is loaded. Before the first one, there is nothing to control. */
-export const hasEpisode = (audio: HTMLAudioElement): boolean => Boolean(audio.getAttribute('src'));
+export const hasEpisode = (audio: HTMLMediaElement): boolean => Boolean(audio.getAttribute('src'));
 
-export const play = (audio: HTMLAudioElement): void => {
+export const play = (audio: HTMLMediaElement): void => {
   // A refused play() (autoplay policy, a source that failed) is the
   // browser's call to make, not an unhandled rejection
   void audio.play?.()?.catch(() => undefined);
 };
 
-export const togglePlayback = (audio: HTMLAudioElement): void => {
+export const togglePlayback = (audio: HTMLMediaElement): void => {
   if (!hasEpisode(audio)) {
     return;
   }
@@ -34,7 +34,7 @@ export const togglePlayback = (audio: HTMLAudioElement): void => {
  * Moves playback to a time, kept within the episode. A duration that is not
  * finite (NaN before the metadata loads, Infinity for a stream) bounds nothing.
  */
-export const seekTo = (audio: HTMLAudioElement, seconds: number): void => {
+export const seekTo = (audio: HTMLMediaElement, seconds: number): void => {
   if (!hasEpisode(audio) || !Number.isFinite(seconds)) {
     return;
   }
@@ -46,6 +46,6 @@ export const seekTo = (audio: HTMLAudioElement, seconds: number): void => {
 };
 
 /** Skips forward (positive) or back (negative) from the current position */
-export const seekBy = (audio: HTMLAudioElement, seconds: number): void => {
+export const seekBy = (audio: HTMLMediaElement, seconds: number): void => {
   seekTo(audio, audio.currentTime + seconds);
 };

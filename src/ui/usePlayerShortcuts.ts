@@ -107,7 +107,7 @@ export const getShortcut = (event: KeyboardEvent): PlayerShortcut | undefined =>
  *   it, `<` and `>` are left to the page
  */
 export const usePlayerShortcuts = (
-  audioRef: { readonly current: HTMLAudioElement | null },
+  audioRef: { readonly current: HTMLMediaElement | null },
   enabled: boolean,
   onSpeedStep?: (direction: 1 | -1) => void
 ): void => {

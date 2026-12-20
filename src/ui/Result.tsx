@@ -3,6 +3,7 @@ import { memo } from 'preact/compat';
 import { useCallback, useId, useMemo, useRef, useState } from 'preact/hooks';
 
 import { isResumable } from './resumePositions';
+import { isVideoEnclosure } from './videoEnclosure';
 
 const SECONDS_PER_MINUTE = 60 as const;
 const MINUTES_PER_HOUR = 60 as const;
@@ -212,6 +213,10 @@ export function episodeDistinguishers(
 export interface IEnclosure {
   readonly link: string;
   readonly duration: number;
+  /** MIME type supplied by the feed converter, when present */
+  readonly type?: string;
+  /** Legacy playable item link, not an enclosure supplied by the feed */
+  readonly isItemLink?: true;
 }
 
 /**
@@ -391,10 +396,11 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const canMark = Boolean(onTogglePlayed) && isPlayable && !isCurrent;
     const canQueue = Boolean(onQueue) && isPlayable && !isCurrent;
     const showQueued = isQueued && canQueue;
+    const video = enclosure && isVideoEnclosure(enclosure);
     const hasMeta = Boolean(
-      formattedDate || formattedDuration || resumeClock || showPlayed || showQueued
+      formattedDate || formattedDuration || video || resumeClock || showPlayed || showQueued
     );
-    const metaBeforeStatus = Boolean(formattedDate || formattedDuration);
+    const metaBeforeStatus = Boolean(formattedDate || formattedDuration || video);
 
     // Choosing the loaded episode again pauses or resumes it
     const verb = isCurrent ? 'Pause or resume' : 'Play';
@@ -447,6 +453,17 @@ export const Result: FunctionComponent<IResultProps> = memo(
                 </>
               ) : null}
               {formattedDuration ? <span>{formattedDuration}</span> : null}
+              {video ? (
+                <>
+                  {formattedDate || formattedDuration ? (
+                    <>
+                      {' '}
+                      <span aria-hidden="true">·</span>{' '}
+                    </>
+                  ) : null}
+                  <span>Video</span>
+                </>
+              ) : null}
               {resumeClock || showPlayed ? (
                 <>
                   {metaBeforeStatus ? (
@@ -591,7 +608,9 @@ export const Result: FunctionComponent<IResultProps> = memo(
       prevResult.pubDate === nextResult.pubDate &&
       // Duration is numeric. Object.is matches Preact 11 hook deps: NaN equals NaN, and -0 does not equal 0.
       Object.is(prevResult.enclosure?.duration, nextResult.enclosure?.duration) &&
-      prevResult.enclosure?.link === nextResult.enclosure?.link
+      prevResult.enclosure?.link === nextResult.enclosure?.link &&
+      prevResult.enclosure?.type === nextResult.enclosure?.type &&
+      prevResult.enclosure?.isItemLink === nextResult.enclosure?.isItemLink
     );
   }
 );

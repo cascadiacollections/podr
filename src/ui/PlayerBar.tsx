@@ -1,4 +1,5 @@
-import { FunctionComponent, JSX, Ref } from 'preact';
+import { FunctionComponent, JSX, Ref, RefObject } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 import { Artwork } from './Artwork';
 import { formatSpeed } from './playbackSpeed';
@@ -8,6 +9,7 @@ import { SleepTimerChoice } from './sleepTimer';
 import { SleepTimerMenu } from './SleepTimerMenu';
 import { IQueuedEpisode } from './upNext';
 import { IUpNextMenuProps, UpNextMenu } from './UpNextMenu';
+import { VideoPlayer } from './VideoPlayer';
 
 /**
  * The episode currently loaded into the player
@@ -25,10 +27,13 @@ export interface INowPlaying {
   readonly artworkUrl: string;
   /** A larger copy of the artwork for the lock screen, where the podcast has one */
   readonly largeArtworkUrl?: string;
+  /** The episode uses the video transport rather than the audio transport */
+  readonly isVideo?: true;
 }
 
 export interface IPlayerBarProps {
   readonly audioRef: Ref<HTMLAudioElement>;
+  readonly videoRef?: RefObject<HTMLVideoElement | null>;
   /** Undefined until the listener picks an episode */
   readonly nowPlaying?: INowPlaying;
   /** The playback speed, 1 for normal */
@@ -74,6 +79,7 @@ const ignoreSleepChoice = (): void => undefined;
  */
 export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   audioRef,
+  videoRef,
   nowPlaying,
   speed,
   onCycleSpeed,
@@ -90,9 +96,34 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
   // Nothing loaded, but something queued: the bar offers the first of it
   const first = nowPlaying ? undefined : queue[0];
   const shown = nowPlaying ?? first;
+  const videoEpisode = nowPlaying?.isVideo ? nowPlaying : undefined;
+  const showingVideo = Boolean(videoEpisode);
+  const barRef = useRef<HTMLElement>(null);
+
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!showingVideo || !bar) {
+      return undefined;
+    }
+
+    // Keep the last page controls scrollable above the card and leave room
+    // when the browser scrolls a focused element into view.
+    const root = bar.ownerDocument.documentElement;
+    const measure = (): void =>
+      root.style.setProperty('--video-player-height', `${bar.offsetHeight}px`);
+    measure();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined;
+    observer?.observe(bar);
+
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty('--video-player-height');
+    };
+  }, [showingVideo]);
 
   return (
     <section
+      ref={barRef}
       className={
         first
           ? 'player-bar player-bar--idle'
@@ -100,10 +131,12 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
             ? 'player-bar player-bar--problem'
             : 'player-bar'
       }
+      data-video={showingVideo ? '' : undefined}
       hidden={!shown}
       aria-hidden={shown ? undefined : 'true'}
       aria-label="Episode player"
     >
+      {videoRef ? <VideoPlayer videoRef={videoRef} episode={videoEpisode} /> : null}
       {shown ? (
         <Artwork
           className="player-bar__artwork"
@@ -142,6 +175,7 @@ export const PlayerBar: FunctionComponent<IPlayerBarProps> = ({
       {/* oxlint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
         ref={audioRef}
+        hidden={showingVideo}
         controls
         preload="none"
         aria-label={nowPlaying ? `Player for ${nowPlaying.title}` : 'Episode player'}

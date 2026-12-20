@@ -37,7 +37,7 @@ const MAX_WRITE_ATTEMPTS = 8;
 export interface IQueuedEpisode extends INowPlaying {
   /** `episodeKey(feedUrl, guid)`: identifies the episode across visits */
   readonly key: string;
-  /** The enclosure, upgraded to HTTPS as the player loads it */
+  /** The media enclosure URL. Keep the original storage field name for old queues. */
   readonly audioUrl: string;
 }
 
@@ -90,6 +90,7 @@ export const parseQueuedEpisode = (value: unknown): IQueuedEpisode | undefined =
     audioUrl,
     artworkUrl: readUrl(entry.artworkUrl) ?? '',
     ...(largeArtworkUrl ? { largeArtworkUrl } : {}),
+    ...(entry.isVideo === true ? { isVideo: true } : {}),
   };
 };
 

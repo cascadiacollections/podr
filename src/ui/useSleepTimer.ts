@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import {
   advanceSleepCountdown,
@@ -35,7 +35,7 @@ const CHECK_INTERVAL_MS = 1_000;
 
 const MINUTE_MS = 60_000;
 
-const setVolume = (audio: HTMLAudioElement, volume: number): void => {
+const setVolume = (audio: HTMLMediaElement, volume: number): void => {
   try {
     audio.volume = Math.min(1, Math.max(0, volume));
   } catch {
@@ -65,7 +65,7 @@ const setVolume = (audio: HTMLAudioElement, volume: number): void => {
  * next one.
  */
 export const useSleepTimer = (audioRef: {
-  readonly current: HTMLAudioElement | null;
+  readonly current: HTMLMediaElement | null;
 }): ISleepTimer => {
   const [choice, setChoice] = useState<SleepTimerChoice>('off');
   const [minutesLeft, setMinutesLeft] = useState(0);
@@ -74,20 +74,18 @@ export const useSleepTimer = (audioRef: {
   const choiceRef = useRef<SleepTimerChoice>('off');
   const countdownRef = useRef<ISleepCountdown | null>(null);
   // The volume the fade started from, while one is under way
-  const fadeFromRef = useRef<number | null>(null);
+  const fadeFromRef = useRef<{ media: HTMLMediaElement; volume: number } | null>(null);
   // The `ended` event that ended an "End of episode" timer
   const heldEndRef = useRef<Event | null>(null);
 
   const restoreVolume = useCallback(() => {
     const from = fadeFromRef.current;
-    const audio = audioRef.current;
-
     fadeFromRef.current = null;
 
-    if (audio && from !== null) {
-      setVolume(audio, from);
+    if (from) {
+      setVolume(from.media, from.volume);
     }
-  }, [audioRef]);
+  }, []);
 
   const finish = useCallback(() => {
     const audio = audioRef.current;
@@ -129,13 +127,14 @@ export const useSleepTimer = (audioRef: {
     }
 
     if (remaining < SLEEP_FADE_MS && !audio.paused) {
-      if (fadeFromRef.current === null) {
-        fadeFromRef.current = audio.volume;
+      if (fadeFromRef.current?.media !== audio) {
+        restoreVolume();
+        fadeFromRef.current = { media: audio, volume: audio.volume };
       }
 
-      setVolume(audio, fadeFromRef.current * fadeLevel(remaining));
+      setVolume(audio, fadeFromRef.current.volume * fadeLevel(remaining));
     }
-  }, [audioRef, finish]);
+  }, [audioRef, finish, restoreVolume]);
 
   const choose = useCallback(
     (next: SleepTimerChoice) => {
@@ -161,7 +160,7 @@ export const useSleepTimer = (audioRef: {
   const timed = typeof choice === 'number';
   const untilEpisodeEnds = choice === 'episode';
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = audioRef.current;
 
     if (!timed) {
@@ -186,7 +185,7 @@ export const useSleepTimer = (audioRef: {
     };
   }, [audioRef, check, timed]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = audioRef.current;
 
     if (!untilEpisodeEnds || !audio) {
