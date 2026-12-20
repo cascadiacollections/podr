@@ -288,6 +288,29 @@ describe('useSleepTimer', () => {
     expect(result.current.announcement).toBe('Sleep timer ended');
   });
 
+  it('end of episode: ignores a stale ended event after switching sources', async () => {
+    const { result } = setup();
+    await startPlaying();
+    await act(() => result.current.choose('episode'));
+
+    await act(() => {
+      audio.changeSource('https://a.example/2.mp3');
+      audio.loadMetadata(600);
+    });
+    await startPlaying();
+    await act(() => {
+      audio.dispatchEvent(new Event('ended'));
+    });
+
+    expect(audio.paused).toBe(false);
+    expect(result.current.choice).toBe('episode');
+
+    await act(() => audio.end());
+
+    expect(result.current.choice).toBe('off');
+    expect(result.current.announcement).toBe('Sleep timer ended');
+  });
+
   it('end of episode: cancelled, the next ending says nothing', async () => {
     const { result } = setup();
     await startPlaying();
