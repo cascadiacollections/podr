@@ -5,6 +5,7 @@ import { trackEvent } from '../utils/analytics';
 import { IFeed } from '../utils/AppContext';
 import { getSecureUrl } from '../utils/helpers';
 import { redactUrl } from '../utils/redactUrl';
+import { currentFeedUrl } from './feedMoves';
 import { INowPlaying } from './PlayerBar';
 import { IFeedItem } from './Result';
 import { episodeKey } from './resumePositions';
@@ -134,10 +135,14 @@ export const useEpisodePlayer = (
 
       const video = videoRef?.current ?? null;
       const media = episode.isVideo ? video : audioRef.current;
-      // Decided by the source actually loaded, not the guid: guids are only unique
-      // within one feed, so another show's episode "1" is a different episode
+      const playing = nowPlaying.value;
+      // A shared enclosure URL doesn't make two episodes the same. Also check
+      // the loaded source, in case a feed reuses a GUID or changes the enclosure.
       const sameEpisode =
-        Boolean(nowPlaying.value) && media?.getAttribute('src') === episode.audioUrl;
+        playing &&
+        playing.guid === episode.guid &&
+        currentFeedUrl(playing.feedUrl) === episode.feedUrl &&
+        media?.getAttribute('src') === episode.audioUrl;
 
       if (media && sameEpisode) {
         const isPlaying = !media.paused;

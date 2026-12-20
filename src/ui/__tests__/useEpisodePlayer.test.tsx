@@ -1,9 +1,3 @@
-/**
- * Player identity. Guids are only unique within a feed ("1", "2", "ep-1" are
- * common in small feeds), so the episode in the player is identified by its
- * audio, not its guid: another podcast's episode "1" must play, not pause the
- * show that is playing.
- */
 import { signal } from '@preact/signals';
 import { renderHook } from '@testing-library/preact';
 
@@ -42,7 +36,7 @@ function fakeAudio(): HTMLAudioElement {
   return audio;
 }
 
-describe('useEpisodePlayer identity across podcasts', () => {
+describe('useEpisodePlayer episode identity', () => {
   it('plays podcast B episode "1" while podcast A episode "1" is playing', () => {
     const [episodeA] = parseFeedResponse({
       items: [{ guid: '1', title: 'A1', enclosure: { link: 'https://a.example/1.mp3' } }],
@@ -88,6 +82,34 @@ describe('useEpisodePlayer identity across podcasts', () => {
     result.current(episodes[1]);
 
     expect(audio.getAttribute('src')).toBe('https://a.example/1.mp3');
+  });
+
+  it.each([
+    ['different guids in the same feed', feedA, '2'],
+    ['the same guid in different feeds', feedB, '1'],
+  ] as const)('plays a shared enclosure for %s', (_description, secondFeed, secondGuid) => {
+    const enclosure = { link: 'https://cdn.example/shared.mp3' };
+    const [first] = parseFeedResponse({ items: [{ guid: '1', title: 'First', enclosure }] });
+    const [second] = parseFeedResponse({
+      items: [{ guid: secondGuid, title: 'Second', enclosure }],
+    });
+    const audio = fakeAudio();
+    const selectedFeed = signal<IFeed | null>(feedA);
+    const nowPlaying = signal<INowPlaying | undefined>(undefined);
+    const { result } = renderHook(() =>
+      useEpisodePlayer({ current: audio }, selectedFeed, nowPlaying)
+    );
+
+    result.current(first);
+    selectedFeed.value = secondFeed;
+    result.current(second);
+
+    expect(nowPlaying.value).toMatchObject({
+      guid: secondGuid,
+      feedUrl: secondFeed.feedUrl,
+      title: 'Second',
+    });
+    expect(audio.paused).toBe(false);
   });
 
   it('still pauses and resumes when the same episode is chosen again', () => {
