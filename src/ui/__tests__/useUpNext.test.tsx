@@ -191,6 +191,22 @@ describe('useUpNext', () => {
     expect(result.current.progress.played.has('a')).toBe(true);
   });
 
+  it('ignores an ended event after the audio source has changed', async () => {
+    const { result } = setup();
+    await startEpisode('a');
+    await act(() => result.current.upNext.enqueue(entry('b'), 'last'));
+    await act(() => result.current.upNext.enqueue(entry('c'), 'last'));
+
+    await endEpisode();
+    await act(() => {
+      audio.dispatchEvent(new Event('ended'));
+    });
+
+    expect(nowPlaying.value?.guid).toBe('b');
+    expect(storedQueue()).toEqual(['c']);
+    expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+  });
+
   it('resumes the next episode from where it was left', async () => {
     localStorage.setItem(RESUME_POSITIONS_KEY, JSON.stringify([[episodeKey(FEED, 'b'), 125]]));
     const { result } = setup();
