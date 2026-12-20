@@ -206,7 +206,14 @@ export const useUpNext = (
     }
 
     const onEnded = (event: Event): void => {
-      if (holdsEpisodeEnd(event) || queueRef.current.length === 0) {
+      // A queued event can arrive after a source change. Only advance if
+      // the current source actually ended and this listener owns it.
+      if (
+        !audio.ended ||
+        nowPlaying.value !== playing ||
+        holdsEpisodeEnd(event) ||
+        queueRef.current.length === 0
+      ) {
         return;
       }
 
@@ -220,7 +227,7 @@ export const useUpNext = (
     audio.addEventListener('ended', onEnded);
 
     return () => audio.removeEventListener('ended', onEnded);
-  }, [audioRef, holdsEpisodeEnd, playing, skipToNext]);
+  }, [audioRef, holdsEpisodeEnd, nowPlaying, playing, skipToNext]);
 
   return { queue, announcement, enqueue, remove, move, clear, playNow, skipToNext };
 };

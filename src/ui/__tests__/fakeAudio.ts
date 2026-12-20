@@ -23,6 +23,7 @@ export interface IFakeAudio extends HTMLAudioElement {
 export function createFakeAudio(src?: string): IFakeAudio {
   const audio = document.createElement('audio') as IFakeAudio;
   let paused = true;
+  let ended = false;
   let currentTime = 0;
   let duration = Number.NaN;
   let readyState = 0;
@@ -32,6 +33,7 @@ export function createFakeAudio(src?: string): IFakeAudio {
   }
 
   Object.defineProperty(audio, 'paused', { get: () => paused });
+  Object.defineProperty(audio, 'ended', { get: () => ended });
   Object.defineProperty(audio, 'duration', { get: () => duration });
   Object.defineProperty(audio, 'readyState', { get: () => readyState });
   Object.defineProperty(audio, 'currentTime', {
@@ -64,6 +66,7 @@ export function createFakeAudio(src?: string): IFakeAudio {
     audio.dispatchEvent(new Event('timeupdate'));
   };
   audio.end = () => {
+    ended = true;
     currentTime = duration;
     audio.dispatchEvent(new Event('timeupdate'));
     paused = true;
@@ -71,6 +74,7 @@ export function createFakeAudio(src?: string): IFakeAudio {
     audio.dispatchEvent(new Event('ended'));
   };
   audio.changeSource = (next: string) => {
+    ended = false;
     audio.setAttribute('src', next);
     readyState = 0;
     currentTime = 0;

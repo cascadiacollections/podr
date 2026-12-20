@@ -1038,7 +1038,9 @@ describe('App episode fetching', () => {
       });
 
       paused = true;
+      Object.defineProperty(audio, 'ended', { value: true, configurable: true });
       fireEvent(audio, new Event('ended'));
+      Reflect.deleteProperty(audio, 'ended');
       await waitFor(() => {
         expect(audio.getAttribute('src')).toBe('https://example.com/q1.mp3');
       });
