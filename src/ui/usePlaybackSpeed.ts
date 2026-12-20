@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { currentFeedUrl } from './feedMoves';
 import {
@@ -54,7 +54,7 @@ const describeSpeed = (speed: number, podcastName: string = ''): string => {
  */
 export const usePlaybackSpeed = (
   audioRef: {
-    readonly current: HTMLAudioElement | null;
+    readonly current: HTMLMediaElement | null;
   },
   feedUrl: string = '',
   podcastName: string = ''
@@ -93,7 +93,7 @@ export const usePlaybackSpeed = (
   }, []);
 
   // Another podcast's episode: its own speed, else the shared one
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!feedUrl) {
       return;
     }
@@ -134,7 +134,7 @@ export const usePlaybackSpeed = (
     [choose, describeChoice]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = audioRef.current;
 
     if (!audio) {

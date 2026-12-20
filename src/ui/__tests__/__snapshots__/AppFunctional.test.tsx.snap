@@ -201,6 +201,18 @@ exports[`App component loads top podcasts on mount 1`] = `
       hidden=""
     >
       <div
+        class="video-player"
+        hidden=""
+      >
+        <video
+          aria-label="Video player"
+          class="video-player__screen"
+          id="P0-0"
+          playsinline=""
+          preload="none"
+        />
+      </div>
+      <div
         aria-live="polite"
         class="player-bar__text"
       >
@@ -723,6 +735,18 @@ exports[`App component renders without crashing 1`] = `
       class="player-bar"
       hidden=""
     >
+      <div
+        class="video-player"
+        hidden=""
+      >
+        <video
+          aria-label="Video player"
+          class="video-player__screen"
+          id="P0-0"
+          playsinline=""
+          preload="none"
+        />
+      </div>
       <div
         aria-live="polite"
         class="player-bar__text"

@@ -96,7 +96,11 @@ describe('parseFeedResponse', () => {
       items: [{ title: 'Trailer', link: 'https://example.com/trailer' }],
     });
 
-    expect(item.enclosure).toEqual({ link: 'https://example.com/trailer', duration: 0 });
+    expect(item.enclosure).toEqual({
+      link: 'https://example.com/trailer',
+      duration: 0,
+      isItemLink: true,
+    });
     expect(item.guid).toBe('https://example.com/trailer');
     expect(item.description).toBe('');
     expect(item.pubDate).toBe('');

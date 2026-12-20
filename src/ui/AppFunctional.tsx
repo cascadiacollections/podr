@@ -48,6 +48,7 @@ export const App = (): JSX.Element => (
 
 const AppShell = (): JSX.Element => {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const browseScrollRef = useRef(0);
   const documentTitleRef = useRef(document.title);
   const isOnline = useOnlineStatus();
@@ -83,7 +84,7 @@ const AppShell = (): JSX.Element => {
   const { term: searchTerm, submit: submitSearch } = useSearchTerm(query);
   const searchQuery = usePodcastSearchQuery(searchTerm);
   const feedQuery = usePodcastFeedQuery(selectedFeed, favorited, lastOpenedUrl);
-  const onPlayEpisode = useEpisodePlayer(audioRef, selectedFeed, nowPlaying);
+  const onPlayEpisode = useEpisodePlayer(audioRef, selectedFeed, nowPlaying, videoRef);
   const toggleFavorite = usePodcastLibrary(favorited);
 
   // Results are listed on the browse view, so a search leaves the podcast
@@ -118,24 +119,25 @@ const AppShell = (): JSX.Element => {
   const details = feedReady && feedData ? feedData.details : EMPTY_FEED_DETAILS;
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
   const playing = nowPlaying.value;
+  const mediaRef = playing?.isVideo ? videoRef : audioRef;
 
   // The lock screen and notification controls, and Space, the arrows, < and >
   // Each podcast keeps its own speed
   const playbackSpeed = usePlaybackSpeed(
-    audioRef,
+    mediaRef,
     playing?.feedUrl ?? '',
     playing?.podcastName ?? ''
   );
-  const sleepTimer = useSleepTimer(audioRef);
+  const sleepTimer = useSleepTimer(mediaRef);
   // An episode that errors, or never starts, says so in the bar
-  const audioHealth = useAudioHealth(audioRef);
-  usePlayerShortcuts(audioRef, Boolean(playing), playbackSpeed.step);
+  const mediaHealth = useAudioHealth(mediaRef);
+  usePlayerShortcuts(mediaRef, Boolean(playing), playbackSpeed.step);
   // Where this podcast's episodes were left and which were played, for their rows
-  const progress = useResumePosition(audioRef, playing, selected?.feedUrl ?? '');
+  const progress = useResumePosition(mediaRef, playing, selected?.feedUrl ?? '');
   // After useResumePosition: an episode's end is marked before the next one loads
-  const upNext = useUpNext(audioRef, nowPlaying, sleepTimer.holdsEpisodeEnd);
+  const upNext = useUpNext(audioRef, nowPlaying, sleepTimer.holdsEpisodeEnd, videoRef);
   const hasUpNext = upNext.queue.length > 0;
-  useMediaSession(audioRef, playing, hasUpNext ? upNext.skipToNext : undefined);
+  useMediaSession(mediaRef, playing, hasUpNext ? upNext.skipToNext : undefined);
 
   const selectedFeedUrl = selected?.feedUrl ?? '';
   const queuedGuids = useMemo(
@@ -294,7 +296,8 @@ const AppShell = (): JSX.Element => {
 
       <PlayerBar
         audioRef={audioRef}
-        nowPlaying={nowPlaying.value}
+        videoRef={videoRef}
+        nowPlaying={playing}
         speed={playbackSpeed.speed}
         onCycleSpeed={playbackSpeed.cycle}
         speedAnnouncement={playbackSpeed.announcement}
@@ -303,8 +306,8 @@ const AppShell = (): JSX.Element => {
         onChooseSleep={sleepTimer.choose}
         sleepAnnouncement={sleepTimer.announcement}
         upNext={playerUpNext}
-        problem={audioHealth.problem}
-        onRetry={audioHealth.retry}
+        problem={mediaHealth.problem}
+        onRetry={mediaHealth.retry}
       />
     </div>
   );

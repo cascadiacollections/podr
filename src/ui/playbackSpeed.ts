@@ -57,7 +57,7 @@ export const writeStoredSpeed = (speed: number): void => {
  * loading a new source resets `playbackRate` to `defaultPlaybackRate`.
  * `preservesPitch` keeps its default, so voices do not change pitch.
  */
-export const applySpeed = (audio: HTMLAudioElement, speed: number): void => {
+export const applySpeed = (audio: HTMLMediaElement, speed: number): void => {
   try {
     if (audio.defaultPlaybackRate !== speed) {
       audio.defaultPlaybackRate = speed;

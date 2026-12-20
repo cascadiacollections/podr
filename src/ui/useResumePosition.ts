@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 
 import { currentFeedUrl } from './feedMoves';
 import { isFinished, readPlayedEpisodes, setEpisodePlayed } from './playedEpisodes';
@@ -54,7 +54,7 @@ export interface IEpisodeProgress {
  *   every periodic save.
  */
 export const useResumePosition = (
-  audioRef: { readonly current: HTMLAudioElement | null },
+  audioRef: { readonly current: HTMLMediaElement | null },
   nowPlaying: INowPlaying | undefined,
   listedFeedUrl = ''
 ): IEpisodeProgress => {
@@ -85,7 +85,7 @@ export const useResumePosition = (
     [listedFeedUrl]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = audioRef.current;
 
     if (!audio || !nowPlaying || !episodeKey(nowPlaying.feedUrl, nowPlaying.guid)) {

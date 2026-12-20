@@ -291,7 +291,10 @@ function toFeedItem(
   const title = rawTitle || 'Untitled episode';
   const pubDate = toText(entry.pubDate);
   // Only web URLs are playable. javascript: and other schemes never reach the player.
-  const link = toSecureHttpUrl(toText(enclosure.link) || toText(entry.link));
+  const enclosureLink = toText(enclosure.link);
+  const link = toSecureHttpUrl(enclosureLink || toText(entry.link));
+  const isItemLink = Boolean(link && (!enclosureLink || enclosure.isItemLink === true));
+  const type = isItemLink ? '' : toText(enclosure.type).trim().slice(0, 255);
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
   const baseGuid = toText(entry.guid) || link || identity || `item-${index}`;
   const guid = usedGuids.has(baseGuid)
@@ -307,6 +310,8 @@ function toFeedItem(
       enclosure: {
         link,
         duration: parseDuration(enclosure.duration ?? entry.duration),
+        ...(type ? { type } : {}),
+        ...(isItemLink ? { isItemLink: true } : {}),
       },
     },
     toText(entry.description),

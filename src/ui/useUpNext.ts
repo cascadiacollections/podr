@@ -1,5 +1,5 @@
 import { Signal } from '@preact/signals';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { currentFeedUrl, subscribeFeedMoves } from './feedMoves';
 import { setEpisodePlayed } from './playedEpisodes';
@@ -62,7 +62,8 @@ const findIn = (queue: ReadonlyArray<IQueuedEpisode>, key: string): IQueuedEpiso
 export const useUpNext = (
   audioRef: { readonly current: HTMLAudioElement | null },
   nowPlaying: Signal<INowPlaying | undefined>,
-  holdsEpisodeEnd: (event: Event) => boolean = NOT_HELD
+  holdsEpisodeEnd: (event: Event) => boolean = NOT_HELD,
+  videoRef?: { readonly current: HTMLVideoElement | null }
 ): IUpNext => {
   // Handlers read the queue and the signal when they run, not when made
   'use no memo';
@@ -153,9 +154,9 @@ export const useUpNext = (
       }
 
       commit(removeFromQueue(queueRef.current, key));
-      loadEpisode(audioRef.current, nowPlaying, entry);
+      loadEpisode(audioRef.current, nowPlaying, entry, videoRef?.current);
     },
-    [audioRef, commit, nowPlaying]
+    [audioRef, commit, nowPlaying, videoRef]
   );
 
   const skipToNext = useCallback(() => {
@@ -198,10 +199,10 @@ export const useUpNext = (
   // normally runs first. The finished episode is marked here too, since
   // loading the next source makes that handler ignore the event if it comes
   // second.
-  useEffect(() => {
-    const audio = audioRef.current;
+  useLayoutEffect(() => {
+    const media = playing?.isVideo ? videoRef?.current : audioRef.current;
 
-    if (!audio || !keyOf(playing)) {
+    if (!media || !keyOf(playing)) {
       return undefined;
     }
 
@@ -209,7 +210,7 @@ export const useUpNext = (
       // A queued event can arrive after a source change. Only advance if
       // the current source actually ended and this listener owns it.
       if (
-        !audio.ended ||
+        !media.ended ||
         nowPlaying.value !== playing ||
         holdsEpisodeEnd(event) ||
         queueRef.current.length === 0
@@ -224,10 +225,10 @@ export const useUpNext = (
       skipToNext();
     };
 
-    audio.addEventListener('ended', onEnded);
+    media.addEventListener('ended', onEnded);
 
-    return () => audio.removeEventListener('ended', onEnded);
-  }, [audioRef, holdsEpisodeEnd, nowPlaying, playing, skipToNext]);
+    return () => media.removeEventListener('ended', onEnded);
+  }, [audioRef, holdsEpisodeEnd, nowPlaying, playing, skipToNext, videoRef]);
 
   return { queue, announcement, enqueue, remove, move, clear, playNow, skipToNext };
 };

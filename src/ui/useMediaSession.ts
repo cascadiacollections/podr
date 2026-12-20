@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 
 import { toSecureHttpUrl } from '../utils/helpers';
 import { INowPlaying } from './PlayerBar';
@@ -68,7 +68,7 @@ const setActionHandler = (
  *   buttons stay either way.
  */
 export const useMediaSession = (
-  audioRef: { readonly current: HTMLAudioElement | null },
+  audioRef: { readonly current: HTMLMediaElement | null },
   nowPlaying: INowPlaying | undefined,
   onNextTrack?: () => void
 ): void => {
@@ -106,7 +106,7 @@ export const useMediaSession = (
     }
   }, [nowPlaying]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const session = getMediaSession();
     const audio = audioRef.current;
 
@@ -166,6 +166,8 @@ export const useMediaSession = (
         },
       ],
     ];
+
+    updatePlaybackState();
 
     for (const [action, handler] of handlers) {
       setActionHandler(session, action, handler);

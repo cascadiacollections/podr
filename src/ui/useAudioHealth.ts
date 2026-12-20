@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 /**
  * How long the player may try to start, or to resume after running out of
@@ -22,6 +22,7 @@ const MEDIA_ERR_NETWORK = 2;
 
 /** A retry's place to carry on from, until its source's metadata arrives */
 interface IPendingResume {
+  readonly media: HTMLMediaElement;
   readonly src: string | null;
   readonly at: number;
   readonly onMetadata: () => void;
@@ -44,12 +45,13 @@ export interface IAudioHealth {
  * listener chooses to try again, so audio never starts by surprise.
  */
 export const useAudioHealth = (audioRef: {
-  readonly current: HTMLAudioElement | null;
+  readonly current: HTMLMediaElement | null;
 }): IAudioHealth => {
   const [problem, setProblem] = useState('');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const audio = audioRef.current;
+    setProblem('');
 
     if (!audio) {
       return undefined;
@@ -103,7 +105,9 @@ export const useAudioHealth = (audioRef: {
         return;
       }
 
-      setProblem(code === MEDIA_ERR_NETWORK ? NETWORK_MESSAGE : UNPLAYABLE_MESSAGE);
+      const unplayable =
+        audio.tagName === 'VIDEO' ? "This video can't be played." : UNPLAYABLE_MESSAGE;
+      setProblem(code === MEDIA_ERR_NETWORK ? NETWORK_MESSAGE : unplayable);
     };
 
     audio.addEventListener('play', onPlay);
@@ -142,13 +146,14 @@ export const useAudioHealth = (audioRef: {
     const previous = pendingResumeRef.current;
 
     if (previous) {
-      audio.removeEventListener('loadedmetadata', previous.onMetadata);
+      previous.media.removeEventListener('loadedmetadata', previous.onMetadata);
       pendingResumeRef.current = undefined;
     }
 
     // A reload that never got its metadata has nothing to say about the position
     const loaded = audio.readyState >= HAVE_METADATA && audio.currentTime > 0;
-    const resumeAt = loaded || previous?.src !== src ? audio.currentTime : previous.at;
+    const resumeAt =
+      loaded || previous?.media !== audio || previous.src !== src ? audio.currentTime : previous.at;
     setProblem('');
 
     // load() goes back to the start; the listener expects to carry on
@@ -163,7 +168,7 @@ export const useAudioHealth = (audioRef: {
         }
       };
 
-      pendingResumeRef.current = { src, at: resumeAt, onMetadata };
+      pendingResumeRef.current = { media: audio, src, at: resumeAt, onMetadata };
       audio.addEventListener('loadedmetadata', onMetadata);
     }
 
