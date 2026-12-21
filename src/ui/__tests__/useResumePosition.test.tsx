@@ -261,6 +261,25 @@ describe('useResumePosition', () => {
       expect([...result.current.played]).toEqual(['a']);
     });
 
+    it('keeps the new episode’s progress when a stale ended event arrives', async () => {
+      seed([['b', 754]]);
+      const { result, rerender } = setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => audio.changeSource('https://cdn.example/b.mp3'));
+      rerender({ playing: episode('b'), feedUrl: FEED });
+      await act(() => audio.loadMetadata(3600));
+      expect(audio.currentTime).toBe(754);
+
+      // The previous source's queued event arrives after the new one is ready.
+      await act(() => {
+        audio.dispatchEvent(new Event('ended'));
+      });
+
+      expect(playedKeys()).toEqual([]);
+      expect(result.current.played.has('b')).toBe(false);
+      expect(savedAt('b')).toBe(754);
+    });
+
     it('counts leaving an episode in its outro as finishing it', async () => {
       setup();
       await act(() => audio.loadMetadata(3600));

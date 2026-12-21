@@ -187,7 +187,8 @@ export const useResumePosition = (
     };
 
     const onEnded = (): void => {
-      if (restored && isThisEpisode()) {
+      // A queued event from a previous source does not mean this one ended.
+      if (restored && isThisEpisode() && audio.ended) {
         lastTime = 0;
         clearResumePosition(keyNow());
         markPlayed(true);
