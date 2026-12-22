@@ -43,14 +43,28 @@ export const parseResultsFeed = (value: unknown): IResultsFeed => {
  * Forward and a reload reopen it without looking anything up.
  */
 export interface IPodcastHistoryState {
-  readonly podrFeed: IFeed;
+  readonly podrFeed?: IFeed;
+  /** Which curated collection is open (or behind an open podcast). */
+  readonly podrCollection?: ICollectionSlug;
   /**
-   * Whether the app pushed this entry over a browse entry. A podcast opened from
-   * a shared link has no browse entry behind it, and going back from it must not
-   * leave the site.
+   * Whether the app pushed this entry over a previous in-app entry. A view
+   * opened from a shared link has no prior entry behind it, and going back
+   * from it must not leave the site.
    */
   readonly podrPushed?: boolean;
 }
+
+/**
+ * Curated collections addressable via `/?collection=<slug>`.
+ */
+export const HN_COLLECTION_SLUG = 'hn' as const;
+
+export type ICollectionSlug = typeof HN_COLLECTION_SLUG;
+
+const COLLECTION_PARAM = 'collection';
+
+export const isCollectionSlug = (value: unknown): value is ICollectionSlug =>
+  value === HN_COLLECTION_SLUG;
 
 /**
  * The query parameter that makes a podcast linkable: `/?feed=<feed URL>`.
@@ -63,7 +77,7 @@ const HTTP_URL_PATTERN = /^https?:\/\//i;
 
 /**
  * The page URL with the podcast parameter set, or removed for the browse view.
- * Other parameters, such as `?debug=`, are kept.
+ * Other parameters, such as `?collection=hn` or `?debug=`, are kept.
  */
 export const getPageUrl = (feedUrl?: string): string => {
   const url = new URL(window.location.href);
@@ -78,12 +92,41 @@ export const getPageUrl = (feedUrl?: string): string => {
 };
 
 /**
+ * The page URL for a curated collection (`/?collection=hn`), or back to the
+ * browse view when omitted. Clears any open `?feed=` parameter while keeping
+ * unrelated parameters.
+ */
+export const getCollectionUrl = (collection?: ICollectionSlug | null): string => {
+  const url = new URL(window.location.href);
+  url.searchParams.delete(FEED_PARAM);
+
+  if (collection) {
+    url.searchParams.set(COLLECTION_PARAM, collection);
+  } else {
+    url.searchParams.delete(COLLECTION_PARAM);
+  }
+
+  return `${url.pathname}${url.search}${url.hash}`;
+};
+
+/**
  * The feed a shared link points at, if it names a web URL
  */
 export const getLinkedFeedUrl = (): string | null => {
   const feedUrl = new URLSearchParams(window.location.search).get(FEED_PARAM)?.trim();
 
   return feedUrl && HTTP_URL_PATTERN.test(feedUrl) ? feedUrl : null;
+};
+
+/**
+ * The curated collection named in the URL query string, if recognized.
+ */
+export const getLinkedCollection = (
+  search: string = window.location.search
+): ICollectionSlug | null => {
+  const slug = new URLSearchParams(search).get(COLLECTION_PARAM)?.trim();
+
+  return isCollectionSlug(slug) ? slug : null;
 };
 
 /**
@@ -118,6 +161,12 @@ export const getHistoryFeed = (state: unknown): IFeed | null => {
   const feed = (state as Partial<IPodcastHistoryState> | null)?.podrFeed;
 
   return feed && typeof feed.feedUrl === 'string' && feed.feedUrl ? feed : null;
+};
+
+export const getHistoryCollection = (state: unknown): ICollectionSlug | null => {
+  const collection = (state as Partial<IPodcastHistoryState> | null)?.podrCollection;
+
+  return isCollectionSlug(collection) ? collection : null;
 };
 
 export const scrollToPosition = (top: number): void => {

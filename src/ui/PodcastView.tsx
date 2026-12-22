@@ -57,6 +57,8 @@ export interface IPodcastViewProps {
   readonly error?: { readonly message: string; readonly reason?: string };
   /** The episode loaded in the player, highlighted in the list */
   readonly currentGuid?: string;
+  /** Label for the back button; defaults to "Podcasts". */
+  readonly backLabel?: string;
   /** Where episodes were left, in seconds by guid */
   readonly resumePositions?: ReadonlyMap<string, number>;
   /** The guids of episodes finished or marked as played */
@@ -87,6 +89,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   isFavorite,
   error,
   currentGuid,
+  backLabel = 'Podcasts',
   resumePositions,
   played,
   onSetPlayed,
@@ -148,7 +151,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   return (
     <article className="podcast-view" aria-labelledby="podcast-heading">
       <button type="button" className="back-button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Podcasts
+        <span aria-hidden="true">←</span> {backLabel}
       </button>
 
       <header className="podcast-hero">

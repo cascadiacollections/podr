@@ -8,6 +8,7 @@ import { BrowseView } from '../BrowseView';
 import { HOME_FEATURES, HOME_HEADING, HOME_LEDE } from '../homeCopy';
 import { NOT_FOUND_DOCUMENT_TITLE, NOT_FOUND_MESSAGE } from '../NotFound';
 import { PRIVACY_DOCUMENT_TITLE, PrivacyPolicy } from '../PrivacyPolicy';
+import { SiteFooter } from '../SiteFooter';
 
 const root = path.resolve(__dirname, '../../..');
 const NO_FEEDS: ReadonlyArray<IFeed> = [];
@@ -88,5 +89,21 @@ describe('prerendered copy', () => {
     expect(html).toContain('<h1>Page not found</h1>');
     expect(html).toContain(NOT_FOUND_MESSAGE);
     expect(NOT_FOUND_DOCUMENT_TITLE).toBe('Page not found · Podr');
+  });
+
+  test('every prerendered footer matches SiteFooter links', () => {
+    const { container } = render(<SiteFooter />);
+    const renderedFooter = container.querySelector('footer');
+    expect(renderedFooter).not.toBeNull();
+    const expectedLinks = links(renderedFooter as Element);
+
+    for (const file of ['home.html', 'privacy.html', 'not-found.html']) {
+      const html = fs.readFileSync(path.join(root, 'assets/prerender', file), 'utf8');
+      const parsed = new DOMParser().parseFromString(html, 'text/html');
+      const prerenderedFooter = parsed.querySelector('footer');
+
+      expect(prerenderedFooter).not.toBeNull();
+      expect(links(prerenderedFooter as Element)).toEqual(expectedLinks);
+    }
   });
 });

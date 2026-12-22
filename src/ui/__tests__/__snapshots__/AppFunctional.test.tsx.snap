@@ -58,6 +58,55 @@ exports[`App component loads top podcasts on mount 1`] = `
     <main
       class="app-main"
     >
+      <section
+        aria-label="Hacker News best podcasts of 2026"
+        class="promo-banner hn-promo"
+      >
+        <span
+          aria-hidden="true"
+          class="hn-badge hn-promo__badge"
+        >
+          Y
+        </span>
+        <p
+          class="promo-banner__copy"
+        >
+          <strong
+            class="promo-banner__lead"
+          >
+            Best Podcasts of 2026 from Hacker News.
+          </strong>
+           
+          24
+           community-voted shows from Ask HN #50876124, ready to listen in your browser.
+        </p>
+        <div
+          class="hn-promo__actions"
+        >
+          <a
+            class="hn-promo__cta"
+            href="/?collection=hn"
+          >
+            Browse list 
+            <span
+              aria-hidden="true"
+            >
+              →
+            </span>
+          </a>
+          <button
+            aria-label="Dismiss Hacker News list promotion"
+            class="promo-banner__dismiss"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+            >
+              ×
+            </span>
+          </button>
+        </div>
+      </section>
       <div
         class="home-intro"
       >
@@ -177,6 +226,11 @@ exports[`App component loads top podcasts on mount 1`] = `
     <footer
       class="app-footer"
     >
+      <a
+        href="/?collection=hn"
+      >
+        HN 2026 podcasts
+      </a>
       <a
         href="/privacy"
       >
@@ -587,6 +641,55 @@ exports[`App component renders without crashing 1`] = `
     <main
       class="app-main"
     >
+      <section
+        aria-label="Hacker News best podcasts of 2026"
+        class="promo-banner hn-promo"
+      >
+        <span
+          aria-hidden="true"
+          class="hn-badge hn-promo__badge"
+        >
+          Y
+        </span>
+        <p
+          class="promo-banner__copy"
+        >
+          <strong
+            class="promo-banner__lead"
+          >
+            Best Podcasts of 2026 from Hacker News.
+          </strong>
+           
+          24
+           community-voted shows from Ask HN #50876124, ready to listen in your browser.
+        </p>
+        <div
+          class="hn-promo__actions"
+        >
+          <a
+            class="hn-promo__cta"
+            href="/?collection=hn"
+          >
+            Browse list 
+            <span
+              aria-hidden="true"
+            >
+              →
+            </span>
+          </a>
+          <button
+            aria-label="Dismiss Hacker News list promotion"
+            class="promo-banner__dismiss"
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+            >
+              ×
+            </span>
+          </button>
+        </div>
+      </section>
       <div
         class="home-intro"
       >
@@ -712,6 +815,11 @@ exports[`App component renders without crashing 1`] = `
     <footer
       class="app-footer"
     >
+      <a
+        href="/?collection=hn"
+      >
+        HN 2026 podcasts
+      </a>
       <a
         href="/privacy"
       >
