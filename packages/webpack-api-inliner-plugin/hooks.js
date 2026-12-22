@@ -99,6 +99,7 @@ function useApiInliner(variableName, jsonPath, options) {
         }
         // Create abort controller for cleanup
         const abortController = new AbortController();
+        setData(null);
         setIsLoading(true);
         setError(null);
         // Fall back to static JSON file

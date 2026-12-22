@@ -109,4 +109,65 @@ describe('useApiInliner behavior', () => {
       expect(getByTestId('error').textContent).toBe('null');
     });
   });
+
+  it('clears stale data when switching from an inlined variable to a failing fallback fetch', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    (window as unknown as Record<string, unknown>).VAR_A = { value: 'alpha' };
+
+    let rejectFetch!: (reason: Error) => void;
+    (global.fetch as jest.Mock).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        rejectFetch = reject;
+      })
+    );
+
+    const { getByTestId, rerender } = render(
+      h(Probe, { variableName: 'VAR_A', jsonPath: 'a.json' })
+    );
+    expect(getByTestId('data').textContent).toBe('alpha');
+
+    rerender(h(Probe, { variableName: 'VAR_B', jsonPath: 'b.json' }));
+
+    await waitFor(() => {
+      expect(getByTestId('loading').textContent).toBe('true');
+      expect(getByTestId('data').textContent).toBe('none');
+    });
+
+    rejectFetch(new Error('b failed'));
+
+    await waitFor(() => {
+      expect(getByTestId('loading').textContent).toBe('false');
+      expect(getByTestId('error').textContent).toBe('b failed');
+      expect(getByTestId('data').textContent).toBe('none');
+    });
+  });
+
+  it('clears stale fetched data when jsonPath changes to another failing request', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({ value: 'from-a' }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+      });
+
+    const { getByTestId, rerender } = render(
+      h(Probe, { variableName: 'VAR_A', jsonPath: 'a.json' })
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('data').textContent).toBe('from-a');
+    });
+
+    rerender(h(Probe, { variableName: 'VAR_B', jsonPath: 'missing.json' }));
+
+    await waitFor(() => {
+      expect(getByTestId('loading').textContent).toBe('false');
+      expect(getByTestId('error').textContent).toBe('HTTP error! Status: 404');
+      expect(getByTestId('data').textContent).toBe('none');
+    });
+  });
 });

@@ -129,6 +129,7 @@ export function useApiInliner<T>(
     // Create abort controller for cleanup
     const abortController = new AbortController();
 
+    setData(null);
     setIsLoading(true);
     setError(null);
 
