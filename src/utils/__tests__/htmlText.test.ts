@@ -146,6 +146,19 @@ describe('readHtmlText agrees with DOMParser', () => {
     expect(toPlainText('a<pre>\nb</pre>')).toBe('ab');
   });
 
+  // HTML5 end tags must start with an ASCII letter; `</` followed by a digit
+  // or hyphen enters the bogus comment state, which ends at the first `>`
+  // regardless of quotes.
+  it.each([
+    ['</1 title="a>b">hello', 'b">hello'],
+    ['</- title="a>b">hello', 'b">hello'],
+    ["</3 x='>y'>z", "y'>z"],
+  ])('leaves bogus end-tag comments to the parser: %s', (html: string, expected: string) => {
+    expect(readHtmlText(html)).toBeNull();
+    expect(textOf(html)).toBe(expected);
+    expect(toPlainText(html)).toBe(expected);
+  });
+
   it(`agrees with DOMParser on ${RUNS} seeded fragments`, () => {
     const rand = mulberry32(0x5eed);
     const failures: Array<{ html: string; scan: string; dom: string }> = [];
