@@ -328,34 +328,48 @@ export {}; // This file is a module
      */
     async fetchFromApi(apiUrl, requestOptions = {}, timeout = DEFAULT_CONFIG.requestTimeout, retries = DEFAULT_CONFIG.retryCount) {
         // Convert legacy http request options to fetch options
-        const fetchOptions = {
+        const baseOptions = {
             method: 'GET',
             ...requestOptions,
             headers: {
                 Accept: 'application/json',
                 ...(requestOptions.headers || {}),
             },
-            signal: AbortSignal.timeout(timeout),
         };
         // Function to attempt the fetch with retries
         const fetchWithRetry = async (retriesLeft) => {
+            let response;
             try {
-                const response = await fetch(apiUrl, fetchOptions);
-                // Handle HTTP error responses
-                if (!response.ok) {
-                    const error = new Error(`HTTP request failed with status code ${response.status}`);
-                    // Retry on 5xx errors if we have retries left
-                    if (response.status >= 500 && retriesLeft > 0) {
-                        console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error (${retriesLeft} attempts left)`);
-                        return fetchWithRetry(retriesLeft - 1);
-                    }
-                    throw error;
+                // Create a fresh timeout per attempt so a timed-out signal does not
+                // immediately abort subsequent retries.
+                response = await fetch(apiUrl, {
+                    ...baseOptions,
+                    signal: AbortSignal.timeout(timeout),
+                });
+            }
+            catch (error) {
+                if (retriesLeft > 0) {
+                    console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${error.message} (${retriesLeft} attempts left)`);
+                    return fetchWithRetry(retriesLeft - 1);
                 }
-                // Parse JSON response
+                throw error;
+            }
+            // Handle HTTP error responses outside the network-error catch so 4xx
+            // errors fail immediately rather than being retried as network errors.
+            if (!response.ok) {
+                const error = new Error(`HTTP request failed with status code ${response.status}`);
+                // Retry on 5xx errors if we have retries left
+                if (response.status >= 500 && retriesLeft > 0) {
+                    console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error (${retriesLeft} attempts left)`);
+                    return fetchWithRetry(retriesLeft - 1);
+                }
+                throw error;
+            }
+            // Parse JSON response
+            try {
                 return await response.json();
             }
             catch (error) {
-                // Handle network errors and retries
                 if (retriesLeft > 0 && !(error instanceof SyntaxError)) {
                     console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${error.message} (${retriesLeft} attempts left)`);
                     return fetchWithRetry(retriesLeft - 1);
