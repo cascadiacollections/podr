@@ -18,8 +18,13 @@ function resolveApiConfig(env = process.env) {
     throw new Error(`PODR_API_BASE_URL must be an absolute URL, got: ${configuredUrl}`);
   }
 
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
-    throw new Error(`PODR_API_BASE_URL must use https (localhost excepted), got: ${configuredUrl}`);
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && parsed.hostname === 'localhost')
+  ) {
+    throw new Error(
+      `PODR_API_BASE_URL must use https (http://localhost excepted), got: ${configuredUrl}`
+    );
   }
 
   if (parsed.origin === 'null' || parsed.pathname !== '/' || parsed.search || parsed.hash) {

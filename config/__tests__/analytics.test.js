@@ -127,6 +127,19 @@ describe('resolveAnalyticsConfig', () => {
     ).not.toThrow();
   });
 
+  it.each(['ftp://localhost', 'ws://localhost:3000', 'wss://localhost:3000'])(
+    'rejects non-http protocols even on localhost: %s',
+    host => {
+      expect(() =>
+        resolveAnalyticsConfig({
+          PODR_ANALYTICS_PROVIDER: 'umami',
+          PODR_ANALYTICS_HOST: host,
+          PODR_ANALYTICS_SITE_ID: 'abc-123',
+        })
+      ).toThrow(/must use https/);
+    }
+  );
+
   it('fails the build when a provider that needs a site id has none', () => {
     expect(() => resolveAnalyticsConfig({ PODR_ANALYTICS_PROVIDER: 'gtag' })).toThrow(
       /PODR_ANALYTICS_SITE_ID is required/

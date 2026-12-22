@@ -37,6 +37,9 @@ describe('resolveSiteConfig', () => {
     'http://podr.example.org',
     'https://podrapp.com/sitemap.xml',
     'https://podrapp.com/?feed=1',
+    'ftp://localhost',
+    'ws://localhost:9000',
+    'wss://localhost:9000',
   ])('rejects an origin that is not just an origin: %s', url => {
     expect(() => resolveSiteConfig({ PODR_SITE_ORIGIN: url })).toThrow(/PODR_SITE_ORIGIN/);
   });
