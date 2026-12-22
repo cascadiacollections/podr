@@ -269,6 +269,17 @@ function repeatGuid(guid: string, what: string, usedGuids: ReadonlySet<string>):
   return repeat;
 }
 
+const WEB_URL_PATTERN = /^https?:\/\//i;
+
+/**
+ * Normalizes a remote feed URL to HTTPS, dropping schemes and scheme-less
+ * relative paths that are not absolute web URLs.
+ */
+function toWebUrl(value: string): string {
+  const secured = toSecureHttpUrl(value);
+  return WEB_URL_PATTERN.test(secured) ? secured : '';
+}
+
 /**
  * Converts a single raw feed entry into a fully populated IFeedItem.
  *
@@ -290,9 +301,10 @@ function toFeedItem(
   const rawTitle = toText(entry.title);
   const title = rawTitle || 'Untitled episode';
   const pubDate = toText(entry.pubDate);
-  // Only web URLs are playable. javascript: and other schemes never reach the player.
+  // Only web URLs are playable. javascript:, relative paths, and other non-web
+  // values never reach the player.
   const enclosureLink = toText(enclosure.link);
-  const link = toSecureHttpUrl(enclosureLink || toText(entry.link));
+  const link = toWebUrl(enclosureLink || toText(entry.link));
   const isItemLink = Boolean(link && (!enclosureLink || enclosure.isItemLink === true));
   const type = isItemLink ? '' : toText(enclosure.type).trim().slice(0, 255);
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
@@ -429,7 +441,7 @@ function readFeedDetails(payload: unknown, read: DescriptionReader): IFeedDetail
   const rawDescription = toText(source.description);
   // RSS nests it as <image><url>; the service flattens it, older shapes did not.
   // Anything other than a web URL is dropped so it cannot be assigned to an img.
-  const image = toSecureHttpUrl(toText(isRecord(source.image) ? source.image.url : source.image));
+  const image = toWebUrl(toText(isRecord(source.image) ? source.image.url : source.image));
 
   // A description that is the only field has to be read now: markup that leaves
   // no text (`<br>`) is an empty result, the same as a missing description.
