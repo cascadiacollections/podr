@@ -148,15 +148,14 @@ cmd_deploy() {
 	require_command curl
 	require_command tar
 
+	mkdir -p "$RELEASES_DIR"
 	release=$(date -u +%Y%m%d%H%M%S)
-	staging="$RELEASES_DIR/.staging.$release"
+	staging=$(mktemp -d "$RELEASES_DIR/.staging.$release.XXXXXX")
 	workdir=$(mktemp -d "${TMPDIR:-/tmp}/podr-deploy.XXXXXX")
 
 	# Leave nothing behind on failure: the staging directory would otherwise be
 	# picked up as a release name by list_releases on the next run.
 	trap 'rm -rf "$workdir" "$staging" "$staging.root"' EXIT INT TERM
-
-	mkdir -p "$RELEASES_DIR" "$staging"
 
 	archive="$workdir/artifact"
 	log "fetching $PODR_ARTIFACT_URL"
@@ -166,8 +165,8 @@ cmd_deploy() {
 	if [ -n "${PODR_CHECKSUM_URL:-}" ]; then
 		log "verifying checksum"
 		expected=$(curl --fail --silent --show-error --location \
-			"$PODR_CHECKSUM_URL" | awk '{print $1}' | head -n 1)
-		actual=$(sha256_of "$archive")
+			"$PODR_CHECKSUM_URL" | tr -d '\r' | awk 'NF {print $1; exit}' | tr 'A-F' 'a-f')
+		actual=$(sha256_of "$archive" | tr -d '\r' | tr 'A-F' 'a-f')
 
 		[ -n "$expected" ] || die "checksum file at PODR_CHECKSUM_URL was empty"
 		[ "$expected" = "$actual" ] ||
@@ -212,6 +211,20 @@ cmd_deploy() {
 		chown -R "$PODR_OWNER" "$staging"
 	fi
 	chmod -R a+rX "$staging"
+
+	target="$release"
+	if [ -e "$RELEASES_DIR/$target" ]; then
+		suffix=1
+		while :; do
+			candidate=$(printf '%s-%02d' "$release" "$suffix")
+			if [ ! -e "$RELEASES_DIR/$candidate" ]; then
+				target="$candidate"
+				break
+			fi
+			suffix=$((suffix + 1))
+		done
+	fi
+	release="$target"
 
 	mv "$staging" "$RELEASES_DIR/$release"
 	trap 'rm -rf "$workdir"' EXIT INT TERM
