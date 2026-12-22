@@ -121,15 +121,19 @@ describe('parseFeedResponse', () => {
   });
 
   it('upgrades HTTP enclosures and drops schemes that are not web URLs', () => {
-    const [httpItem, scriptItem] = parseFeedResponse({
+    const [httpItem, scriptItem, relativeItem, plainTextItem] = parseFeedResponse({
       items: [
         { guid: 'a', title: 'A', enclosure: { link: 'http://cdn.example.com/a.mp3', duration: 5 } },
         { guid: 'b', title: 'B', enclosure: { link: 'javascript:alert(1)' } },
+        { guid: 'c', title: 'C', enclosure: { link: '/audio/episode.mp3' } },
+        { guid: 'd', title: 'D', link: 'not-a-url' },
       ],
     });
 
     expect(httpItem.enclosure.link).toBe('https://cdn.example.com/a.mp3');
     expect(scriptItem.enclosure.link).toBe('');
+    expect(relativeItem.enclosure.link).toBe('');
+    expect(plainTextItem.enclosure.link).toBe('');
   });
 
   it('keeps guids unique when a feed repeats one, so each row has its own key', () => {
@@ -373,6 +377,13 @@ describe('parseFeedDetails', () => {
     expect(
       parseFeedDetails({ feed: { image: { url: 'data:image/svg+xml,<svg></svg>' } } }).image
     ).toBe('');
+    expect(parseFeedDetails({ feed: { title: 'Show', image: 'cover.jpg' } }).image).toBe('');
+    expect(parseFeedDetails({ feed: { image: '/artwork/show.png' } })).toEqual({
+      title: '',
+      author: '',
+      description: '',
+      image: '',
+    });
   });
 
   test('never throws on junk', () => {
