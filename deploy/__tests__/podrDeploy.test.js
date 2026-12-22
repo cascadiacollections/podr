@@ -1,4 +1,5 @@
 const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -11,7 +12,10 @@ function writeExecutable(filePath, content) {
 
 function createFakeCurl(binDir, fixtureMap) {
   const mapEntries = Object.entries(fixtureMap)
-    .map(([url, file]) => `\t${JSON.stringify(url)}) cp ${JSON.stringify(file)} "$out" ;;`)
+    .map(
+      ([url, file]) =>
+        `\t${JSON.stringify(url)}) if [ -n "$out" ]; then cp ${JSON.stringify(file)} "$out"; else cat ${JSON.stringify(file)}; fi ;;`
+    )
     .join('\n');
 
   writeExecutable(
@@ -194,5 +198,92 @@ describe('deploy/bin/podr-deploy.sh', () => {
     expect(fs.readFileSync(path.join(rootDir, 'current', 'privacy', 'index.html'), 'utf8')).toBe(
       'ZIP-PRIVACY'
     );
+  });
+
+  it('disambiguates same-second releases instead of nesting staging inside the previous release', () => {
+    const v1Dir = path.join(tempDir, 'v1');
+    const v2Dir = path.join(tempDir, 'v2');
+    fs.mkdirSync(v1Dir);
+    fs.mkdirSync(v2Dir);
+    fs.writeFileSync(path.join(v1Dir, 'index.html'), 'RELEASE-V1');
+    fs.writeFileSync(path.join(v2Dir, 'index.html'), 'RELEASE-V2');
+
+    const v1Archive = path.join(tempDir, 'v1.tar.gz');
+    const v2Archive = path.join(tempDir, 'v2.tar.gz');
+    expect(spawnSync('tar', ['-czf', v1Archive, '-C', v1Dir, '.']).status).toBe(0);
+    expect(spawnSync('tar', ['-czf', v2Archive, '-C', v2Dir, '.']).status).toBe(0);
+
+    const binDir = path.join(tempDir, 'bin');
+    fs.mkdirSync(binDir);
+    writeExecutable(path.join(binDir, 'date'), '#!/bin/sh\necho 20261222140000\n');
+    const v1Url = 'https://example.invalid/v1.tar.gz';
+    const v2Url = 'https://example.invalid/v2.tar.gz';
+    createFakeCurl(binDir, { [v1Url]: v1Archive, [v2Url]: v2Archive });
+
+    const rootDir = path.join(tempDir, 'srv-podr');
+    const baseEnv = {
+      ...process.env,
+      PATH: `${binDir}:${process.env.PATH}`,
+      PODR_ROOT: rootDir,
+    };
+
+    const first = spawnSync('sh', [SCRIPT], {
+      encoding: 'utf8',
+      env: { ...baseEnv, PODR_ARTIFACT_URL: v1Url },
+    });
+    expect({ status: first.status, stderr: first.stderr }).toMatchObject({ status: 0 });
+    expect(fs.readFileSync(path.join(rootDir, 'current', 'index.html'), 'utf8')).toBe('RELEASE-V1');
+
+    const second = spawnSync('sh', [SCRIPT], {
+      encoding: 'utf8',
+      env: { ...baseEnv, PODR_ARTIFACT_URL: v2Url },
+    });
+    expect({ status: second.status, stderr: second.stderr }).toMatchObject({ status: 0 });
+    expect(fs.readFileSync(path.join(rootDir, 'current', 'index.html'), 'utf8')).toBe('RELEASE-V2');
+    // Neither release directory should contain a nested .staging directory
+    expect(fs.readdirSync(path.join(rootDir, 'releases', '20261222140000'))).toEqual([
+      'index.html',
+    ]);
+
+    const rollback = spawnSync('sh', [SCRIPT, 'rollback'], {
+      encoding: 'utf8',
+      env: baseEnv,
+    });
+    expect({ status: rollback.status, stderr: rollback.stderr }).toMatchObject({ status: 0 });
+    expect(fs.readFileSync(path.join(rootDir, 'current', 'index.html'), 'utf8')).toBe('RELEASE-V1');
+  });
+
+  it('verifies checksums with uppercase hex and CRLF line endings', () => {
+    const srcDir = path.join(tempDir, 'checksum-src');
+    fs.mkdirSync(srcDir);
+    fs.writeFileSync(path.join(srcDir, 'index.html'), 'VERIFIED');
+
+    const archive = path.join(tempDir, 'podr.tar.gz');
+    expect(spawnSync('tar', ['-czf', archive, '-C', srcDir, '.']).status).toBe(0);
+
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex');
+    const checksumFile = path.join(tempDir, 'podr.sha256');
+    fs.writeFileSync(checksumFile, `${digest.toUpperCase()}\r\n`);
+
+    const binDir = path.join(tempDir, 'bin');
+    fs.mkdirSync(binDir);
+    const artifactUrl = 'https://example.invalid/podr.tar.gz';
+    const checksumUrl = 'https://example.invalid/podr.sha256';
+    createFakeCurl(binDir, { [artifactUrl]: archive, [checksumUrl]: checksumFile });
+
+    const rootDir = path.join(tempDir, 'srv-podr');
+    const result = spawnSync('sh', [SCRIPT], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PATH: `${binDir}:${process.env.PATH}`,
+        PODR_ROOT: rootDir,
+        PODR_ARTIFACT_URL: artifactUrl,
+        PODR_CHECKSUM_URL: checksumUrl,
+      },
+    });
+
+    expect({ status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 });
+    expect(fs.readFileSync(path.join(rootDir, 'current', 'index.html'), 'utf8')).toBe('VERIFIED');
   });
 });
