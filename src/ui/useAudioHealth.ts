@@ -48,6 +48,10 @@ export const useAudioHealth = (audioRef: {
   readonly current: HTMLMediaElement | null;
 }): IAudioHealth => {
   const [problem, setProblem] = useState('');
+  // Where a retry should carry on from. It outlives the reload, because a reload
+  // that fails again leaves the element at 0 with nothing loaded, and the next
+  // try has to know where the listener really was.
+  const pendingResumeRef = useRef<IPendingResume | undefined>(undefined);
 
   useLayoutEffect(() => {
     const audio = audioRef.current;
@@ -118,8 +122,24 @@ export const useAudioHealth = (audioRef: {
     audio.addEventListener('emptied', onEmptied);
     audio.addEventListener('error', onError);
 
+    // Switching transports (audio <-> video) runs play() in the click handler
+    // before this effect re-subscribes to the new element, so sync its current
+    // error or in-flight playback state immediately.
+    if (audio.error) {
+      onError();
+    } else if (!audio.paused && !audio.ended && audio.readyState < HAVE_FUTURE_DATA) {
+      arm();
+    }
+
     return () => {
       disarm();
+      const pending = pendingResumeRef.current;
+
+      if (pending?.media === audio) {
+        audio.removeEventListener('loadedmetadata', pending.onMetadata);
+        pendingResumeRef.current = undefined;
+      }
+
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('waiting', arm);
       audio.removeEventListener('playing', onPlaying);
@@ -129,11 +149,6 @@ export const useAudioHealth = (audioRef: {
       audio.removeEventListener('error', onError);
     };
   }, [audioRef]);
-
-  // Where a retry should carry on from. It outlives the reload, because a reload
-  // that fails again leaves the element at 0 with nothing loaded, and the next
-  // try has to know where the listener really was.
-  const pendingResumeRef = useRef<IPendingResume | undefined>(undefined);
 
   const retry = useCallback(() => {
     const audio = audioRef.current;

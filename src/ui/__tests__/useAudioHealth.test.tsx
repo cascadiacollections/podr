@@ -168,6 +168,76 @@ describe('useAudioHealth', () => {
     expect(audio.load).not.toHaveBeenCalled();
     expect(audio.play).not.toHaveBeenCalled();
   });
+
+  test('switching transports after play() already fired still reports a stall', () => {
+    const audio = createFakeAudio('https://cdn.example.com/ep.mp3');
+    const video = createFakeAudio('https://cdn.example.com/ep.mp4');
+    const audioRef = { current: audio as HTMLMediaElement };
+    const videoRef = { current: video as HTMLMediaElement };
+
+    const { result, rerender } = renderHook(
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      { initialProps: { ref: audioRef } }
+    );
+
+    // Mirrors loadEpisode(): video.play() runs in the click handler before the
+    // re-render that swaps mediaRef from audioRef to videoRef.
+    act(() => {
+      void video.play();
+    });
+    rerender({ ref: videoRef });
+
+    act(() => {
+      jest.advanceTimersByTime(AUDIO_STALL_TIMEOUT_MS - 1);
+    });
+    expect(result.current.problem).toBe('');
+
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(result.current.problem).toBe(STALL_MESSAGE);
+  });
+
+  test('switching transports to a media element that already errored reports the error', () => {
+    const audio = createFakeAudio('https://cdn.example.com/ep.mp3');
+    const video = createFakeAudio('https://cdn.example.com/ep.mp4');
+    const audioRef = { current: audio as HTMLMediaElement };
+    const videoRef = { current: video as HTMLMediaElement };
+
+    const { result, rerender } = renderHook(
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      { initialProps: { ref: audioRef } }
+    );
+
+    act(() => failWith(video, 2));
+    rerender({ ref: videoRef });
+
+    expect(result.current.problem).toBe(NETWORK_MESSAGE);
+  });
+
+  test('switching transports clears a pending retry metadata listener on the old element', () => {
+    const audio = createFakeAudio('https://cdn.example.com/ep.mp3');
+    audio.load = jest.fn(() => audio.changeSource(audio.getAttribute('src') ?? ''));
+    const video = createFakeAudio('https://cdn.example.com/ep.mp4');
+    const audioRef = { current: audio as HTMLMediaElement };
+    const videoRef = { current: video as HTMLMediaElement };
+
+    const { result, rerender } = renderHook(
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      { initialProps: { ref: audioRef } }
+    );
+
+    act(() => audio.loadMetadata(3600));
+    audio.playTo(600);
+    act(() => failWith(audio, 2));
+    act(() => result.current.retry());
+
+    // Switch to video before the retried audio metadata arrives.
+    rerender({ ref: videoRef });
+
+    act(() => audio.loadMetadata(3600));
+    expect(audio.currentTime).toBe(0);
+  });
 });
 
 describe('PlayerBar with a problem', () => {
