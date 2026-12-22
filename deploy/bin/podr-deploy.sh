@@ -154,7 +154,7 @@ cmd_deploy() {
 
 	# Leave nothing behind on failure: the staging directory would otherwise be
 	# picked up as a release name by list_releases on the next run.
-	trap 'rm -rf "$workdir" "$staging"' EXIT INT TERM
+	trap 'rm -rf "$workdir" "$staging" "$staging.root"' EXIT INT TERM
 
 	mkdir -p "$RELEASES_DIR" "$staging"
 
@@ -176,8 +176,9 @@ cmd_deploy() {
 		log "PODR_CHECKSUM_URL is unset; skipping artifact verification"
 	fi
 
-	case "$PODR_ARTIFACT_URL" in
-	*.zip)
+	artifact_path="${PODR_ARTIFACT_URL%%[?#]*}"
+	case "$artifact_path" in
+	*.zip | *.ZIP)
 		require_command unzip
 		unzip -q "$archive" -d "$staging"
 		;;
@@ -187,9 +188,17 @@ cmd_deploy() {
 	esac
 
 	# GitHub Actions artifacts and hand-rolled tarballs disagree about whether
-	# the build is at the root or nested one level down. Find index.html and
-	# treat its directory as the site root.
-	index=$(find "$staging" -maxdepth 3 -name index.html -print | head -n 1)
+	# the build is at the root or nested one level down. Pick the shallowest
+	# index.html so a nested page (such as privacy/index.html) never shadows
+	# the top-level site root when find traverses in filesystem order.
+	index=$(find "$staging" -maxdepth 3 -name index.html -print |
+		awk -F/ '
+			!best || NF < best_depth || (NF == best_depth && $0 < best) {
+				best = $0
+				best_depth = NF
+			}
+			END { if (best) print best }
+		')
 	[ -n "$index" ] || die "artifact contains no index.html"
 
 	site_root=$(dirname "$index")
