@@ -151,13 +151,13 @@ export const useResumePosition = (
         return;
       }
 
-      restored = true;
       const position = readResumePosition(keyNow(), audio.duration);
 
       if (position !== undefined) {
         seekTo(audio, position);
       }
 
+      restored = true;
       track();
       savedAt = Date.now();
     };
@@ -180,6 +180,13 @@ export const useResumePosition = (
     };
 
     const onPause = (): void => {
+      if (track()) {
+        save();
+        setRevision((value: number) => value + 1);
+      }
+    };
+
+    const onSeeked = (): void => {
       if (track()) {
         save();
         setRevision((value: number) => value + 1);
@@ -212,6 +219,7 @@ export const useResumePosition = (
     audio.addEventListener('loadedmetadata', onLoadedMetadata);
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('pause', onPause);
+    audio.addEventListener('seeked', onSeeked);
     audio.addEventListener('ended', onEnded);
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -227,6 +235,7 @@ export const useResumePosition = (
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('seeked', onSeeked);
       audio.removeEventListener('ended', onEnded);
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibilityChange);
