@@ -150,6 +150,26 @@ describe('helpers', () => {
       ]);
     });
 
+    it('drops non-web relative paths in stored feed artwork', () => {
+      expect(
+        parseStoredFeeds([
+          {
+            collectionName: 'Show',
+            feedUrl: 'https://example.com/feed.rss',
+            artworkUrl100: '/relative/100.jpg',
+            artworkUrl600: 'not-a-url',
+          },
+        ])
+      ).toEqual([
+        {
+          collectionName: 'Show',
+          feedUrl: 'https://example.com/feed.rss',
+          artworkUrl100: '',
+          artworkUrl600: '',
+        },
+      ]);
+    });
+
     it('returns an empty list for values that cannot be iterated as feeds', () => {
       expect(parseStoredFeeds({ feedUrl: 'https://example.com/feed.rss' })).toEqual([]);
       expect(parseStoredFeeds('https://example.com/feed.rss')).toEqual([]);
