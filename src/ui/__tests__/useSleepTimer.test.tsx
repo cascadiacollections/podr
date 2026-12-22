@@ -331,4 +331,43 @@ describe('useSleepTimer', () => {
 
     expect(jest.getTimerCount()).toBe(0);
   });
+
+  it('restores volume if unmounted during the fade', async () => {
+    const { result, unmount } = setup();
+    audio.volume = 0.8;
+    await startPlaying();
+    await act(() => result.current.choose(15));
+
+    await advance(15 * MINUTE - 5_000);
+    expect(audio.volume).toBeCloseTo(0.2);
+
+    await act(() => unmount());
+
+    expect(audio.volume).toBe(0.8);
+  });
+
+  it('restores the previous media element volume when switching transports during a fade', async () => {
+    const video = createFakeAudio('https://a.example/video.mp4');
+    video.loadMetadata(3600);
+    audio.volume = 0.8;
+    video.volume = 0.6;
+
+    const audioRef = { current: audio };
+    const videoRef = { current: video };
+    const { result, rerender } = renderHook(
+      ({ mediaRef }: { mediaRef: { readonly current: HTMLMediaElement | null } }) =>
+        useSleepTimer(mediaRef),
+      { initialProps: { mediaRef: audioRef } }
+    );
+
+    await startPlaying();
+    await act(() => result.current.choose(15));
+    await advance(15 * MINUTE - 5_000);
+    expect(audio.volume).toBeCloseTo(0.2);
+
+    rerender({ mediaRef: videoRef });
+
+    expect(audio.volume).toBe(0.8);
+    expect(video.volume).toBe(0.6);
+  });
 });
