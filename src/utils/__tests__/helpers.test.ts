@@ -79,6 +79,29 @@ describe('helpers', () => {
       expect(toSecureHttpUrl('')).toBe('');
     });
 
+    it('blocks non-web schemes disguised with ASCII control characters, tabs, or newlines', () => {
+      expect(toSecureHttpUrl('java\tscript:alert(1)')).toBe('');
+      expect(toSecureHttpUrl('java\nscript:alert(1)')).toBe('');
+      expect(toSecureHttpUrl('java\rscript:alert(1)')).toBe('');
+      expect(toSecureHttpUrl('\u0001javascript:alert(1)')).toBe('');
+      expect(toSecureHttpUrl('java\u0000script:alert(1)')).toBe('');
+      expect(toSecureHttpUrl('data\t:image/svg+xml,<svg></svg>')).toBe('');
+      expect(toSecureHttpUrl('vb\nscript:msgbox(1)')).toBe('');
+    });
+
+    it('upgrades HTTP and protocol-relative URLs containing WHATWG-stripped tabs or newlines', () => {
+      expect(toSecureHttpUrl('ht\ttp://cdn.example.com/a.jpg')).toBe(
+        'https://cdn.example.com/a.jpg'
+      );
+      expect(toSecureHttpUrl('/\t/cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+    });
+
+    it('rejects bare protocol-relative slashes with no host', () => {
+      expect(toSecureHttpUrl('//')).toBe('');
+      expect(toSecureHttpUrl('  //  ')).toBe('');
+      expect(() => getSecureUrl('//')).toThrow('Invalid URL: URL must use HTTP or HTTPS');
+    });
+
     it('leaves scheme-less paths untouched', () => {
       expect(toSecureHttpUrl(' artwork/cover.jpg ')).toBe('artwork/cover.jpg');
     });
