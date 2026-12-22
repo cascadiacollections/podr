@@ -1,4 +1,11 @@
-import { describeSearchStatus, toPersistedEpisodes } from '../appModel';
+import {
+  describeSearchStatus,
+  getCollectionUrl,
+  getHistoryCollection,
+  getLinkedCollection,
+  HN_COLLECTION_SLUG,
+  toPersistedEpisodes
+} from '../appModel';
 import { parseFeedResponse } from '../../utils/feed';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
@@ -40,5 +47,37 @@ describe('toPersistedEpisodes', () => {
 
     // The whole emoji goes, rather than half of it
     expect(persisted.description).toBe(`${'a'.repeat(279)}…`);
+  });
+});
+
+describe('collection URL and history helpers', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
+  test('recognizes ?collection=hn and ignores unknown slugs', () => {
+    expect(getLinkedCollection('?collection=hn')).toBe(HN_COLLECTION_SLUG);
+    expect(getLinkedCollection('?collection=hn&feed=https://example.com/a.rss')).toBe(
+      HN_COLLECTION_SLUG
+    );
+    expect(getLinkedCollection('?collection=other')).toBeNull();
+    expect(getLinkedCollection('')).toBeNull();
+  });
+
+  test('builds collection URLs without ?feed while preserving unrelated params', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/?debug=1&feed=https%3A%2F%2Fexample.com%2Fa.rss'
+    );
+
+    expect(getCollectionUrl(HN_COLLECTION_SLUG)).toBe('/?debug=1&collection=hn');
+    expect(getCollectionUrl(null)).toBe('/?debug=1');
+  });
+
+  test('reads collection state from history entries safely', () => {
+    expect(getHistoryCollection({ podrCollection: HN_COLLECTION_SLUG })).toBe(HN_COLLECTION_SLUG);
+    expect(getHistoryCollection({ podrCollection: 'unknown' })).toBeNull();
+    expect(getHistoryCollection(null)).toBeNull();
   });
 });

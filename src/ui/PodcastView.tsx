@@ -57,6 +57,8 @@ export interface IPodcastViewProps {
   readonly error?: { readonly message: string; readonly reason?: string };
   /** The episode loaded in the player, highlighted in the list */
   readonly currentGuid?: string;
+  /** Label for the back button; defaults to "Podcasts". */
+  readonly backLabel?: string;
   readonly onBack: () => void;
   readonly onToggleFavorite: () => void;
   readonly onPlay: (item: IFeedItem) => void;
@@ -77,6 +79,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   isFavorite,
   error,
   currentGuid,
+  backLabel = 'Podcasts',
   onBack,
   onToggleFavorite,
   onPlay,
@@ -120,7 +123,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   return (
     <article className="podcast-view" aria-labelledby="podcast-heading">
       <button type="button" className="back-button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Podcasts
+        <span aria-hidden="true">←</span> {backLabel}
       </button>
 
       <header className="podcast-hero">

@@ -1,5 +1,6 @@
 import { signal } from '@preact/signals';
 import { JSX } from 'preact';
+import { lazy, Suspense } from 'preact/compat';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 
 import { PodrQueryProvider } from '../query/QueryProvider';
@@ -16,8 +17,16 @@ import { EMPTY_FEED_DETAILS } from '../utils/feed';
 import { parseStoredFeeds, readErrorMessage } from '../utils/helpers';
 import { isConstrainedConnection, useOnlineStatus } from '../utils/network';
 import { readStoredJson } from '../utils/storage';
-import { describeSearchStatus, OFFLINE_MESSAGE, parseResultsFeed, toFeed } from './appModel';
+import {
+  describeSearchStatus,
+  HN_COLLECTION_SLUG,
+  ICollectionSlug,
+  OFFLINE_MESSAGE,
+  parseResultsFeed,
+  toFeed
+} from './appModel';
 import { BrowseView } from './BrowseView';
+import { HN_CURATED_SHOW_COUNT, HnPromoBanner } from './HnPromoBanner';
 import { INowPlaying, PlayerBar } from './PlayerBar';
 import { PodcastView } from './PodcastView';
 import { PromoBanner } from './PromoBanner';
@@ -29,6 +38,14 @@ import { usePodcastNavigation } from './usePodcastNavigation';
 import { useStoredSignal } from './useStoredSignal';
 
 const NO_EPISODES = EMPTY_ARRAY;
+const HnCuratedPage = lazy(() => import('./HnCuratedPage'));
+
+const HN_COLLECTION_FALLBACK = (
+  <div className="loading-container">
+    <span className="loading-spinner" aria-hidden="true" />
+    <span>Loading Hacker News list…</span>
+  </div>
+);
 
 export const App = (): JSX.Element => (
   <PodrQueryProvider>
@@ -52,9 +69,10 @@ const AppShell = (): JSX.Element => {
     []
   );
 
-  const { selectedFeed, nowPlaying, lastOpenedUrl } = useMemo(
+  const { selectedFeed, selectedCollection, nowPlaying, lastOpenedUrl } = useMemo(
     () => ({
       selectedFeed: signal<IFeed | null>(null),
+      selectedCollection: signal<ICollectionSlug | null>(null),
       nowPlaying: signal<INowPlaying | undefined>(undefined),
       lastOpenedUrl: signal(
         parseResultsFeed(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, null)).feedUrl
@@ -69,23 +87,29 @@ const AppShell = (): JSX.Element => {
   useStoredSignal(APP_CONFIG.LOCAL_STORAGE.FEEDS_KEY, feeds);
 
   const topQuery = useTopPodcastsQuery(preferSmallArtwork);
-  const { openPodcast, closePodcast } = usePodcastNavigation(feeds, selectedFeed, browseScrollRef);
+  const { openPodcast, closePodcast, openCollection, closeCollection, leaveToBrowse } =
+    usePodcastNavigation(feeds, selectedFeed, selectedCollection, browseScrollRef);
   const { term: searchTerm, submit: submitSearch } = useSearchTerm(query);
   const searchQuery = usePodcastSearchQuery(searchTerm);
   const feedQuery = usePodcastFeedQuery(selectedFeed, favorited, lastOpenedUrl);
   const onPlayEpisode = useEpisodePlayer(audioRef, selectedFeed, nowPlaying);
   const toggleFavorite = usePodcastLibrary(favorited);
 
-  // Results are listed on the browse view, so a search leaves the podcast
+  const openHnCollection = useCallback(
+    () => openCollection(HN_COLLECTION_SLUG),
+    [openCollection]
+  );
+
+  // Results are listed on the browse view, so a search leaves the podcast or collection
   const onSearchFromAnyView = useCallback(
     (searchQueryText: string) => {
-      if (searchQueryText && selectedFeed.value) {
-        closePodcast();
+      if (searchQueryText && (selectedFeed.value || selectedCollection.value)) {
+        leaveToBrowse();
       }
 
       submitSearch(searchQueryText);
     },
-    [closePodcast, selectedFeed, submitSearch]
+    [leaveToBrowse, selectedCollection, selectedFeed, submitSearch]
   );
 
   const toggleSelectedFavorite = useCallback(() => {
@@ -102,6 +126,7 @@ const AppShell = (): JSX.Element => {
   );
 
   const selected = selectedFeed.value;
+  const activeCollection = selectedCollection.value;
   const feedData = feedQuery.data;
   const feedReady = Boolean(selected && feedData && feedDataMatches(selected, feedData));
   const viewFeed = feedReady && selected && feedData ? presentFeed(selected, feedData) : selected;
@@ -114,8 +139,15 @@ const AppShell = (): JSX.Element => {
 
   useEffect(() => {
     const browseTitle = documentTitleRef.current;
-    document.title = selectedName ? `${selectedName} · Podr` : browseTitle;
-  }, [selectedName]);
+
+    if (selectedName) {
+      document.title = `${selectedName} · Podr`;
+    } else if (activeCollection === HN_COLLECTION_SLUG) {
+      document.title = 'Best Podcasts of 2026 (Hacker News) · Podr';
+    } else {
+      document.title = browseTitle;
+    }
+  }, [activeCollection, selectedName]);
 
   const openedUrl = lastOpenedUrl.value;
   const isSelectedFavorite = viewFeed
@@ -178,6 +210,10 @@ const AppShell = (): JSX.Element => {
 
         <PromoBanner />
 
+        {!viewFeed && !activeCollection ? (
+          <HnPromoBanner showCount={HN_CURATED_SHOW_COUNT} onOpen={openHnCollection} />
+        ) : null}
+
         {viewFeed ? (
           <PodcastView
             feed={viewFeed}
@@ -187,10 +223,21 @@ const AppShell = (): JSX.Element => {
             isFavorite={isSelectedFavorite}
             error={feedError}
             currentGuid={currentGuid}
+            backLabel={activeCollection === HN_COLLECTION_SLUG ? 'HN 2026 list' : 'Podcasts'}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}
           />
+        ) : activeCollection === HN_COLLECTION_SLUG ? (
+          <Suspense fallback={HN_COLLECTION_FALLBACK}>
+            <HnCuratedPage
+              favoriteUrls={favoriteUrls}
+              lastOpenedUrl={openedUrl}
+              onBack={closeCollection}
+              onOpen={openPodcast}
+              onToggleFavorite={toggleFavorite}
+            />
+          </Suspense>
         ) : (
           <BrowseView
             feeds={feeds.value}
@@ -205,7 +252,7 @@ const AppShell = (): JSX.Element => {
         )}
       </main>
 
-      <SiteFooter />
+      <SiteFooter onOpenHnCollection={openHnCollection} />
 
       <PlayerBar audioRef={audioRef} nowPlaying={nowPlaying.value} />
     </div>

@@ -22,8 +22,9 @@ const OUTSIDE_PROMO_MS = Date.parse('2026-11-23T20:00:00Z');
 
 describe('App component', () => {
   beforeEach(() => {
-    // Clear localStorage and mocks before each test
+    // Clear localStorage, URL state, and mocks before each test
     localStorage.clear();
+    window.history.replaceState(null, '', '/');
     jest.clearAllMocks();
 
     // Date is frozen outside the promo window. Timers stay real so waitFor works.
@@ -223,5 +224,88 @@ describe('App component', () => {
 
     expect(await screen.findByText('Nothing saved yet.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
+  });
+
+  test('navigates between the HN promo banner, curated list, and a podcast via history', async () => {
+    window.history.replaceState(null, '', '/');
+    global.fetch = jest.fn().mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve(
+            String(url).includes('rss_url')
+              ? { status: 'ok', items: [{ guid: 'ep-1', title: 'Curated Episode' }] }
+              : { feed: { entry: [] } }
+          )
+      })
+    );
+
+    render(<App />);
+
+    const promoLink = screen.getByRole('link', { name: /Browse list/i });
+    expect(promoLink).toHaveAttribute('href', '/?collection=hn');
+    fireEvent.click(promoLink);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Best Podcasts of 2026' })
+    ).toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get('collection')).toBe('hn');
+    expect(document.title).toBe('Best Podcasts of 2026 (Hacker News) · Podr');
+
+    // Opening a curated show keeps ?collection=hn alongside ?feed=
+    const listenButtons = screen.getAllByRole('button', { name: /^Listen to /i });
+    fireEvent.click(listenButtons[0]);
+
+    await waitFor(() => {
+      expect(screen.getByText('Curated Episode')).toBeInTheDocument();
+    });
+    expect(new URLSearchParams(window.location.search).get('collection')).toBe('hn');
+    expect(new URLSearchParams(window.location.search).get('feed')).toBeTruthy();
+
+    // Going back from the podcast returns to the HN curated list
+    fireEvent.click(screen.getByRole('button', { name: /HN 2026 list/i }));
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Best Podcasts of 2026' })
+      ).toBeInTheDocument();
+    });
+    expect(new URLSearchParams(window.location.search).get('collection')).toBe('hn');
+    expect(new URLSearchParams(window.location.search).get('feed')).toBeNull();
+
+    // Going back from the curated list returns to the browse view
+    fireEvent.click(screen.getByRole('button', { name: /Podcasts/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { level: 1, name: HOME_HEADING })).toBeInTheDocument();
+    });
+    expect(window.location.search).toBe('');
+  });
+
+  test('opens the HN curated list directly from /?collection=hn and closes it on search', async () => {
+    window.history.replaceState(null, '', '/?collection=hn');
+    global.fetch = mockFetch({
+      results: [
+        {
+          collectionName: 'Search Hit',
+          feedUrl: 'https://example.com/hit.rss',
+          artworkUrl100: 'https://example.com/hit-100.jpg',
+          artworkUrl600: 'https://example.com/hit-600.jpg'
+        }
+      ]
+    });
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Best Podcasts of 2026' })
+    ).toBeInTheDocument();
+
+    fireEvent.input(screen.getByPlaceholderText(/search podcasts/i), { target: { value: 'rust' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Results for.*rust/i)).toBeInTheDocument();
+    });
+    expect(window.location.search).toBe('');
   });
 });
