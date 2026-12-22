@@ -41,12 +41,20 @@ export interface IQueuedEpisode extends INowPlaying {
   readonly audioUrl: string;
 }
 
+const WEB_URL_PATTERN = /^https?:\/\//i;
+
 const readString = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.length <= max ? value : undefined;
 
 const readUrl = (value: unknown): string | undefined => {
   const url = readString(value, MAX_URL_LENGTH);
-  return url === undefined ? undefined : toSecureHttpUrl(url);
+
+  if (url === undefined) {
+    return undefined;
+  }
+
+  const secured = toSecureHttpUrl(url);
+  return WEB_URL_PATTERN.test(secured) ? secured : undefined;
 };
 
 const cutTitle = (value: unknown): string | undefined =>
@@ -69,7 +77,7 @@ export const parseQueuedEpisode = (value: unknown): IQueuedEpisode | undefined =
   const podcastName = cutTitle(entry.podcastName) ?? '';
   const audioUrl = readUrl(entry.audioUrl);
 
-  if (!feedUrl || !guid || title === undefined || !audioUrl) {
+  if (!feedUrl || !WEB_URL_PATTERN.test(feedUrl) || !guid || title === undefined || !audioUrl) {
     return undefined;
   }
 
