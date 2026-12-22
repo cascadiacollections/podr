@@ -23,19 +23,29 @@ import {
   ICollectionSlug,
   OFFLINE_MESSAGE,
   parseResultsFeed,
-  toFeed
+  toFeed,
 } from './appModel';
 import { BrowseView } from './BrowseView';
+import { currentFeedUrl } from './feedMoves';
 import { HN_CURATED_SHOW_COUNT, HnPromoBanner } from './HnPromoBanner';
 import { INowPlaying, PlayerBar } from './PlayerBar';
 import { PodcastView } from './PodcastView';
 import { PromoBanner } from './PromoBanner';
+import { IFeedItem, QueueAction } from './Result';
 import { Search } from './Search';
 import { SiteFooter } from './SiteFooter';
-import { useEpisodePlayer } from './useEpisodePlayer';
+import { IQueuedEpisode } from './upNext';
+import { useAudioHealth } from './useAudioHealth';
+import { toPlayableEpisode, useEpisodePlayer } from './useEpisodePlayer';
+import { useMediaSession } from './useMediaSession';
+import { usePlaybackSpeed } from './usePlaybackSpeed';
+import { usePlayerShortcuts } from './usePlayerShortcuts';
 import { usePodcastLibrary } from './usePodcastLibrary';
 import { usePodcastNavigation } from './usePodcastNavigation';
+import { useResumePosition } from './useResumePosition';
+import { useSleepTimer } from './useSleepTimer';
 import { useStoredSignal } from './useStoredSignal';
+import { useUpNext } from './useUpNext';
 
 const NO_EPISODES = EMPTY_ARRAY;
 const HnCuratedPage = lazy(() => import('./HnCuratedPage'));
@@ -55,6 +65,7 @@ export const App = (): JSX.Element => (
 
 const AppShell = (): JSX.Element => {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const browseScrollRef = useRef(0);
   const documentTitleRef = useRef(document.title);
   const isOnline = useOnlineStatus();
@@ -92,13 +103,10 @@ const AppShell = (): JSX.Element => {
   const { term: searchTerm, submit: submitSearch } = useSearchTerm(query);
   const searchQuery = usePodcastSearchQuery(searchTerm);
   const feedQuery = usePodcastFeedQuery(selectedFeed, favorited, lastOpenedUrl);
-  const onPlayEpisode = useEpisodePlayer(audioRef, selectedFeed, nowPlaying);
+  const onPlayEpisode = useEpisodePlayer(audioRef, selectedFeed, nowPlaying, videoRef);
   const toggleFavorite = usePodcastLibrary(favorited);
 
-  const openHnCollection = useCallback(
-    () => openCollection(HN_COLLECTION_SLUG),
-    [openCollection]
-  );
+  const openHnCollection = useCallback(() => openCollection(HN_COLLECTION_SLUG), [openCollection]);
 
   // Results are listed on the browse view, so a search leaves the podcast or collection
   const onSearchFromAnyView = useCallback(
@@ -132,10 +140,74 @@ const AppShell = (): JSX.Element => {
   const viewFeed = feedReady && selected && feedData ? presentFeed(selected, feedData) : selected;
   const details = feedReady && feedData ? feedData.details : EMPTY_FEED_DETAILS;
   const episodes = feedReady && feedData ? feedData.episodes : NO_EPISODES;
-  // Guids repeat across podcasts, so the row is highlighted only in the show it came from
   const playing = nowPlaying.value;
-  const currentGuid = playing && selected && playing.feedUrl === selected.feedUrl ? playing.guid : undefined;
+  const mediaRef = playing?.isVideo ? videoRef : audioRef;
+
+  // The lock screen and notification controls, and Space, the arrows, < and >
+  // Each podcast keeps its own speed
+  const playbackSpeed = usePlaybackSpeed(
+    mediaRef,
+    playing?.feedUrl ?? '',
+    playing?.podcastName ?? ''
+  );
+  const sleepTimer = useSleepTimer(mediaRef);
+  // An episode that errors, or never starts, says so in the bar
+  const mediaHealth = useAudioHealth(mediaRef);
+  usePlayerShortcuts(mediaRef, Boolean(playing), playbackSpeed.step);
+  // Where this podcast's episodes were left and which were played, for their rows
+  const progress = useResumePosition(mediaRef, playing, selected?.feedUrl ?? '');
+  // After useResumePosition: an episode's end is marked before the next one loads
+  const upNext = useUpNext(audioRef, nowPlaying, sleepTimer.holdsEpisodeEnd, videoRef);
+  const hasUpNext = upNext.queue.length > 0;
+  useMediaSession(mediaRef, playing, hasUpNext ? upNext.skipToNext : undefined);
+
+  const selectedFeedUrl = selected?.feedUrl ?? '';
+  const queuedGuids = useMemo(
+    () =>
+      new Set(
+        upNext.queue
+          .filter((entry: IQueuedEpisode) => entry.feedUrl === selectedFeedUrl)
+          .map((entry: IQueuedEpisode) => entry.guid)
+      ),
+    [selectedFeedUrl, upNext.queue]
+  );
+
+  const { enqueue, remove: removeQueued } = upNext;
+  const onQueueEpisode = useCallback(
+    (item: IFeedItem, action: QueueAction) => {
+      const episode = toPlayableEpisode(item, selectedFeed.value);
+
+      if (!episode) {
+        return;
+      }
+
+      if (action === 'remove') {
+        removeQueued(episode.key);
+      } else {
+        enqueue(episode, action);
+      }
+    },
+    [enqueue, removeQueued, selectedFeed]
+  );
+
+  // Guids repeat across podcasts, so the row is highlighted only in the show it came from
+  const currentGuid =
+    playing && selected && currentFeedUrl(playing.feedUrl) === selected.feedUrl
+      ? playing.guid
+      : undefined;
   const selectedName = viewFeed ? details.title || viewFeed.collectionName : '';
+
+  const playerUpNext = useMemo(
+    () => ({
+      queue: upNext.queue,
+      onPlayNow: upNext.playNow,
+      onRemove: upNext.remove,
+      onMove: upNext.move,
+      onClear: upNext.clear,
+      onPlayFirst: upNext.skipToNext,
+    }),
+    [upNext.clear, upNext.move, upNext.playNow, upNext.queue, upNext.remove, upNext.skipToNext]
+  );
 
   useEffect(() => {
     const browseTitle = documentTitleRef.current;
@@ -224,6 +296,11 @@ const AppShell = (): JSX.Element => {
             error={feedError}
             currentGuid={currentGuid}
             backLabel={activeCollection === HN_COLLECTION_SLUG ? 'HN 2026 list' : 'Podcasts'}
+            resumePositions={progress.positions}
+            played={progress.played}
+            onSetPlayed={progress.setPlayed}
+            queued={queuedGuids}
+            onQueue={onQueueEpisode}
             onBack={closePodcast}
             onToggleFavorite={toggleSelectedFavorite}
             onPlay={onPlayEpisode}
@@ -254,7 +331,28 @@ const AppShell = (): JSX.Element => {
 
       <SiteFooter onOpenHnCollection={openHnCollection} />
 
-      <PlayerBar audioRef={audioRef} nowPlaying={nowPlaying.value} />
+      {/* Outside the player bar, which is hidden until something is loaded or
+          queued, so the first "Added to the queue" is still heard */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- live region, not an <output> result */}
+      <p className="visually-hidden" role="status">
+        {upNext.announcement}
+      </p>
+
+      <PlayerBar
+        audioRef={audioRef}
+        videoRef={videoRef}
+        nowPlaying={playing}
+        speed={playbackSpeed.speed}
+        onCycleSpeed={playbackSpeed.cycle}
+        speedAnnouncement={playbackSpeed.announcement}
+        sleepChoice={sleepTimer.choice}
+        sleepMinutesLeft={sleepTimer.minutesLeft}
+        onChooseSleep={sleepTimer.choose}
+        sleepAnnouncement={sleepTimer.announcement}
+        upNext={playerUpNext}
+        problem={mediaHealth.problem}
+        onRetry={mediaHealth.retry}
+      />
     </div>
   );
 };

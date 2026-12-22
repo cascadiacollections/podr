@@ -14,16 +14,16 @@ and install it.
 
 ## What is in `deploy/`
 
-| Path | Purpose |
-| --- | --- |
-| `deploy/nginx/podr.conf` | nginx server block: TLS, real 404s, security headers, cache tiers |
-| `deploy/nginx/snippets/podr-security-headers.conf` | The security headers, included by every location in the server block |
-| `deploy/caddy/Caddyfile` | The same deployment for Caddy, which provisions TLS itself |
-| `deploy/bin/podr-deploy.sh` | Fetches a build artifact and swaps it in atomically; also `rollback` and `list` |
-| `deploy/systemd/podr-deploy.{service,timer}` | Debian: run the deploy daily |
-| `deploy/debian/default/podr` | Debian: deploy settings, installed as `/etc/default/podr` |
-| `deploy/freebsd/periodic/daily/500.podr-deploy` | FreeBSD: run the deploy daily via `periodic(8)` |
-| `deploy/freebsd/podr.conf` | FreeBSD: deploy settings, installed as `/usr/local/etc/podr.conf` |
+| Path                                               | Purpose                                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `deploy/nginx/podr.conf`                           | nginx server block: TLS, real 404s, security headers, cache tiers               |
+| `deploy/nginx/snippets/podr-security-headers.conf` | The security headers, included by every location in the server block            |
+| `deploy/caddy/Caddyfile`                           | The same deployment for Caddy, which provisions TLS itself                      |
+| `deploy/bin/podr-deploy.sh`                        | Fetches a build artifact and swaps it in atomically; also `rollback` and `list` |
+| `deploy/systemd/podr-deploy.{service,timer}`       | Debian: run the deploy daily                                                    |
+| `deploy/debian/default/podr`                       | Debian: deploy settings, installed as `/etc/default/podr`                       |
+| `deploy/freebsd/periodic/daily/500.podr-deploy`    | FreeBSD: run the deploy daily via `periodic(8)`                                 |
+| `deploy/freebsd/podr.conf`                         | FreeBSD: deploy settings, installed as `/usr/local/etc/podr.conf`               |
 
 The nginx and Caddy configurations do what the hosted site does, and they were
 verified by serving a real build: the same 404 for unknown paths and the same
@@ -250,11 +250,11 @@ build makes no third-party requests for telemetry at all.
 
 Three environment variables select a provider (see `config/analytics.js`):
 
-| Variable | Meaning |
-| --- | --- |
-| `PODR_ANALYTICS_PROVIDER` | `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag` |
-| `PODR_ANALYTICS_HOST` | Origin of your instance, e.g. `https://stats.example.org`. Required for the self-hosted providers; must be HTTPS unless it is localhost |
-| `PODR_ANALYTICS_SITE_ID` | Umami website id, Plausible domain, or GA measurement id. Not used by GoatCounter |
+| Variable                  | Meaning                                                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `PODR_ANALYTICS_PROVIDER` | `none` (default), `umami`, `plausible`, `goatcounter`, or `gtag`                                                                        |
+| `PODR_ANALYTICS_HOST`     | Origin of your instance, e.g. `https://stats.example.org`. Required for the self-hosted providers; must be HTTPS unless it is localhost |
+| `PODR_ANALYTICS_SITE_ID`  | Umami website id, Plausible domain, or GA measurement id. Not used by GoatCounter                                                       |
 
 [Umami](https://umami.is/), [Plausible](https://plausible.io/self-hosted-web-analytics),
 and [GoatCounter](https://www.goatcounter.com/) are all self-hostable free
@@ -273,15 +273,22 @@ A misconfiguration fails the build rather than shipping a broken snippet — a
 provider with no host, a non-HTTPS host, or a missing site id all stop the build
 with a message naming the variable.
 
-The build prints the origin your Content-Security-Policy has to allow:
+The build prints every origin your Content-Security-Policy has to allow:
 
 ```
 [podr] analytics provider: umami (Content-Security-Policy must allow https://stats.example.org)
 ```
 
-Add that origin to both `script-src` and `connect-src` in whichever server
-configuration you installed. The shipped configurations list no analytics origin,
-matching the tracker-free default.
+Umami, Plausible, and GoatCounter serve the script and the collect endpoint
+from that one origin, so add it to both `script-src` and `connect-src`. `gtag`
+prints several hosts, and a `https://*.example.com` source does not match
+`example.com` itself. Allow `https://www.googletagmanager.com` in `script-src`
+only. Allow `https://*.google-analytics.com`,
+`https://*.analytics.google.com`, `https://analytics.google.com`, and
+`https://www.google.com` in `connect-src` only: gtag posts `page_view` to
+`https://analytics.google.com/g/collect` and falls back to
+`https://www.google.com/g/collect`. The shipped configurations list no
+analytics origin, matching the tracker-free default.
 
 ## Content Security Policy for a self-hosted service
 

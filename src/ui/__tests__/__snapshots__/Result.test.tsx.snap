@@ -20,6 +20,12 @@ exports[`Result component renders correctly 1`] = `
           class="episode__button"
           type="button"
         >
+          <span
+            class="visually-hidden"
+          >
+            Play
+             
+          </span>
           Test Episode Title
         </button>
         <span
@@ -27,7 +33,7 @@ exports[`Result component renders correctly 1`] = `
           id="P0-0"
         >
           <time
-            datetime="2023-05-15T12:00:00Z"
+            datetime="2023-05-15T12:00:00.000Z"
           >
             May 15, 2023
           </time>
@@ -72,6 +78,12 @@ exports[`Result component renders with empty duration and date 1`] = `
           class="episode__button"
           type="button"
         >
+          <span
+            class="visually-hidden"
+          >
+            Play
+             
+          </span>
           Test Episode Title
         </button>
         <p

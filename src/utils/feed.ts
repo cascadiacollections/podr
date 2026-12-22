@@ -1,6 +1,7 @@
 import { IFeedItem } from '../ui/Result';
 import { toSecureHttpUrl } from './helpers';
 import { readHtmlText } from './htmlText';
+import { sha256Hex } from './sha256';
 
 /**
  * Stable empty item list, shared to keep memoized consumers from re-rendering.
@@ -138,6 +139,23 @@ export function toPlainText(value: string): string {
 }
 
 /**
+ * Reads a description back from the device. Everything podr saves (the query
+ * cache, the last-opened feed) holds the text `toPlainText` produced, not the
+ * feed's HTML, so it is not decoded again: that turned `a &lt;b&gt; tag` into
+ * `a tag` after a reload, and `&amp;lt;` into `<`. Saved data is untrusted,
+ * so whitespace is still collapsed; on text that is already plain this
+ * changes nothing.
+ * @param value - A description as it was saved
+ * @returns The same text as a single trimmed line
+ */
+function readSavedText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+/** How a description string becomes the text shown: decoded once, or read as saved. */
+type DescriptionReader = (value: string) => string;
+
+/**
  * Attaches `description` so the plain text is computed the first time it is read.
  *
  * A feed can carry hundreds of episodes. Scanning every show notes string
@@ -149,27 +167,44 @@ export function toPlainText(value: string): string {
  */
 function defineLazyDescription<T extends object>(
   target: T,
-  raw: string
+  raw: string,
+  read: DescriptionReader
 ): T & { readonly description: string } {
   return Object.defineProperty(target, 'description', {
     enumerable: true,
     get(): string {
-      return raw ? toPlainText(raw) : '';
+      return raw ? read(raw) : '';
     },
   }) as T & { readonly description: string };
+}
+
+/**
+ * Plain decimal seconds. Number() and parseInt would also take "+16", "1e3",
+ * "0x10" or "12abc", none of which a feed means as a length.
+ */
+const SECONDS_PATTERN = /^\d+(?:\.\d+)?$/;
+const LEADING_CLOCK_PART = /^\d+$/;
+const CLOCK_PART = /^\d{1,2}$/;
+const LAST_CLOCK_PART = /^\d{1,2}(?:\.\d+)?$/;
+
+/** Whole seconds, or 0 for a length that is not one (negative, NaN, past exact integers). */
+function wholeSeconds(value: number): number {
+  const seconds = Math.floor(value);
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0;
 }
 
 /**
  * Parses an episode duration into whole seconds.
  *
  * Feeds report `itunes:duration` inconsistently: seconds as a number, seconds as
- * a string, or a clock value such as "1:02:33" or "42:15". All are accepted.
+ * a string, or a clock value such as "1:02:33" or "42:15". All are accepted;
+ * anything else, such as "+16", "1e3" or "1:75:00", is an unknown length.
  * @param value - The raw duration value from the feed
  * @returns Duration in seconds, or 0 when it cannot be determined
  */
 export function parseDuration(value: unknown): number {
   if (typeof value === 'number') {
-    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+    return wholeSeconds(value);
   }
 
   if (typeof value !== 'string') {
@@ -178,30 +213,60 @@ export function parseDuration(value: unknown): number {
 
   const trimmed = value.trim();
 
-  if (!trimmed) {
+  if (SECONDS_PATTERN.test(trimmed)) {
+    return wholeSeconds(Number(trimmed));
+  }
+
+  // Clock notation: [HH:]MM:SS, most significant part first. The leading
+  // part may run past 59 ("75:00"); the others are a clock's two digits.
+  const parts = trimmed.split(CLOCK_SEPARATOR);
+
+  if (parts.length < 2 || parts.length > 3 || !LEADING_CLOCK_PART.test(parts[0])) {
     return 0;
   }
 
-  if (!trimmed.includes(CLOCK_SEPARATOR)) {
-    const seconds = Number.parseInt(trimmed, 10);
-    return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
-  }
+  let seconds = Number(parts[0]);
 
-  // Clock notation: [HH:]MM:SS, most significant part first
-  const parts = trimmed.split(CLOCK_SEPARATOR);
-  let seconds = 0;
+  for (let index = 1; index < parts.length; index++) {
+    const part = parts[index];
+    const pattern = index === parts.length - 1 ? LAST_CLOCK_PART : CLOCK_PART;
 
-  for (const part of parts) {
-    const parsed = Number.parseInt(part, 10);
-
-    if (!Number.isFinite(parsed) || parsed < 0) {
+    if (!pattern.test(part) || Number(part) >= SECONDS_PER_MINUTE) {
       return 0;
     }
 
-    seconds = seconds * SECONDS_PER_MINUTE + parsed;
+    seconds = seconds * SECONDS_PER_MINUTE + Number(part);
   }
 
-  return seconds;
+  return wholeSeconds(seconds);
+}
+
+/** Hex digits of the digest in a repeated guid's suffix, as the feed service writes it */
+const REPEAT_SUFFIX_LENGTH = 12;
+
+/**
+ * A guid of its own for an episode whose guid an earlier one in the feed
+ * already has (a rerun, a copied item). The guid keys the episode's row, its
+ * played mark, resume position and place in the queue, so the suffix comes
+ * from the episode itself and not its place in the list, which every new
+ * episode shifts: `guid#` and the first 12 hex digits of the SHA-256 of its
+ * audio URL, else its date, else its title, then `-2`, `-3`… for identical
+ * copies in feed order. This is the feed service's own rule
+ * (podr-service#734), so a feed parsed before the service named repeats, or
+ * by an older service, keys them the same.
+ * @param guid - The guid an earlier episode already has
+ * @param what - The episode's audio URL, date or title, as the service sent it
+ * @param usedGuids - The guids given out so far
+ */
+function repeatGuid(guid: string, what: string, usedGuids: ReadonlySet<string>): string {
+  const stem = `${guid}#${sha256Hex(what).slice(0, REPEAT_SUFFIX_LENGTH)}`;
+  let repeat = stem;
+
+  for (let n = 2; usedGuids.has(repeat); n++) {
+    repeat = `${stem}-${n}`;
+  }
+
+  return repeat;
 }
 
 /**
@@ -210,25 +275,31 @@ export function parseDuration(value: unknown): number {
  * Every field is defaulted so downstream components never dereference a missing
  * `enclosure` - feeds routinely omit it on trailer or bonus entries.
  * @param entry - The raw feed entry
- * @param index - Position in the feed, used as a last-resort key
+ * @param index - Position in the feed, the key of an entry with nothing else to go by
  * @param usedGuids - Guids already given to earlier entries of the same feed
+ * @param read - How the description becomes text
  * @returns A normalized feed item
  */
-function toFeedItem(entry: Record<string, unknown>, index: number, usedGuids: Set<string>): IFeedItem {
+function toFeedItem(
+  entry: Record<string, unknown>,
+  index: number,
+  usedGuids: Set<string>,
+  read: DescriptionReader
+): IFeedItem {
   const enclosure = isRecord(entry.enclosure) ? entry.enclosure : {};
   const rawTitle = toText(entry.title);
   const title = rawTitle || 'Untitled episode';
   const pubDate = toText(entry.pubDate);
   // Only web URLs are playable. javascript: and other schemes never reach the player.
-  const link = toSecureHttpUrl(toText(enclosure.link) || toText(entry.link));
+  const enclosureLink = toText(enclosure.link);
+  const link = toSecureHttpUrl(enclosureLink || toText(entry.link));
+  const isItemLink = Boolean(link && (!enclosureLink || enclosure.isItemLink === true));
+  const type = isItemLink ? '' : toText(enclosure.type).trim().slice(0, 255);
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
   const baseGuid = toText(entry.guid) || link || identity || `item-${index}`;
-  // Feeds do repeat a guid (re-uploads, copied items). The guid keys the list
-  // rows, so a repeat keeps its position as a suffix and stays distinct.
-  let guid = baseGuid;
-  for (let n = index; usedGuids.has(guid); n++) {
-    guid = `${baseGuid}#${n}`;
-  }
+  const guid = usedGuids.has(baseGuid)
+    ? repeatGuid(baseGuid, toText(enclosure.link) || pubDate || rawTitle, usedGuids)
+    : baseGuid;
   usedGuids.add(guid);
 
   return defineLazyDescription(
@@ -239,9 +310,12 @@ function toFeedItem(entry: Record<string, unknown>, index: number, usedGuids: Se
       enclosure: {
         link,
         duration: parseDuration(enclosure.duration ?? entry.duration),
+        ...(type ? { type } : {}),
+        ...(isItemLink ? { isItemLink: true } : {}),
       },
     },
-    toText(entry.description)
+    toText(entry.description),
+    read
   );
 }
 
@@ -281,6 +355,10 @@ function findEntries(payload: unknown): readonly unknown[] | undefined {
  * @throws {FeedResponseError} When the response is not a recognizable feed
  */
 export function parseFeedResponse(payload: unknown): readonly IFeedItem[] {
+  return readFeedItems(payload, toPlainText);
+}
+
+function readFeedItems(payload: unknown, read: DescriptionReader): readonly IFeedItem[] {
   if (isRecord(payload) && toText(payload.status).toLowerCase() === 'error') {
     throw new FeedResponseError(toText(payload.message, 'The feed service reported an error'));
   }
@@ -298,7 +376,7 @@ export function parseFeedResponse(payload: unknown): readonly IFeedItem[] {
   const usedGuids = new Set<string>();
 
   return Object.freeze(
-    entries.filter(isRecord).map((entry, index) => toFeedItem(entry, index, usedGuids))
+    entries.filter(isRecord).map((entry, index) => toFeedItem(entry, index, usedGuids, read))
   );
 }
 
@@ -328,6 +406,19 @@ export const EMPTY_FEED_DETAILS: IFeedDetails = Object.freeze({
  * @returns The details, with absent fields empty
  */
 export function parseFeedDetails(payload: unknown): IFeedDetails {
+  return readFeedDetails(payload, toPlainText);
+}
+
+/**
+ * Reads details saved on the device: their description is already text.
+ * @param payload - Details as `parseFeedDetails` returned them, from storage
+ * @returns The details, with absent fields empty
+ */
+export function parseStoredFeedDetails(payload: unknown): IFeedDetails {
+  return readFeedDetails(payload, readSavedText);
+}
+
+function readFeedDetails(payload: unknown, read: DescriptionReader): IFeedDetails {
   if (!isRecord(payload)) {
     return EMPTY_FEED_DETAILS;
   }
@@ -345,23 +436,24 @@ export function parseFeedDetails(payload: unknown): IFeedDetails {
   // When the feed already has a title, author or image, the notes wait until
   // the page actually shows them.
   if (!(title || author || image)) {
-    const description = rawDescription ? toPlainText(rawDescription) : '';
+    const description = rawDescription ? read(rawDescription) : '';
 
     return description ? Object.freeze({ title, author, description, image }) : EMPTY_FEED_DETAILS;
   }
 
-  return Object.freeze(defineLazyDescription({ title, author, image }, rawDescription));
+  return Object.freeze(defineLazyDescription({ title, author, image }, rawDescription, read));
 }
 
 /**
  * Parses feed items without throwing, for untrusted local data such as a
- * previously persisted episode list.
+ * previously persisted episode list. Saved descriptions are already text and
+ * are not decoded again (`readSavedText`).
  * @param payload - The value to interpret as a list of episodes
  * @returns The episodes contained in the value, or an empty list
  */
 export function parseStoredFeedItems(payload: unknown): readonly IFeedItem[] {
   try {
-    return parseFeedResponse(payload);
+    return readFeedItems(payload, readSavedText);
   } catch {
     return EMPTY_ITEMS;
   }

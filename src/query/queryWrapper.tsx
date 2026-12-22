@@ -12,7 +12,11 @@ export function createTestQueryClient(): QueryClient {
   return createPodrQueryClient({ retry: false });
 }
 
-export function QueryTestProvider({ children }: { readonly children: ComponentChildren }): JSX.Element {
+export function QueryTestProvider({
+  children,
+}: {
+  readonly children: ComponentChildren;
+}): JSX.Element {
   const [client] = useState(createTestQueryClient);
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

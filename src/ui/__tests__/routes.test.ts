@@ -5,9 +5,8 @@ describe('resolvePage', () => {
     expect(resolvePage('/')).toBe('home');
     expect(resolvePage('/index.html')).toBe('home');
 
-    const pathname = new URL(
-      'https://podrapp.com/?feed=https%3A%2F%2Fexample.com%2Fshow.rss'
-    ).pathname;
+    const pathname = new URL('https://podrapp.com/?feed=https%3A%2F%2Fexample.com%2Fshow.rss')
+      .pathname;
 
     expect(pathname).toBe('/');
     expect(resolvePage(pathname)).toBe('home');

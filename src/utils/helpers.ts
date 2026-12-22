@@ -126,6 +126,9 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
   }
 
   const feeds: IFeed[] = [];
+  // The library is keyed by address; a copy saved twice (by two tabs, or with
+  // stray spaces) is restored once
+  const seen = new Set<string>();
 
   for (const entry of payload) {
     if (!isRecord(entry) || typeof entry.feedUrl !== 'string') {
@@ -135,9 +138,11 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
     const feedUrl = entry.feedUrl.trim();
 
     // Only web addresses are opened or sent to the feed service
-    if (!WEB_URL_PATTERN.test(feedUrl)) {
+    if (!WEB_URL_PATTERN.test(feedUrl) || seen.has(feedUrl)) {
       continue;
     }
+
+    seen.add(feedUrl);
 
     const artistName = typeof entry.artistName === 'string' ? entry.artistName.trim() : '';
     const feed: IFeed = {
@@ -174,7 +179,7 @@ export function extractApplePodcastsId(url: string): string | null {
   if (!url || typeof url !== 'string') {
     return null;
   }
-  
+
   const match = url.match(APPLE_PODCASTS_CONFIG.URL_PATTERN);
   return match ? match[2] : null;
 }
@@ -185,32 +190,35 @@ export function extractApplePodcastsId(url: string): string | null {
  * @returns Promise resolving to the RSS feed URL
  * @throws {Error} When the fetch fails or feed URL is not found
  */
-export async function fetchApplePodcastsFeedUrl(podcastId: string, signal?: AbortSignal): Promise<string> {
+export async function fetchApplePodcastsFeedUrl(
+  podcastId: string,
+  signal?: AbortSignal
+): Promise<string> {
   if (!podcastId || typeof podcastId !== 'string') {
     throw new Error('Invalid podcast ID: ID must be a non-empty string');
   }
-  
+
   const lookupUrl = `${APPLE_PODCASTS_CONFIG.LOOKUP_API_BASE}?id=${podcastId}&entity=podcast`;
-  
+
   try {
     const response = signal ? await fetch(lookupUrl, { signal }) : await fetch(lookupUrl);
-    
+
     if (!response.ok) {
       throw new Error(`Apple Podcasts lookup failed with status: ${response.status}`);
     }
-    
+
     const data = await response.json();
-    
+
     if (!data.results || data.results.length === 0) {
       throw new Error('No podcast found for the given ID');
     }
-    
+
     const feedUrl = data.results[0]?.feedUrl;
-    
+
     if (!feedUrl) {
       throw new Error('Feed URL not found in Apple Podcasts response');
     }
-    
+
     return feedUrl;
   } catch (error) {
     if (error instanceof Error) {
@@ -254,7 +262,10 @@ interface IPodcastDetailResponse {
  * @returns The resolved feed
  * @throws {Error} When the worker cannot supply a feed URL
  */
-export async function fetchPodcastDetail(podcastId: string, signal?: AbortSignal): Promise<IResolvedFeed> {
+export async function fetchPodcastDetail(
+  podcastId: string,
+  signal?: AbortSignal
+): Promise<IResolvedFeed> {
   const detailUrl = `${APP_CONFIG.API_BASE_URL}/podcast/${podcastId}`;
   const response = signal ? await fetch(detailUrl, { signal }) : await fetch(detailUrl);
 
@@ -272,7 +283,7 @@ export async function fetchPodcastDetail(podcastId: string, signal?: AbortSignal
   return {
     feedUrl,
     collectionName: data.podcast?.trackName,
-    artworkUrl: data.podcast?.artworkUrl600
+    artworkUrl: data.podcast?.artworkUrl600,
   };
 }
 

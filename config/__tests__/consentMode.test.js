@@ -32,15 +32,17 @@ function renderPage(overrides) {
         adsPublisherId: null,
         consentRegions: CONSENT_REGIONS,
         bodyHtml: '<p>Hi</p>',
-        ...overrides
-      }
-    }
+        ...overrides,
+      },
+    },
   });
 }
 
 /** Bodies of each gtag consent default, in document order. */
 function consentDefaults(html) {
-  return [...html.matchAll(/gtag\('consent', 'default', \{([\s\S]*?)\}\);/g)].map((match) => match[1]);
+  return [...html.matchAll(/gtag\('consent', 'default', \{([\s\S]*?)\}\);/g)].map(
+    match => match[1]
+  );
 }
 
 describe('Google consent default', () => {
@@ -49,7 +51,7 @@ describe('Google consent default', () => {
   it('uses a region-scoped default for gtag even without an AdSense publisher id', () => {
     const html = renderPage({
       analyticsProvider: 'gtag',
-      analyticsSnippet: snippet
+      analyticsSnippet: snippet,
     });
     const defaults = consentDefaults(html);
     const [regional, everywhere] = defaults;
@@ -82,7 +84,7 @@ describe('Google consent default', () => {
     const html = renderPage({
       analyticsProvider: 'gtag',
       adsPublisherId: 'pub-1234567890123456',
-      analyticsSnippet: snippet
+      analyticsSnippet: snippet,
     });
     const [regional, everywhere] = consentDefaults(html);
 
@@ -109,7 +111,7 @@ describe('Google consent default', () => {
   it('injects no consent default for a non-gtag build', () => {
     const html = renderPage({
       analyticsProvider: 'umami',
-      analyticsSnippet: '<script defer src="https://stats.example.org/script.js"></script>'
+      analyticsSnippet: '<script defer src="https://stats.example.org/script.js"></script>',
     });
 
     expect(consentDefaults(html)).toEqual([]);
@@ -120,7 +122,7 @@ describe('Google consent default', () => {
   it('still loads the consent prompt for ads when analytics is off', () => {
     const html = renderPage({
       analyticsProvider: 'none',
-      adsPublisherId: 'pub-1234567890123456'
+      adsPublisherId: 'pub-1234567890123456',
     });
 
     expect(consentDefaults(html)).toEqual([]);

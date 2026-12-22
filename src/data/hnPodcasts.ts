@@ -221,8 +221,7 @@ export const HN_CURATED_COLLECTION: IHnCuratedCollection = {
       summary:
         'Matt Levine brings his cult-favorite Bloomberg newsletter to audio with sharp, witty weekly breakdowns of Wall Street, corporate quirks, and financial news.',
       hnMentions: 7,
-      hnQuote:
-        "It's a great way to catch up on what happened this week in stuff, involving money.",
+      hnQuote: "It's a great way to catch up on what happened this week in stuff, involving money.",
       hnQuoteAuthor: 'er4hn',
       hnCommentId: 50882499,
     },

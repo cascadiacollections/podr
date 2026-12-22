@@ -44,11 +44,11 @@
   "license": "MIT",
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "jest": "^30.5.2",
-    "preact": "^11.2.0",
-    "typescript": "7.1.1-rc",
-    "eslint": "^10.16.0"
+    "preact": "^11.3.0",
+    "typescript": "7.1.2",
+    "eslint": "^10.17.0"
   },
   "peerDependencies": {
     "html-webpack-plugin": ">=5.0.0",
@@ -56,5 +56,10 @@
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "glob": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.11": "^11.0.11"
   }
 }

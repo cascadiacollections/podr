@@ -235,7 +235,7 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
 
   const handleShare = useCallback(() => {
     void shareCollection('Best Podcasts of 2026 — Hacker News · Podr', window.location.href).then(
-      (result) => {
+      result => {
         if (result === 'copied') {
           setStatusMessage('Link copied');
         } else if (result === 'failed') {
@@ -249,11 +249,12 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
     const feeds = visiblePodcasts.map(({ podcast }) => podcast);
     const isFiltered = selectedCategory !== ALL_CATEGORIES;
     const slug = isFiltered
-      ? selectedCategory.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      ? selectedCategory
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
       : 'all';
-    const filename = isFiltered
-      ? `podr-hn-2026-${slug}.opml`
-      : 'podr-hn-best-podcasts-2026.opml';
+    const filename = isFiltered ? `podr-hn-2026-${slug}.opml` : 'podr-hn-best-podcasts-2026.opml';
     const title = isFiltered
       ? `Hacker News Best Podcasts of 2026 — ${selectedCategory}`
       : 'Hacker News Best Podcasts of 2026';
@@ -284,8 +285,8 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
           <a href={collection.threadUrl} target="_blank" rel="noopener noreferrer">
             {collection.threadTitle}
           </a>{' '}
-          by {collection.threadAuthor} ({collection.threadDate}) · {collection.threadPoints} points ·{' '}
-          {collection.threadComments} comments · {collection.podcasts.length} shows
+          by {collection.threadAuthor} ({collection.threadDate}) · {collection.threadPoints} points
+          · {collection.threadComments} comments · {collection.podcasts.length} shows
         </p>
 
         <div className="hn-hero__actions">
@@ -307,9 +308,7 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
         <button
           type="button"
           className={
-            selectedCategory === ALL_CATEGORIES
-              ? 'pill-button pill-button--active'
-              : 'pill-button'
+            selectedCategory === ALL_CATEGORIES ? 'pill-button pill-button--active' : 'pill-button'
           }
           aria-pressed={selectedCategory === ALL_CATEGORIES}
           onClick={() => setSelectedCategory(ALL_CATEGORIES)}

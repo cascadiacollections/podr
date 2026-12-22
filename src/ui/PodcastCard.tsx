@@ -35,9 +35,19 @@ export interface IPodcastCardProps {
  * pass stable callbacks instead of allocating a closure per card on every render.
  */
 export const PodcastCard: FunctionComponent<IPodcastCardProps> = memo(
-  ({ feed, onOpen, onToggleFavorite, isFavorite, isCurrent = false, lazy = true }: IPodcastCardProps) => {
+  ({
+    feed,
+    onOpen,
+    onToggleFavorite,
+    isFavorite,
+    isCurrent = false,
+    lazy = true,
+  }: IPodcastCardProps) => {
     const handleOpen = useCallback(() => onOpen(feed), [feed, onOpen]);
-    const handleToggleFavorite = useCallback(() => onToggleFavorite(feed), [feed, onToggleFavorite]);
+    const handleToggleFavorite = useCallback(
+      () => onToggleFavorite(feed),
+      [feed, onToggleFavorite]
+    );
 
     return (
       <li className={isCurrent ? 'podcast-card podcast-card--current' : 'podcast-card'}>
@@ -61,14 +71,24 @@ export const PodcastCard: FunctionComponent<IPodcastCardProps> = memo(
         </button>
         <button
           type="button"
-          className={isFavorite ? 'icon-button icon-button--active podcast-card__favorite' : 'icon-button podcast-card__favorite'}
+          className={
+            isFavorite
+              ? 'icon-button icon-button--active podcast-card__favorite'
+              : 'icon-button podcast-card__favorite'
+          }
           onClick={handleToggleFavorite}
           aria-pressed={isFavorite}
-          title={isFavorite ? `Remove ${feed.collectionName} from your library` : `Add ${feed.collectionName} to your library`}
+          title={
+            isFavorite
+              ? `Remove ${feed.collectionName} from your library`
+              : `Add ${feed.collectionName} to your library`
+          }
         >
           <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
           <span className="visually-hidden">
-            {isFavorite ? `Remove ${feed.collectionName} from your library` : `Add ${feed.collectionName} to your library`}
+            {isFavorite
+              ? `Remove ${feed.collectionName} from your library`
+              : `Add ${feed.collectionName} to your library`}
           </span>
         </button>
       </li>

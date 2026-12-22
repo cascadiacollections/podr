@@ -11,7 +11,7 @@ const XML_ESCAPE_MAP: Readonly<Record<string, string>> = {
 const XML_ESCAPE_PATTERN = /[&<>"']/g;
 
 function escapeXml(value: string): string {
-  return value.replace(XML_ESCAPE_PATTERN, (char) => XML_ESCAPE_MAP[char] ?? char);
+  return value.replace(XML_ESCAPE_PATTERN, char => XML_ESCAPE_MAP[char] ?? char);
 }
 
 /**

@@ -65,7 +65,7 @@ describe('unregisterServiceWorker', () => {
   it('removes every existing registration', async () => {
     const unregister = jest.fn().mockResolvedValue(true);
     setServiceWorker({
-      getRegistrations: jest.fn().mockResolvedValue([{ unregister }, { unregister }])
+      getRegistrations: jest.fn().mockResolvedValue([{ unregister }, { unregister }]),
     });
     setSecureContext(true);
 

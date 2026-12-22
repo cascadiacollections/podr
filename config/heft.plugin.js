@@ -6,7 +6,7 @@
 
 /**
  * This function configures plugins for Heft.
- * 
+ *
  * @param {Object} heftSession - The Heft session
  * @param {Object} heftConfiguration - The Heft configuration
  */
@@ -15,10 +15,10 @@ function configureHeft(heftSession, heftConfiguration) {
     // Try to load the plugin if available
     const pluginPath = require.resolve('../webpack-plugins/api-inliner-plugin/heft-plugin');
     const { setupApiInlinerPlugin } = require(pluginPath);
-    
+
     // Register the plugin
     setupApiInlinerPlugin(heftSession, heftConfiguration);
-    
+
     console.log('API Inliner Heft plugin registered successfully');
   } catch (e) {
     console.warn('API Inliner Heft plugin not available, skipping registration:', e.message);
@@ -29,7 +29,7 @@ module.exports = {
   pluginDefinitions: [
     {
       pluginName: 'api-inliner-plugin',
-      entryPoint: configureHeft
-    }
-  ]
+      entryPoint: configureHeft,
+    },
+  ],
 };

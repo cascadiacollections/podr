@@ -39,8 +39,8 @@ podr.example.org {
 	#   script-src  'unsafe-inline' is required by the inlined top-podcasts
 	#               payload and the analytics snippet. No third-party analytics
 	#               origin is listed: a default build ships none. If you set
-	#               PODR_ANALYTICS_PROVIDER, add that origin to script-src and
-	#               connect-src (the build prints it).
+	#               PODR_ANALYTICS_PROVIDER, add the origins the build prints.
+	#               docs/SELF_HOSTING.md says which directive each one belongs in.
 	header {
 		# defer so these headers are also set on the 404 from handle_errors.
 		defer

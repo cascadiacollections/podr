@@ -1,6 +1,6 @@
-import { 
-  getSecureUrl, 
-  getFeedUrl, 
+import {
+  getSecureUrl,
+  getFeedUrl,
   toArray,
   toSecureHttpUrl,
   readErrorMessage,
@@ -39,8 +39,12 @@ describe('helpers', () => {
     });
 
     it('should throw error for null/undefined', () => {
-      expect(() => getSecureUrl(null as any)).toThrow('Invalid URL: URL must be a non-empty string');
-      expect(() => getSecureUrl(undefined as any)).toThrow('Invalid URL: URL must be a non-empty string');
+      expect(() => getSecureUrl(null as any)).toThrow(
+        'Invalid URL: URL must be a non-empty string'
+      );
+      expect(() => getSecureUrl(undefined as any)).toThrow(
+        'Invalid URL: URL must be a non-empty string'
+      );
     });
 
     it('should throw error for non-string input', () => {
@@ -48,8 +52,12 @@ describe('helpers', () => {
     });
 
     it('rejects schemes that are not web URLs', () => {
-      expect(() => getSecureUrl('javascript:alert(1)')).toThrow('Invalid URL: URL must use HTTP or HTTPS');
-      expect(() => getSecureUrl('data:text/html,hi')).toThrow('Invalid URL: URL must use HTTP or HTTPS');
+      expect(() => getSecureUrl('javascript:alert(1)')).toThrow(
+        'Invalid URL: URL must use HTTP or HTTPS'
+      );
+      expect(() => getSecureUrl('data:text/html,hi')).toThrow(
+        'Invalid URL: URL must use HTTP or HTTPS'
+      );
       expect(() => getSecureUrl('not a url')).toThrow('Invalid URL: URL must use HTTP or HTTPS');
     });
 
@@ -96,24 +104,26 @@ describe('helpers', () => {
 
   describe('parseStoredFeeds', () => {
     it('keeps web feeds and upgrades their artwork', () => {
-      expect(parseStoredFeeds([
-        {
-          collectionName: 'Show',
-          feedUrl: ' https://example.com/feed.rss ',
-          artworkUrl100: 'http://cdn.example.com/100.jpg',
-          artworkUrl600: 'https://cdn.example.com/600.jpg',
-          artistName: ' Maker '
-        },
-        { feedUrl: 'javascript:alert(1)', collectionName: 'Hostile' },
-        'nope'
-      ])).toEqual([
+      expect(
+        parseStoredFeeds([
+          {
+            collectionName: 'Show',
+            feedUrl: ' https://example.com/feed.rss ',
+            artworkUrl100: 'http://cdn.example.com/100.jpg',
+            artworkUrl600: 'https://cdn.example.com/600.jpg',
+            artistName: ' Maker ',
+          },
+          { feedUrl: 'javascript:alert(1)', collectionName: 'Hostile' },
+          'nope',
+        ])
+      ).toEqual([
         {
           collectionName: 'Show',
           feedUrl: 'https://example.com/feed.rss',
           artworkUrl100: 'https://cdn.example.com/100.jpg',
           artworkUrl600: 'https://cdn.example.com/600.jpg',
-          artistName: 'Maker'
-        }
+          artistName: 'Maker',
+        },
       ]);
     });
 
@@ -160,7 +170,7 @@ describe('helpers', () => {
       const feedUrl = 'https://example.com/feed.rss';
       const customCount = 100;
       const result = getFeedUrl(feedUrl, customCount);
-      
+
       expect(result).toContain('count=100');
     });
 
@@ -169,24 +179,36 @@ describe('helpers', () => {
     });
 
     it('should throw error for null/undefined feed URL', () => {
-      expect(() => getFeedUrl(null as any)).toThrow('Invalid feed URL: URL must be a non-empty string');
-      expect(() => getFeedUrl(undefined as any)).toThrow('Invalid feed URL: URL must be a non-empty string');
+      expect(() => getFeedUrl(null as any)).toThrow(
+        'Invalid feed URL: URL must be a non-empty string'
+      );
+      expect(() => getFeedUrl(undefined as any)).toThrow(
+        'Invalid feed URL: URL must be a non-empty string'
+      );
     });
 
     it('should throw error for non-string feed URL', () => {
-      expect(() => getFeedUrl(123 as any)).toThrow('Invalid feed URL: URL must be a non-empty string');
+      expect(() => getFeedUrl(123 as any)).toThrow(
+        'Invalid feed URL: URL must be a non-empty string'
+      );
     });
 
     it('should throw error for zero maxCount', () => {
-      expect(() => getFeedUrl('https://example.com/feed.rss', 0)).toThrow('Invalid maxCount: Must be a positive integer');
+      expect(() => getFeedUrl('https://example.com/feed.rss', 0)).toThrow(
+        'Invalid maxCount: Must be a positive integer'
+      );
     });
 
     it('should throw error for negative maxCount', () => {
-      expect(() => getFeedUrl('https://example.com/feed.rss', -5)).toThrow('Invalid maxCount: Must be a positive integer');
+      expect(() => getFeedUrl('https://example.com/feed.rss', -5)).toThrow(
+        'Invalid maxCount: Must be a positive integer'
+      );
     });
 
     it('should throw error for non-integer maxCount', () => {
-      expect(() => getFeedUrl('https://example.com/feed.rss', 3.14)).toThrow('Invalid maxCount: Must be a positive integer');
+      expect(() => getFeedUrl('https://example.com/feed.rss', 3.14)).toThrow(
+        'Invalid maxCount: Must be a positive integer'
+      );
     });
   });
 
@@ -197,7 +219,7 @@ describe('helpers', () => {
         'https://podcasts.apple.com/us/podcast/adrift/id1834242268?uo=2',
         'http://podcasts.apple.com/gb/podcast/some-show/id123456789',
       ];
-      
+
       validUrls.forEach(url => {
         expect(isApplePodcastsUrl(url)).toBe(true);
       });
@@ -211,7 +233,7 @@ describe('helpers', () => {
         '',
         null as any,
       ];
-      
+
       invalidUrls.forEach(url => {
         expect(isApplePodcastsUrl(url)).toBe(false);
       });
@@ -221,11 +243,20 @@ describe('helpers', () => {
   describe('extractApplePodcastsId', () => {
     it('should extract podcast ID from valid Apple Podcasts URLs', () => {
       const testCases = [
-        { url: 'https://podcasts.apple.com/us/podcast/adrift/id1834242268', expectedId: '1834242268' },
-        { url: 'https://podcasts.apple.com/us/podcast/adrift/id1834242268?uo=2', expectedId: '1834242268' },
-        { url: 'http://podcasts.apple.com/gb/podcast/some-show/id123456789', expectedId: '123456789' },
+        {
+          url: 'https://podcasts.apple.com/us/podcast/adrift/id1834242268',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'https://podcasts.apple.com/us/podcast/adrift/id1834242268?uo=2',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'http://podcasts.apple.com/gb/podcast/some-show/id123456789',
+          expectedId: '123456789',
+        },
       ];
-      
+
       testCases.forEach(({ url, expectedId }) => {
         expect(extractApplePodcastsId(url)).toBe(expectedId);
       });
@@ -238,7 +269,7 @@ describe('helpers', () => {
         '',
         null as any,
       ];
-      
+
       invalidUrls.forEach(url => {
         expect(extractApplePodcastsId(url)).toBeNull();
       });
@@ -262,13 +293,15 @@ describe('helpers', () => {
           ],
         }),
       };
-      
+
       (global.fetch as jest.Mock).mockResolvedValue(mockResponse);
-      
+
       const result = await fetchApplePodcastsFeedUrl('1834242268');
-      
+
       expect(result).toBe('https://feeds.example.com/podcast.rss');
-      expect(global.fetch).toHaveBeenCalledWith('https://itunes.apple.com/lookup?id=1834242268&entity=podcast');
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://itunes.apple.com/lookup?id=1834242268&entity=podcast'
+      );
     });
 
     it('should throw error for invalid podcast ID', async () => {
@@ -281,8 +314,10 @@ describe('helpers', () => {
         ok: false,
         status: 404,
       });
-      
-      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow('Apple Podcasts lookup failed with status: 404');
+
+      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow(
+        'Apple Podcasts lookup failed with status: 404'
+      );
     });
 
     it('should throw error when no results are found', async () => {
@@ -290,8 +325,10 @@ describe('helpers', () => {
         ok: true,
         json: async () => ({ results: [] }),
       });
-      
-      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow('No podcast found for the given ID');
+
+      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow(
+        'No podcast found for the given ID'
+      );
     });
 
     it('should throw error when feed URL is not in response', async () => {
@@ -301,8 +338,10 @@ describe('helpers', () => {
           results: [{}],
         }),
       });
-      
-      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow('Feed URL not found in Apple Podcasts response');
+
+      await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow(
+        'Feed URL not found in Apple Podcasts response'
+      );
     });
   });
 
@@ -318,15 +357,15 @@ describe('helpers', () => {
           podcast: {
             trackName: 'The Daily',
             feedUrl: 'https://feeds.simplecast.com/the-daily',
-            artworkUrl600: 'https://example.com/artwork-600.jpg'
-          }
-        })
+            artworkUrl600: 'https://example.com/artwork-600.jpg',
+          },
+        }),
       });
 
       await expect(fetchPodcastDetail('1200361736')).resolves.toEqual({
         feedUrl: 'https://feeds.simplecast.com/the-daily',
         collectionName: 'The Daily',
-        artworkUrl: 'https://example.com/artwork-600.jpg'
+        artworkUrl: 'https://example.com/artwork-600.jpg',
       });
 
       expect(global.fetch).toHaveBeenCalledWith(
@@ -337,7 +376,7 @@ describe('helpers', () => {
     it('throws when the worker has no feed URL for the podcast', async () => {
       (global.fetch as jest.Mock).mockResolvedValue({
         ok: true,
-        json: async () => ({ podcast: { trackName: 'No feed here' } })
+        json: async () => ({ podcast: { trackName: 'No feed here' } }),
       });
 
       await expect(fetchPodcastDetail('123')).rejects.toThrow(
@@ -361,7 +400,7 @@ describe('helpers', () => {
 
     it('returns a plain RSS URL untouched, without any request', async () => {
       await expect(resolveFeed('https://example.com/feed.rss')).resolves.toEqual({
-        feedUrl: 'https://example.com/feed.rss'
+        feedUrl: 'https://example.com/feed.rss',
       });
 
       expect(global.fetch).not.toHaveBeenCalled();
@@ -374,9 +413,9 @@ describe('helpers', () => {
           podcast: {
             trackName: 'The Daily',
             feedUrl: 'https://feeds.simplecast.com/the-daily',
-            artworkUrl600: 'https://example.com/artwork-600.jpg'
-          }
-        })
+            artworkUrl600: 'https://example.com/artwork-600.jpg',
+          },
+        }),
       });
 
       const resolved = await resolveFeed(
@@ -386,9 +425,11 @@ describe('helpers', () => {
       expect(resolved.collectionName).toBe('The Daily');
       expect(resolved.artworkUrl).toBe('https://example.com/artwork-600.jpg');
       // Only the worker was consulted; Apple was not contacted directly
-      expect((global.fetch as jest.Mock).mock.calls.every(([url]: [string]) =>
-        String(url).includes('workers.dev')
-      )).toBe(true);
+      expect(
+        (global.fetch as jest.Mock).mock.calls.every(([url]: [string]) =>
+          String(url).includes('workers.dev')
+        )
+      ).toBe(true);
     });
 
     it('falls back to the iTunes lookup when the worker route fails', async () => {
@@ -397,7 +438,9 @@ describe('helpers', () => {
           ? Promise.resolve({ ok: false, status: 404 })
           : Promise.resolve({
               ok: true,
-              json: async () => ({ results: [{ feedUrl: 'https://feeds.example.com/fallback.rss' }] })
+              json: async () => ({
+                results: [{ feedUrl: 'https://feeds.example.com/fallback.rss' }],
+              }),
             })
       );
 
@@ -407,7 +450,7 @@ describe('helpers', () => {
 
       expect((global.fetch as jest.Mock).mock.calls.map(([url]: [string]) => String(url))).toEqual([
         'https://podr-service.cascadiacollections.workers.dev/podcast/1200361736',
-        'https://itunes.apple.com/lookup?id=1200361736&entity=podcast'
+        'https://itunes.apple.com/lookup?id=1200361736&entity=podcast',
       ]);
     });
 
@@ -432,18 +475,20 @@ describe('helpers', () => {
           ],
         }),
       };
-      
+
       (global.fetch as jest.Mock).mockResolvedValue(mockResponse);
-      
-      const result = await resolveFeedUrl('https://podcasts.apple.com/us/podcast/adrift/id1834242268');
-      
+
+      const result = await resolveFeedUrl(
+        'https://podcasts.apple.com/us/podcast/adrift/id1834242268'
+      );
+
       expect(result).toBe('https://feeds.example.com/podcast.rss');
     });
 
     it('should return non-Apple Podcasts URLs unchanged', async () => {
       const url = 'https://feeds.example.com/podcast.rss';
       const result = await resolveFeedUrl(url);
-      
+
       expect(result).toBe(url);
       expect(global.fetch).not.toHaveBeenCalled();
     });
@@ -462,7 +507,10 @@ describe('helpers', () => {
     });
 
     it('should convert Map keys to array', () => {
-      const map = new Map([['a', 1], ['b', 2]]);
+      const map = new Map([
+        ['a', 1],
+        ['b', 2],
+      ]);
       const result = toArray(map.keys());
       expect(result).toEqual(['a', 'b']);
     });

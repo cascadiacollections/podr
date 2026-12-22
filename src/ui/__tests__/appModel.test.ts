@@ -1,12 +1,14 @@
+import { ITopPodcast } from '../../utils/AppContext';
+import { parseFeedResponse } from '../../utils/feed';
 import {
   describeSearchStatus,
   getCollectionUrl,
   getHistoryCollection,
   getLinkedCollection,
   HN_COLLECTION_SLUG,
-  toPersistedEpisodes
+  toFeed,
+  toPersistedEpisodes,
 } from '../appModel';
-import { parseFeedResponse } from '../../utils/feed';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
 
@@ -65,11 +67,7 @@ describe('collection URL and history helpers', () => {
   });
 
   test('builds collection URLs without ?feed while preserving unrelated params', () => {
-    window.history.replaceState(
-      null,
-      '',
-      '/?debug=1&feed=https%3A%2F%2Fexample.com%2Fa.rss'
-    );
+    window.history.replaceState(null, '', '/?debug=1&feed=https%3A%2F%2Fexample.com%2Fa.rss');
 
     expect(getCollectionUrl(HN_COLLECTION_SLUG)).toBe('/?debug=1&collection=hn');
     expect(getCollectionUrl(null)).toBe('/?debug=1');
@@ -80,4 +78,33 @@ describe('collection URL and history helpers', () => {
     expect(getHistoryCollection({ podrCollection: 'unknown' })).toBeNull();
     expect(getHistoryCollection(null)).toBeNull();
   });
+});
+
+describe('toFeed', () => {
+  const podcast = (images: unknown) =>
+    ({
+      title: { label: 'Show - Artist' },
+      id: { label: 'https://podcasts.apple.com/us/podcast/show/id1' },
+      'im:image': images,
+    }) as unknown as ITopPodcast;
+
+  test('picks the largest image, or the smallest on a slow link', () => {
+    const images = [{ label: 'https://img/55.jpg' }, { label: 'https://img/170.jpg' }];
+    expect(toFeed(podcast(images), false).artworkUrl600).toBe('https://img/170.jpg');
+    expect(toFeed(podcast(images), true).artworkUrl100).toBe('https://img/55.jpg');
+  });
+
+  test('reads a lone image written as an object, as the chart writes a lone entry', () => {
+    expect(toFeed(podcast({ label: 'https://img/one.jpg' }), false).artworkUrl100).toBe(
+      'https://img/one.jpg'
+    );
+  });
+
+  test.each([[undefined], [[]], [[null]], [[{}]], [[{ label: 5 }]], ['https://img/x.jpg']])(
+    'has no artwork for %p, rather than throwing',
+    (images: unknown) => {
+      expect(toFeed(podcast(images), false).artworkUrl100).toBe('');
+      expect(toFeed(podcast(images), true).artworkUrl100).toBe('');
+    }
+  );
 });

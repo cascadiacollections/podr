@@ -80,13 +80,13 @@ function useApiData(variableName, jsonPath) {
 
 // Using the official plugin hook (available in @cascadiacollections/webpack-api-inliner)
 // import { useApiInliner } from '@cascadiacollections/webpack-api-inliner';
-// 
+//
 // function ProductListWithHook() {
 //   const { data, isLoading, error } = useApiInliner('EXAMPLE_PRODUCTS', 'products.json');
-//  
+//
 //   if (isLoading) return <div>Loading products...</div>;
 //   if (error) return <div>Error loading products: {error.message}</div>;
-//   
+//
 //   return (
 //     <div>
 //       <h2>Products</h2>
@@ -102,11 +102,11 @@ function useApiData(variableName, jsonPath) {
 // Usage in React component
 function ProductList() {
   const { data, loading, error } = useApiData('EXAMPLE_PRODUCTS', 'products.json');
-  
+
   if (loading) return <div>Loading products...</div>;
   if (error) return <div>Error loading products: {error.message}</div>;
   if (!data || !data.products) return <div>No products found</div>;
-  
+
   return (
     <div>
       <h2>Products</h2>

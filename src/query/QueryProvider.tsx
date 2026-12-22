@@ -14,7 +14,8 @@ function QueryDevtools(): JSX.Element | null {
   if (process.env.NODE_ENV === 'development') {
     // Kept inside this branch so the production build drops the module.
     // The devtools package brings its own UI runtime and must not ship.
-    const loaded = require('@tanstack/preact-query-devtools') as typeof import('@tanstack/preact-query-devtools');
+    const loaded =
+      require('@tanstack/preact-query-devtools') as typeof import('@tanstack/preact-query-devtools');
     const Devtools = loaded.PreactQueryDevtools;
     return <Devtools initialIsOpen={false} buttonPosition="bottom-left" />;
   }
@@ -48,8 +49,8 @@ export function PodrQueryProvider({ children }: IPodrQueryProviderProps): JSX.El
         maxAge: QUERY_GC_TIME,
         buster: QUERY_CACHE_BUSTER,
         dehydrateOptions: {
-          serializeData: trimPersistedQueryData
-        }
+          serializeData: trimPersistedQueryData,
+        },
       }}
     >
       {children}

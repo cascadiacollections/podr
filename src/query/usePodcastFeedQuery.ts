@@ -9,12 +9,14 @@ import {
   parseResultsFeed,
   toPersistedEpisodes,
   withFeedDetails,
-  withResolvedMetadata
+  withResolvedMetadata,
 } from '../ui/appModel';
+import { moveFeedState } from '../ui/feedMoves';
 import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
-import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedItems } from '../utils/feed';
+import { IFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { readStoredJson, writeStoredJson } from '../utils/storage';
 import { fetchPodcastFeed, IPodcastFeedData } from './fetchPodcasts';
+import { refetchIfFailed } from './queryClient';
 
 export const FEED_ERROR_MESSAGE = 'Could not load episodes for this podcast. Please try again.';
 
@@ -32,8 +34,10 @@ function readStoredFeed(): IStoredFeed {
   const stored = parseResultsFeed(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, null));
   return {
     feedUrl: stored.feedUrl,
-    episodes: parseStoredFeedItems(readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, EMPTY_ARRAY)),
-    details: stored
+    episodes: parseStoredFeedItems(
+      readStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, EMPTY_ARRAY)
+    ),
+    details: stored,
   };
 }
 
@@ -51,11 +55,16 @@ export function feedDataMatches(feed: IFeed, data: IPodcastFeedData): boolean {
  */
 export function presentFeed(feed: IFeed, data: IPodcastFeedData): IFeed {
   const withMeta = withResolvedMetadata(feed, data.resolved);
-  const addressed = data.feedUrl !== withMeta.feedUrl ? { ...withMeta, feedUrl: data.feedUrl } : withMeta;
+  const addressed =
+    data.feedUrl !== withMeta.feedUrl ? { ...withMeta, feedUrl: data.feedUrl } : withMeta;
   return withFeedDetails(addressed, data.details);
 }
 
-function rememberFeed(next: IFeed, previousUrl: string, favorited: Signal<ReadonlySet<IFeed>>): void {
+function rememberFeed(
+  next: IFeed,
+  previousUrl: string,
+  favorited: Signal<ReadonlySet<IFeed>>
+): void {
   const historyState = window.history.state as IPodcastHistoryState | null;
   const hasMoved = previousUrl !== next.feedUrl;
 
@@ -101,6 +110,8 @@ function rememberFeed(next: IFeed, previousUrl: string, favorited: Signal<Readon
  * again because the window regained focus hits the service and reparses every
  * description. Reopening the podcast after the cache goes stale still refreshes
  * it, and so does reconnecting. The chart is the query that refreshes on focus.
+ * A feed that failed to load does try again on focus, so coming back to the
+ * page is enough to recover from an outage.
  */
 export function usePodcastFeedQuery(
   selectedFeed: Signal<IFeed | null>,
@@ -133,18 +144,20 @@ export function usePodcastFeedQuery(
       return fetchPodcastFeed(feed, signal);
     },
     enabled: Boolean(feedUrl),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: refetchIfFailed,
     initialData: hasStored
       ? {
           episodes: stored.episodes,
-          details: stored.feedUrl ? stored.details : EMPTY_FEED_DETAILS,
+          // hasStored means stored.feedUrl is the open feed's, a non-empty
+          // address, so the saved details are this podcast's
+          details: stored.details,
           feedUrl: stored.feedUrl,
           requestedUrl: feedUrl,
-          resolved: { feedUrl: stored.feedUrl }
+          resolved: { feedUrl: stored.feedUrl },
         }
       : undefined,
     // Saved episodes are shown at once and refreshed in the background
-    initialDataUpdatedAt: hasStored ? 0 : undefined
+    initialDataUpdatedAt: hasStored ? 0 : undefined,
   });
 
   useEffect(() => {
@@ -159,6 +172,9 @@ export function usePodcastFeedQuery(
 
     if (next !== current) {
       if (next.feedUrl !== current.feedUrl) {
+        // Played marks, resume positions and the queue are keyed by the feed's
+        // address: move them before anything reads them under the new one
+        moveFeedState(current.feedUrl, next.feedUrl);
         // Keep the episodes on screen under the new address, and leave them
         // stale so the new address is actually requested.
         queryClient.setQueryData(
@@ -179,7 +195,7 @@ export function usePodcastFeedQuery(
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, toPersistedEpisodes(data.episodes));
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, {
       ...data.details,
-      feedUrl: data.feedUrl
+      feedUrl: data.feedUrl,
     });
   }, [favorited, lastOpenedUrl, query.data, queryClient, selectedFeed]);
 

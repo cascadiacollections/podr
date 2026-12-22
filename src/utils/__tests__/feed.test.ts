@@ -1,3 +1,5 @@
+import { createHash } from 'crypto';
+
 import {
   FeedResponseError,
   parseDuration,
@@ -94,7 +96,11 @@ describe('parseFeedResponse', () => {
       items: [{ title: 'Trailer', link: 'https://example.com/trailer' }],
     });
 
-    expect(item.enclosure).toEqual({ link: 'https://example.com/trailer', duration: 0 });
+    expect(item.enclosure).toEqual({
+      link: 'https://example.com/trailer',
+      duration: 0,
+      isItemLink: true,
+    });
     expect(item.guid).toBe('https://example.com/trailer');
     expect(item.description).toBe('');
     expect(item.pubDate).toBe('');
@@ -136,7 +142,129 @@ describe('parseFeedResponse', () => {
     });
 
     expect(items[0].guid).toBe('same');
-    expect(new Set(items.map((item) => item.guid)).size).toBe(3);
+    expect(new Set(items.map(item => item.guid)).size).toBe(3);
+  });
+
+  describe('repeated guids', () => {
+    // The feed service's rule (podr-service#734): guid#, then the first 12 hex
+    // digits of the SHA-256 of the audio URL, else the date, else the title
+    const suffix = (what: string): string =>
+      createHash('sha256').update(what, 'utf8').digest('hex').slice(0, 12);
+    const guids = (items: readonly unknown[]): string[] =>
+      parseFeedResponse({ items }).map(item => item.guid);
+
+    it('names a repeat from its audio URL, else its date, else its title, as the service does', () => {
+      expect(
+        guids([
+          { guid: 'g', title: 'First', pubDate: 'Thu, 01 Jan 2026 00:00:00 GMT' },
+          {
+            guid: 'g',
+            title: 'By audio',
+            pubDate: 'Wed, 01 Jan 2025 00:00:00 GMT',
+            // As the service sent it: not the HTTPS copy the player loads
+            enclosure: { link: 'http://cdn.example/a.mp3' },
+          },
+          { guid: 'g', title: 'By date', pubDate: 'Tue, 01 Jan 2024 00:00:00 GMT' },
+          { guid: 'g', title: 'By title' },
+          { guid: 'g' },
+        ])
+      ).toEqual([
+        'g',
+        `g#${suffix('http://cdn.example/a.mp3')}`,
+        `g#${suffix('Tue, 01 Jan 2024 00:00:00 GMT')}`,
+        `g#${suffix('By title')}`,
+        `g#${suffix('')}`,
+      ]);
+    });
+
+    it('numbers identical copies in feed order, matching the service’s own test', () => {
+      const item = (guid: string, pubDate: string, link = '') => ({
+        guid,
+        title: 'T',
+        pubDate,
+        ...(link ? { enclosure: { link } } : {}),
+      });
+      const older = [
+        item('rerun', 'Wed, 01 Jan 2025 00:00:00 GMT', 'https://cdn/a.mp3'),
+        item('rerun', 'Tue, 01 Jan 2024 00:00:00 GMT', 'https://cdn/b.mp3'),
+        item('copy', 'Mon, 01 Jan 2023 00:00:00 GMT'),
+        item('copy', 'Mon, 01 Jan 2023 00:00:00 GMT'),
+        item('copy', 'Mon, 01 Jan 2023 00:00:00 GMT'),
+      ];
+      const copy = `copy#${suffix('Mon, 01 Jan 2023 00:00:00 GMT')}`;
+
+      expect(guids(older)).toEqual([
+        'rerun',
+        `rerun#${suffix('https://cdn/b.mp3')}`,
+        'copy',
+        copy,
+        `${copy}-2`,
+      ]);
+    });
+
+    it('takes the guid the service already gave a repeat as it is', () => {
+      const named = `g#${suffix('https://cdn/b.mp3')}`;
+
+      expect(
+        guids([
+          { guid: 'g', enclosure: { link: 'https://cdn/a.mp3' } },
+          { guid: named, enclosure: { link: 'https://cdn/b.mp3' } },
+        ])
+      ).toEqual(['g', named]);
+      // ...and the same feed from an older service, which sent both as "g", agrees
+      expect(
+        guids([
+          { guid: 'g', enclosure: { link: 'https://cdn/a.mp3' } },
+          { guid: 'g', enclosure: { link: 'https://cdn/b.mp3' } },
+        ])
+      ).toEqual(['g', named]);
+    });
+
+    it('never collides with a guid the feed uses itself', () => {
+      const taken = `g#${suffix('T')}`;
+
+      expect(
+        guids([
+          { guid: 'g', title: 'T' },
+          { guid: taken, title: 'Other' },
+          { guid: 'g', title: 'T' },
+        ])
+      ).toEqual(['g', taken, `${taken}-2`]);
+    });
+
+    it('leaves every other key alone when a new episode comes out at the top', () => {
+      // A small deterministic generator: few guids, links, dates and titles,
+      // so repeats and identical copies are common. Every entry has a title:
+      // one with no guid, audio, date or title is keyed by its position
+      // (`item-N`), but with no audio it can never be played, queued or
+      // marked, so no state hangs on that key.
+      let seed = 7;
+      const random = (n: number): number => {
+        seed = (seed * 1103515245 + 12345) % 2147483648;
+        return seed % n;
+      };
+      const pick = (values: readonly string[]): string => values[random(values.length)];
+
+      for (let run = 0; run < 300; run++) {
+        const feed = Array.from({ length: 1 + random(12) }, () => ({
+          guid: pick(['a', 'b', 'c', '', 'a#1']),
+          title: pick(['One', 'Two', ' Two ']),
+          pubDate: pick(['', 'Mon, 01 Jan 2024 00:00:00 GMT', 'Tue, 02 Jan 2024 00:00:00 GMT']),
+          ...(random(2)
+            ? { enclosure: { link: pick(['https://cdn/1.mp3', 'https://cdn/2.mp3']) } }
+            : {}),
+        }));
+        const before = guids(feed);
+        const newest = {
+          guid: 'brand-new',
+          title: 'New',
+          pubDate: 'Fri, 01 Jan 2027 00:00:00 GMT',
+        };
+
+        expect(new Set(before).size).toBe(before.length);
+        expect(guids([newest, ...feed])).toEqual(['brand-new', ...before]);
+      }
+    });
   });
 });
 

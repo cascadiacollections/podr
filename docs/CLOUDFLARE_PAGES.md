@@ -15,23 +15,23 @@ redeploy production without a commit.
 
 The settings live in the Pages project, not in this repository.
 
-| Setting | Value |
-| --- | --- |
-| Production branch | `main` |
-| Build command | `yarn install --production=false --frozen-lockfile && yarn build:ci && cp deploy/cloudflare/_headers dist/_headers` |
-| Build output directory | `dist` |
+| Setting                | Value                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Production branch      | `main`                                                                                                              |
+| Build command          | `yarn install --production=false --frozen-lockfile && yarn build:ci && cp deploy/cloudflare/_headers dist/_headers` |
+| Build output directory | `dist`                                                                                                              |
 
 Environment variables, for both production and preview:
 
-| Variable | Value | Why |
-| --- | --- | --- |
-| `NODE_VERSION` | `26` | Matches `.node-version` and `engines` in `package.json`. Set in the Pages project, not in this repository. |
-| `NODE_ENV` | `production` | |
-| `NODE_OPTIONS` | `--max-old-space-size=4096` | |
-| `YARN_ENABLE_IMMUTABLE_INSTALLS` | `false` | |
-| `PODR_ANALYTICS_PROVIDER` | `gtag` | Analytics is opt-in per deployment (`config/analytics.js`) |
-| `PODR_ANALYTICS_SITE_ID` | `G-19Z3SPSJPY` | |
-| `SKIP_DEPENDENCY_INSTALL` | `1` | Stops Pages running its own `yarn install` before the build command, which installs the dependencies itself |
+| Variable                         | Value                       | Why                                                                                                         |
+| -------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `NODE_VERSION`                   | `26`                        | Matches `.node-version` and `engines` in `package.json`. Set in the Pages project, not in this repository.  |
+| `NODE_ENV`                       | `production`                |                                                                                                             |
+| `NODE_OPTIONS`                   | `--max-old-space-size=4096` |                                                                                                             |
+| `YARN_ENABLE_IMMUTABLE_INSTALLS` | `false`                     |                                                                                                             |
+| `PODR_ANALYTICS_PROVIDER`        | `gtag`                      | Analytics is opt-in per deployment (`config/analytics.js`)                                                  |
+| `PODR_ANALYTICS_SITE_ID`         | `G-19Z3SPSJPY`              |                                                                                                             |
+| `SKIP_DEPENDENCY_INSTALL`        | `1`                         | Stops Pages running its own `yarn install` before the build command, which installs the dependencies itself |
 
 ## How the site is served
 
@@ -39,8 +39,11 @@ Environment variables, for both production and preview:
   the file into `dist/`; webpack does not emit it. A test in
   `config/__tests__/securityHeaders.test.js` keeps its security headers in
   step with the self-hosted nginx and Caddy configurations in `deploy/`.
-  Anything only the hosted site allows (Google Analytics, AdSense, the hosted
-  API origin, HSTS preload) is declared in that test.
+  Anything only the hosted site allows (Google Analytics, including the
+  `analytics.google.com` and `www.google.com` collect hosts the `*.` sources
+  do not cover, AdSense, the Cloudflare Web Analytics beacon at
+  `https://static.cloudflareinsights.com` and `https://cloudflareinsights.com`,
+  the hosted API origin, HSTS preload) is declared in that test.
 - **`/` and `/privacy` are files.** The build emits `index.html`,
   `privacy.html`, and `privacy/index.html`, each with its own title,
   description, canonical, and visible text. `privacy.html` is what Pages

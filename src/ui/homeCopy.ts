@@ -18,5 +18,5 @@ export const HOME_LEDE =
 export const HOME_FEATURES: readonly string[] = [
   'Search podcasts and play their episodes in the browser.',
   'Browse a chart of top podcasts.',
-  'Star a podcast to keep it on this device, ready to open offline.'
+  'Star a podcast to keep it on this device, ready to open offline.',
 ];

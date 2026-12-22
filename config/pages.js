@@ -32,7 +32,8 @@ const PRIVACY_DESCRIPTION =
 const PRIVACY_OG_DESCRIPTION =
   'What Podr stores on your device, what podcast lookups and Google receive, and how to opt out of analytics and ads.';
 
-const NOT_FOUND_DESCRIPTION = 'That page is not on Podr. Search podcasts and listen from the home page.';
+const NOT_FOUND_DESCRIPTION =
+  'That page is not on Podr. Search podcasts and listen from the home page.';
 
 /**
  * Reads a single-quoted string export from a TypeScript source file so the
@@ -99,7 +100,7 @@ const privacyPage = {
   canonicalPath: '/privacy',
   robots: '',
   jsonLd: 'privacy',
-  body: readBody('privacy.html')
+  body: readBody('privacy.html'),
 };
 
 /** @type {Array<{ id: string, filename: string, title: string, description: string, ogTitle: string, ogDescription: string, canonicalPath: string, robots: string, jsonLd: string, body: string }>} */
@@ -114,7 +115,7 @@ const PAGES = [
     canonicalPath: '/',
     robots: '',
     jsonLd: 'app',
-    body: readBody('home.html')
+    body: readBody('home.html'),
   },
   { id: 'privacy', filename: 'privacy/index.html', ...privacyPage },
   { id: 'privacy', filename: 'privacy.html', ...privacyPage },
@@ -128,8 +129,8 @@ const PAGES = [
     canonicalPath: '',
     robots: 'noindex',
     jsonLd: '',
-    body: readBody('not-found.html')
-  }
+    body: readBody('not-found.html'),
+  },
 ];
 
 /**
@@ -138,7 +139,7 @@ const PAGES = [
  */
 function createHtmlPlugins(options) {
   return PAGES.map(
-    (page) =>
+    page =>
       new HtmlWebpackPlugin({
         template: 'assets/index.html',
         filename: page.filename,
@@ -166,9 +167,9 @@ function createHtmlPlugins(options) {
               removeRedundantAttributes: true,
               removeScriptTypeAttributes: true,
               removeStyleLinkTypeAttributes: true,
-              useShortDoctype: true
+              useShortDoctype: true,
             }
-          : false
+          : false,
       })
   );
 }
@@ -185,5 +186,5 @@ module.exports = {
   PRIVACY_OG_DESCRIPTION,
   PRIVACY_TITLE,
   canonicalUrl,
-  createHtmlPlugins
+  createHtmlPlugins,
 };

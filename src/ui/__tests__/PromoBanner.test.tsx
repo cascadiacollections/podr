@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+
+import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { BLACK_FRIDAY_PROMO } from '../blackFridayPromo';
 import { PromoBanner } from '../PromoBanner';

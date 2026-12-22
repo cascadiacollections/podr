@@ -38,7 +38,7 @@ type Props = Record<string, unknown>;
 export function changedProps(prev: Props, next: Props): string[] {
   const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
   const changed: string[] = [];
-  keys.forEach((key) => {
+  keys.forEach(key => {
     if (!Object.is(prev[key], next[key])) {
       changed.push(key);
     }
@@ -52,7 +52,9 @@ export function describeRender(prev: Props, next: Props): string {
     return 'own update (state, hook, context, or signal)';
   }
   const changed = changedProps(prev, next);
-  return changed.length > 0 ? `props changed: ${changed.join(', ')}` : 'props equal (new object) - memo candidate';
+  return changed.length > 0
+    ? `props changed: ${changed.join(', ')}`
+    : 'props equal (new object) - memo candidate';
 }
 
 function componentName(type: VNode['type']): string {
@@ -101,6 +103,10 @@ export function installRenderLogger(log: (..._args: unknown[]) => void = console
     }
 
     const reason = describeRender(prev, next);
-    log(`%c[render] ${componentName(vnode.type)} #${count}%c ${reason}`, 'color:#8b5cf6;font-weight:bold', 'color:inherit');
+    log(
+      `%c[render] ${componentName(vnode.type)} #${count}%c ${reason}`,
+      'color:#8b5cf6;font-weight:bold',
+      'color:inherit'
+    );
   };
 }

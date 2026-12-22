@@ -1,16 +1,15 @@
-import { APP_CONFIG, IFeed, ITopPodcast } from '../utils/AppContext';
-import { IFeedDetails, parseFeedDetails, parseFeedRedirect, parseFeedResponse } from '../utils/feed';
-import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureHttpUrl } from '../utils/helpers';
 import { IFeedItem } from '../ui/Result';
+import { APP_CONFIG, IFeed, ITopPodcast } from '../utils/AppContext';
+import {
+  IFeedDetails,
+  parseFeedDetails,
+  parseFeedRedirect,
+  parseFeedResponse,
+} from '../utils/feed';
+import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureHttpUrl } from '../utils/helpers';
 import { isAbortError, StatusError } from './queryClient';
 
 const WEB_URL_PATTERN = /^https?:\/\//i;
-
-interface ITopChartResponse {
-  readonly feed?: {
-    readonly entry?: ReadonlyArray<ITopPodcast>;
-  };
-}
 
 interface ISearchResponse {
   readonly results?: ReadonlyArray<unknown>;
@@ -20,13 +19,57 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function hasLabel(value: unknown): boolean {
+  return isRecord(value) && typeof value.label === 'string';
+}
+
+/**
+ * The chart's entries that can be shown. The chart is iTunes RSS JSON passed
+ * through unchanged: it writes a lone entry as an object rather than a list,
+ * and each entry is rendered from `title.label` and `id.label`, so one entry
+ * without them would take the whole page down.
+ */
+export function parseTopChart(json: unknown): readonly ITopPodcast[] {
+  const entry = isRecord(json) && isRecord(json.feed) ? json.feed.entry : undefined;
+  const entries: readonly unknown[] = Array.isArray(entry) ? entry : isRecord(entry) ? [entry] : [];
+
+  return renderableTopPodcasts(entries);
+}
+
+/**
+ * The entries of a chart list that can be shown, for a list already taken
+ * out of the chart, such as one restored from the persisted query cache.
+ */
+export function renderableTopPodcasts(entries: unknown): readonly ITopPodcast[] {
+  if (!Array.isArray(entries)) {
+    return [];
+  }
+
+  // Cards are keyed by the entry's id, so a podcast listed twice is shown once
+  const seen = new Set<string>();
+
+  return entries.filter((candidate: unknown): candidate is ITopPodcast => {
+    if (!isRecord(candidate) || !hasLabel(candidate.title) || !hasLabel(candidate.id)) {
+      return false;
+    }
+
+    const id = (candidate.id as { readonly label: string }).label;
+
+    if (seen.has(id)) {
+      return false;
+    }
+
+    seen.add(id);
+    return true;
+  });
+}
+
 async function readTopChart(response: Response): Promise<readonly ITopPodcast[]> {
   if (!response.ok) {
     throw new StatusError(response.status);
   }
 
-  const json = await response.json() as ITopChartResponse;
-  return json?.feed?.entry ?? [];
+  return parseTopChart(await response.json());
 }
 
 async function fetchTopPodcastsFromApi(signal: AbortSignal): Promise<readonly ITopPodcast[]> {
@@ -82,7 +125,7 @@ function toSearchFeed(entry: unknown): IFeed | null {
     collectionName: typeof entry.collectionName === 'string' ? entry.collectionName : '',
     feedUrl,
     artworkUrl100: toSecureHttpUrl(entry.artworkUrl100),
-    artworkUrl600: toSecureHttpUrl(entry.artworkUrl600)
+    artworkUrl600: toSecureHttpUrl(entry.artworkUrl600),
   };
 
   return artistName ? { ...feed, artistName } : feed;
@@ -95,7 +138,7 @@ export async function fetchPodcastSearch(
 ): Promise<readonly IFeed[]> {
   const params = new URLSearchParams([
     ['q', term],
-    ['limit', limit.toString()]
+    ['limit', limit.toString()],
   ]);
   const response = await fetch(`${APP_CONFIG.API_BASE_URL}/?${params.toString()}`, { signal });
 
@@ -103,14 +146,18 @@ export async function fetchPodcastSearch(
     throw new StatusError(response.status);
   }
 
-  const json = await response.json() as ISearchResponse;
+  const json = (await response.json()) as ISearchResponse;
   const results = json?.results ?? [];
   const feeds: IFeed[] = [];
+  // The catalog can list one feed under two entries, and the HTTPS upgrade
+  // makes http and https copies one address. Cards are keyed by it.
+  const seen = new Set<string>();
 
   for (const entry of results) {
     const feed = toSearchFeed(entry);
 
-    if (feed) {
+    if (feed && !seen.has(feed.feedUrl)) {
+      seen.add(feed.feedUrl);
       feeds.push(feed);
     }
   }
@@ -130,7 +177,10 @@ export interface IPodcastFeedData {
   readonly resolved: IResolvedFeed;
 }
 
-export async function fetchPodcastFeed(feed: IFeed, signal: AbortSignal): Promise<IPodcastFeedData> {
+export async function fetchPodcastFeed(
+  feed: IFeed,
+  signal: AbortSignal
+): Promise<IPodcastFeedData> {
   const resolved = await resolveFeed(feed.feedUrl, signal);
   const response = await fetch(getFeedUrl(resolved.feedUrl), { signal });
 
@@ -150,6 +200,6 @@ export async function fetchPodcastFeed(feed: IFeed, signal: AbortSignal): Promis
     details,
     feedUrl: movedTo || feed.feedUrl,
     requestedUrl: feed.feedUrl,
-    resolved
+    resolved,
   };
 }

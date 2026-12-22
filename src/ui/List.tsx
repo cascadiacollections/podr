@@ -1,8 +1,9 @@
-import { FunctionComponent } from "preact";
-import { memo } from "preact/compat";
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { IFeedItem } from "./Result";
-import { Result } from "./Result";
+import { FunctionComponent } from 'preact';
+import { memo } from 'preact/compat';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+
+import { episodeDistinguishers, IFeedItem, QueueAction } from './Result';
+import { Result } from './Result';
 
 /**
  * Props for the List component with enhanced type safety
@@ -14,6 +15,16 @@ export interface IListProps {
   readonly emptyMessage?: string;
   /** The episode currently loaded in the player, highlighted in the list */
   readonly currentGuid?: string;
+  /** Where episodes were left, in seconds by guid, shown on their rows */
+  readonly resumePositions?: ReadonlyMap<string, number>;
+  /** The guids of played episodes, marked on their rows */
+  readonly played?: ReadonlySet<string>;
+  /** Marks an episode as played or unplayed; without it rows have no such button */
+  readonly onTogglePlayed?: (item: IFeedItem, played: boolean) => void;
+  /** The guids of episodes in the up-next queue, marked on their rows */
+  readonly queued?: ReadonlySet<string>;
+  /** Queues an episode or takes it out; without it rows have no queue menu */
+  readonly onQueue?: (item: IFeedItem, action: QueueAction) => void;
   /**
    * Identity of the list, usually the podcast's feed URL. Pagination resets
    * when this changes, not when a refresh replaces the episode array.
@@ -52,7 +63,12 @@ export const List: FunctionComponent<IListProps> = memo(
     isLoading = false,
     emptyMessage = LIST_CONFIG.DEFAULT_EMPTY_MESSAGE,
     currentGuid,
-    resetKey
+    resumePositions,
+    played,
+    onTogglePlayed,
+    queued,
+    onQueue,
+    resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
 
@@ -73,17 +89,36 @@ export const List: FunctionComponent<IListProps> = memo(
 
     const hiddenCount = results.length - visibleResults.length;
 
+    // From the whole list, so a row's name stays put as more rows are shown
+    const distinguishers = useMemo(() => episodeDistinguishers(results), [results]);
+
     // Memoize rendered results for performance when results array is stable
     const renderedResults = useMemo(() => {
-      return visibleResults.map((result: IFeedItem) => (
+      return visibleResults.map((result: IFeedItem, index: number) => (
         <Result
           key={result.guid}
           result={result}
           onClick={onClick}
           isCurrent={result.guid === currentGuid}
+          distinguisher={distinguishers[index]}
+          resumeAt={resumePositions?.get(result.guid)}
+          isPlayed={played?.has(result.guid) ?? false}
+          onTogglePlayed={onTogglePlayed}
+          isQueued={queued?.has(result.guid) ?? false}
+          onQueue={onQueue}
         />
       ));
-    }, [visibleResults, onClick, currentGuid]);
+    }, [
+      visibleResults,
+      onClick,
+      currentGuid,
+      distinguishers,
+      resumePositions,
+      played,
+      onTogglePlayed,
+      queued,
+      onQueue,
+    ]);
 
     return (
       <div aria-busy={isLoading ? 'true' : 'false'}>
@@ -131,7 +166,22 @@ export const List: FunctionComponent<IListProps> = memo(
       return false;
     }
 
+    if (prevProps.queued !== nextProps.queued || prevProps.onQueue !== nextProps.onQueue) {
+      return false;
+    }
+
     if (prevProps.resetKey !== nextProps.resetKey) {
+      return false;
+    }
+
+    if (prevProps.resumePositions !== nextProps.resumePositions) {
+      return false;
+    }
+
+    if (
+      prevProps.played !== nextProps.played ||
+      prevProps.onTogglePlayed !== nextProps.onTogglePlayed
+    ) {
       return false;
     }
 
@@ -156,6 +206,8 @@ export const List: FunctionComponent<IListProps> = memo(
         prev.description !== next.description ||
         prev.pubDate !== next.pubDate ||
         prev.enclosure?.link !== next.enclosure?.link ||
+        prev.enclosure?.type !== next.enclosure?.type ||
+        prev.enclosure?.isItemLink !== next.enclosure?.isItemLink ||
         // Duration is numeric. Object.is matches Preact 11 hook deps: NaN equals NaN, and -0 does not equal 0.
         !Object.is(prev.enclosure?.duration, next.enclosure?.duration)
       ) {

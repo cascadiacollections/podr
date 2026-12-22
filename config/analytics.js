@@ -22,6 +22,30 @@ const SUPPORTED_PROVIDERS = ['none', 'gtag', 'umami', 'plausible', 'goatcounter'
 const GTAG_HOST = 'https://www.googletagmanager.com';
 
 /**
+ * `script-src` hosts for gtag. The snippet loads `gtag/js` from this origin.
+ */
+const GTAG_SCRIPT_ORIGINS = [GTAG_HOST];
+
+/**
+ * `connect-src` hosts for gtag.
+ *
+ * A host-source `https://*.analytics.google.com` matches subdomains such as
+ * `region1.analytics.google.com`. It does not match the apex
+ * `analytics.google.com`, and that is where gtag posts `page_view`
+ * (`/g/collect`). When that post is refused, gtag falls back to
+ * `https://www.google.com/g/collect`, and it also fetches
+ * `https://www.google.com/ccm/geo`. The script host is not listed here:
+ * a page_view does not fetch it (`script-src` is enough to load gtag.js).
+ * `https://*.google-analytics.com` stays for `www` and the regional hosts.
+ */
+const GTAG_CONNECT_ORIGINS = [
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+  'https://analytics.google.com',
+  'https://www.google.com',
+];
+
+/**
  * Escapes a value for interpolation into a double-quoted HTML attribute.
  *
  * @param {string} value
@@ -104,13 +128,11 @@ function resolveAnalyticsConfig(env = process.env) {
 
   switch (provider) {
     case 'gtag': {
-      const measurementId = escapeAttribute(
-        requireSiteId('PODR_ANALYTICS_SITE_ID', siteId)
-      );
+      const measurementId = escapeAttribute(requireSiteId('PODR_ANALYTICS_SITE_ID', siteId));
 
       return {
         provider,
-        origins: [GTAG_HOST, 'https://*.google-analytics.com', 'https://*.analytics.google.com'],
+        origins: [...GTAG_SCRIPT_ORIGINS, ...GTAG_CONNECT_ORIGINS],
         snippet: [
           `<script async src="${GTAG_HOST}/gtag/js?id=${encodeURIComponent(measurementId)}"></script>`,
           '<script>',
@@ -166,4 +188,9 @@ function resolveAnalyticsConfig(env = process.env) {
   }
 }
 
-module.exports = { resolveAnalyticsConfig, SUPPORTED_PROVIDERS };
+module.exports = {
+  resolveAnalyticsConfig,
+  SUPPORTED_PROVIDERS,
+  GTAG_SCRIPT_ORIGINS,
+  GTAG_CONNECT_ORIGINS,
+};

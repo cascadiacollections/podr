@@ -97,10 +97,7 @@ export function HnPromoBanner({ showCount, onOpen }: IHnPromoBannerProps): JSX.E
   }
 
   return (
-    <section
-      className="promo-banner hn-promo"
-      aria-label="Hacker News best podcasts of 2026"
-    >
+    <section className="promo-banner hn-promo" aria-label="Hacker News best podcasts of 2026">
       <span className="hn-badge hn-promo__badge" aria-hidden="true">
         Y
       </span>

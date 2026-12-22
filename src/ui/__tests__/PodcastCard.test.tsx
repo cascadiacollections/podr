@@ -7,7 +7,7 @@ const FEED: IFeed = {
   collectionName: 'Song Exploder',
   feedUrl: 'https://example.com/song-exploder.rss',
   artworkUrl100: 'https://example.com/artwork-100.jpg',
-  artworkUrl600: 'https://example.com/artwork-600.jpg'
+  artworkUrl600: 'https://example.com/artwork-600.jpg',
 };
 
 describe('PodcastCard', () => {
@@ -35,7 +35,9 @@ describe('PodcastCard', () => {
       />
     );
 
-    const favorite = screen.getByRole('button', { name: `Add ${FEED.collectionName} to your library` });
+    const favorite = screen.getByRole('button', {
+      name: `Add ${FEED.collectionName} to your library`,
+    });
     expect(favorite).toHaveAttribute('aria-pressed', 'false');
 
     fireEvent.click(favorite);
@@ -44,12 +46,10 @@ describe('PodcastCard', () => {
   });
 
   it('reflects the favorited state', () => {
-    render(
-      <PodcastCard feed={FEED} onOpen={jest.fn()} onToggleFavorite={jest.fn()} isFavorite />
-    );
+    render(<PodcastCard feed={FEED} onOpen={jest.fn()} onToggleFavorite={jest.fn()} isFavorite />);
 
     const favorite = screen.getByRole('button', {
-      name: `Remove ${FEED.collectionName} from your library`
+      name: `Remove ${FEED.collectionName} from your library`,
     });
 
     expect(favorite).toHaveAttribute('aria-pressed', 'true');
@@ -125,7 +125,7 @@ describe('PodcastCard', () => {
         feed={{
           ...FEED,
           artworkUrl100: 'http://cdn.example.com/100.jpg',
-          artworkUrl600: 'javascript:alert(1)'
+          artworkUrl600: 'javascript:alert(1)',
         }}
         onOpen={jest.fn()}
         onToggleFavorite={jest.fn()}
@@ -143,10 +143,11 @@ describe('PodcastCard', () => {
     const props = {
       onOpen: jest.fn(),
       onToggleFavorite: jest.fn(),
-      isFavorite: false
+      isFavorite: false,
     };
     const { rerender } = render(<PodcastCard feed={FEED} {...props} />);
-    const artwork = () => screen.getByRole('button', { name: FEED.collectionName }).querySelector('img');
+    const artwork = () =>
+      screen.getByRole('button', { name: FEED.collectionName }).querySelector('img');
 
     expect(artwork()?.getAttribute('srcset')).toContain('artwork-600.jpg');
 

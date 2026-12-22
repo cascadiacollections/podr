@@ -27,21 +27,21 @@ For less critical security concerns, use the same [private vulnerability report 
 
 ## 🎯 Severity Levels
 
-| Severity | Response Time | Examples |
-|----------|---------------|----------|
-| 🔴 **Critical** | 24-48 hours | RCE, Authentication bypass, Data breach |
-| 🟠 **High** | 3-7 days | XSS, CSRF, SQL injection |
-| 🟡 **Medium** | 7-14 days | Information disclosure, DoS |
-| 🟢 **Low** | 14-30 days | Minor information leaks |
+| Severity        | Response Time | Examples                                |
+| --------------- | ------------- | --------------------------------------- |
+| 🔴 **Critical** | 24-48 hours   | RCE, Authentication bypass, Data breach |
+| 🟠 **High**     | 3-7 days      | XSS, CSRF, SQL injection                |
+| 🟡 **Medium**   | 7-14 days     | Information disclosure, DoS             |
+| 🟢 **Low**      | 14-30 days    | Minor information leaks                 |
 
 ## ✅ Supported Versions
 
 We actively maintain security updates for:
 
-| Version | Supported          |
-| ------- | ------------------ |
-| Latest  | ✅ Yes             |
-| < 1.0   | ❌ No              |
+| Version | Supported |
+| ------- | --------- |
+| Latest  | ✅ Yes    |
+| < 1.0   | ❌ No     |
 
 ## 🛡️ Security Best Practices
 
@@ -83,6 +83,7 @@ Current security measures in Podr:
 ## 🙏 Acknowledgments
 
 We appreciate security researchers who responsibly disclose vulnerabilities. Contributors will be acknowledged in:
+
 - Our security advisories
 - Release notes
 - This document (with permission)

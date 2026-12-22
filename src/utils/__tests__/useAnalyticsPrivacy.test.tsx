@@ -1,4 +1,5 @@
 import { renderHook } from '@testing-library/preact';
+
 import { useAnalytics } from '../hooks';
 
 describe('useAnalytics().trackSearch', () => {

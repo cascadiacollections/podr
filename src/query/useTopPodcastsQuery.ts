@@ -1,12 +1,13 @@
 import { useQuery, UseQueryResult } from '@tanstack/preact-query';
 
 import { APP_CONFIG, ITopPodcast } from '../utils/AppContext';
-import { fetchTopPodcasts } from './fetchPodcasts';
+import { fetchTopPodcasts, parseTopChart } from './fetchPodcasts';
+import { refetchIfFailed } from './queryClient';
 
 export const TOP_PODCASTS_KEY = ['top-podcasts'] as const;
 
 interface IPodrWindow extends Window {
-  PODR_TOP_PODCASTS?: { feed: { entry: ReadonlyArray<ITopPodcast> } };
+  PODR_TOP_PODCASTS?: unknown;
 }
 
 /**
@@ -18,16 +19,18 @@ function inlinedChart(): readonly ITopPodcast[] | undefined {
     return undefined;
   }
 
-  const entries = (window as IPodrWindow).PODR_TOP_PODCASTS?.feed?.entry;
-  return entries && entries.length > 0 ? entries : undefined;
+  const entries = parseTopChart((window as IPodrWindow).PODR_TOP_PODCASTS);
+  return entries.length > 0 ? entries : undefined;
 }
 
 /**
  * Top podcasts: the build-time copy when there is one, then the static file,
  * then the API. A constrained connection keeps the copy it already has and
- * skips the background refresh.
+ * skips the background refresh, but still retries a chart that failed.
  */
-export function useTopPodcastsQuery(preferSmallArtwork: boolean): UseQueryResult<readonly ITopPodcast[], Error> {
+export function useTopPodcastsQuery(
+  preferSmallArtwork: boolean
+): UseQueryResult<readonly ITopPodcast[], Error> {
   const inlined = inlinedChart();
 
   return useQuery({
@@ -42,7 +45,7 @@ export function useTopPodcastsQuery(preferSmallArtwork: boolean): UseQueryResult
     // is treated as fresh and left alone.
     initialDataUpdatedAt: inlined && !preferSmallArtwork ? 0 : undefined,
     staleTime: preferSmallArtwork ? Infinity : APP_CONFIG.PERFORMANCE.CACHE_TTL_MS,
-    refetchOnWindowFocus: !preferSmallArtwork,
-    refetchOnReconnect: !preferSmallArtwork
+    refetchOnWindowFocus: preferSmallArtwork ? refetchIfFailed : true,
+    refetchOnReconnect: preferSmallArtwork ? refetchIfFailed : true,
   });
 }

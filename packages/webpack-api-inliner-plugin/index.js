@@ -71,7 +71,7 @@ const DEFAULT_CONFIG = {
     outputPath: '',
     emitDeclarationFile: false,
     declarationFilePath: 'api-inliner.d.ts',
-    defaultType: 'any'
+    defaultType: 'any',
 };
 /**
  * Serializes data for an inline `<script>`. JSON.stringify leaves `<` as it is,
@@ -102,7 +102,7 @@ class ApiInlinerPlugin {
             ...DEFAULT_CONFIG,
             ...options,
             // Ensure endpoints is always an array
-            endpoints: Array.isArray(options.endpoints) ? options.endpoints : [options.endpoints]
+            endpoints: Array.isArray(options.endpoints) ? options.endpoints : [options.endpoints],
         };
         // Initialize data store for all endpoints
         this.dataStore = new Map();
@@ -128,7 +128,7 @@ class ApiInlinerPlugin {
             }
             try {
                 // Process all endpoints (in parallel)
-                const fetchPromises = this.options.endpoints.map((endpoint) => this.processEndpoint(endpoint, webpackOutputPath));
+                const fetchPromises = this.options.endpoints.map(endpoint => this.processEndpoint(endpoint, webpackOutputPath));
                 await Promise.all(fetchPromises);
                 callback();
             }
@@ -145,7 +145,7 @@ class ApiInlinerPlugin {
             try {
                 // In watch mode, we might want to use cached data or re-fetch
                 // For now, we'll just re-fetch each time, but this could be optimized
-                const fetchPromises = this.options.endpoints.map((endpoint) => this.processEndpoint(endpoint, webpackOutputPath));
+                const fetchPromises = this.options.endpoints.map(endpoint => this.processEndpoint(endpoint, webpackOutputPath));
                 await Promise.all(fetchPromises);
                 callback();
             }
@@ -332,10 +332,10 @@ export {}; // This file is a module
             method: 'GET',
             ...requestOptions,
             headers: {
-                'Accept': 'application/json',
-                ...(requestOptions.headers || {})
+                Accept: 'application/json',
+                ...(requestOptions.headers || {}),
             },
-            signal: AbortSignal.timeout(timeout)
+            signal: AbortSignal.timeout(timeout),
         };
         // Function to attempt the fetch with retries
         const fetchWithRetry = async (retriesLeft) => {
@@ -376,9 +376,7 @@ export {}; // This file is a module
             const url = new URL(apiUrl);
             const pathSegments = url.pathname.split('/').filter(Boolean);
             // Use the last segment of the path, or hostname if path is empty
-            const baseSegment = pathSegments.length > 0
-                ? pathSegments[pathSegments.length - 1]
-                : url.hostname;
+            const baseSegment = pathSegments.length > 0 ? pathSegments[pathSegments.length - 1] : url.hostname;
             // Replace non-alphanumeric characters with underscores and convert to uppercase
             const safeName = baseSegment
                 .replace(/[^a-zA-Z0-9]/g, '_')

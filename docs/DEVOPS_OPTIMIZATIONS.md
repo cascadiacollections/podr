@@ -5,6 +5,7 @@ This document outlines the DevOps and Debian-specific optimizations implemented 
 ## Overview
 
 The optimizations focus on:
+
 - **Faster builds** through intelligent caching strategies
 - **Reduced CI/CD costs** by skipping unnecessary work
 - **Better development experience** with faster devcontainer setup
@@ -24,6 +25,7 @@ The devcontainer now uses Docker volume mounts to persist caches across containe
 ```
 
 **Benefits:**
+
 - APT package lists are cached, reducing package manager overhead
 - Yarn cache persists across container rebuilds
 - Faster container initialization (60-80% faster in many cases)
@@ -38,6 +40,7 @@ The devcontainer now uses Docker volume mounts to persist caches across containe
 ```
 
 **Benefits:**
+
 - Consistent yarn cache location across all operations
 - Non-interactive Debian frontend prevents prompts during package installation
 - Better automation and reliability
@@ -45,12 +48,14 @@ The devcontainer now uses Docker volume mounts to persist caches across containe
 ### Optimized Install Commands
 
 Using `--prefer-offline` flag:
+
 ```json
 "postCreateCommand": "yarn install --prefer-offline",
 "updateContentCommand": "yarn install --prefer-offline"
 ```
 
 **Benefits:**
+
 - Uses local cache first before hitting network
 - Faster installs when packages are already cached
 - Reduced network bandwidth usage
@@ -82,6 +87,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Cache hit on node_modules skips yarn install entirely (~30-60s saved)
 - Separate caches allow fine-grained control
 - Better cache utilization and hit rates
@@ -95,6 +101,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Skips installation when cache is fresh
 - Saves ~30-60 seconds per workflow run
 - Reduces load on package registries
@@ -106,6 +113,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Prevents timeouts on slow networks
 - More reliable CI/CD in various network conditions
 - Better handling of transient network issues
@@ -122,6 +130,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Ensures SSL/TLS support for package downloads
 - Minimal package installation (no recommended packages)
 - Clean up to save disk space
@@ -136,6 +145,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Faster checkouts (especially for large repositories)
 - Reduced disk usage
 - Lower network bandwidth consumption
@@ -152,6 +162,7 @@ All workflows now implement a two-tier caching approach:
 ```
 
 **Benefits:**
+
 - Prevents using incompatible Node.js versions
 - Early failure with clear error message
 - Consistent environments across all developers
@@ -162,13 +173,13 @@ All workflows now implement a two-tier caching approach:
 
 Based on typical workflow runs:
 
-| Optimization | Time Saved | Notes |
-|-------------|-----------|-------|
-| node_modules cache hit | 30-60s | Per workflow run |
-| Shallow git clone | 5-15s | Depends on repo size |
-| Yarn prefer-offline | 10-20s | When cache is warm |
-| Skipping APT overhead | 5-10s | Devcontainer startup |
-| Volume mounts | 40-80s | Devcontainer rebuild |
+| Optimization           | Time Saved | Notes                |
+| ---------------------- | ---------- | -------------------- |
+| node_modules cache hit | 30-60s     | Per workflow run     |
+| Shallow git clone      | 5-15s      | Depends on repo size |
+| Yarn prefer-offline    | 10-20s     | When cache is warm   |
+| Skipping APT overhead  | 5-10s      | Devcontainer startup |
+| Volume mounts          | 40-80s     | Devcontainer rebuild |
 
 **Total potential savings per workflow:** 50-105 seconds
 **Total potential savings per devcontainer rebuild:** 55-110 seconds
@@ -176,11 +187,13 @@ Based on typical workflow runs:
 ### CI/CD Cost Reduction
 
 Assuming:
+
 - 50 workflow runs per day
 - Average 60s saved per run
 - $0.008 per minute for ubuntu-latest runners
 
 **Estimated monthly savings:**
+
 - Time: 50 runs × 60s × 30 days = 25 hours
 - Cost: 1,500 minutes × $0.008 = **$12/month**
 

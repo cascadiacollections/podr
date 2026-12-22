@@ -242,12 +242,30 @@ exports[`App component loads top podcasts on mount 1`] = `
         Source code
       </a>
     </footer>
+    <p
+      class="visually-hidden"
+      role="status"
+    >
+      
+    </p>
     <section
       aria-hidden="true"
       aria-label="Episode player"
       class="player-bar"
       hidden=""
     >
+      <div
+        class="video-player"
+        hidden=""
+      >
+        <video
+          aria-label="Video player"
+          class="video-player__screen"
+          id="P0-0"
+          playsinline=""
+          preload="none"
+        />
+      </div>
       <div
         aria-live="polite"
         class="player-bar__text"
@@ -264,6 +282,302 @@ exports[`App component loads top podcasts on mount 1`] = `
         controls=""
         preload="none"
       />
+      <button
+        class="player-bar__speed"
+        type="button"
+      >
+        <span
+          class="visually-hidden"
+        >
+          Playback speed 
+        </span>
+        1
+        <span
+          aria-hidden="true"
+        >
+          ×
+        </span>
+        <span
+          class="visually-hidden"
+        >
+           times
+        </span>
+      </button>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
+        class="player-bar__sleep"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+            />
+          </svg>
+          <span
+            class="player-bar__sleep-wide"
+          >
+            Sleep
+          </span>
+          <span
+            class="visually-hidden"
+          >
+             timer, off
+          </span>
+        </summary>
+        <div
+          aria-labelledby="player-bar-sleep-heading"
+          class="player-bar__sleep-panel"
+          role="group"
+        >
+          <p
+            class="player-bar__keys-heading"
+            id="player-bar-sleep-heading"
+          >
+            Sleep timer
+          </p>
+          <ul
+            class="player-bar__sleep-list"
+          >
+            <li>
+              <button
+                aria-pressed="true"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                <span
+                  class="visually-hidden"
+                >
+                  Sleep timer 
+                </span>
+                Off
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                15 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                30 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                45 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                60 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                End of episode
+              </button>
+            </li>
+          </ul>
+        </div>
+      </details>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
+        class="player-bar__queue"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3z"
+            />
+          </svg>
+          <span
+            class="visually-hidden"
+          >
+            Up next, 
+          </span>
+          0
+          <span
+            class="visually-hidden"
+          >
+             
+            episodes
+          </span>
+        </summary>
+        <section
+          aria-labelledby="player-bar-queue-heading"
+          class="player-bar__queue-panel"
+        >
+          <p
+            class="player-bar__keys-heading player-bar__queue-heading"
+            id="player-bar-queue-heading"
+            tabindex="-1"
+          >
+            Up next
+          </p>
+          <p
+            class="player-bar__keys-note"
+          >
+            Nothing queued. Open an episode’s queue menu to play it next or add it to the queue.
+          </p>
+        </section>
+      </details>
+      <details
+        class="player-bar__keys"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__keys-toggle"
+        >
+          Shortcuts
+          <span
+            class="visually-hidden"
+          >
+             for the keyboard
+          </span>
+        </summary>
+        <div
+          class="player-bar__keys-panel"
+        >
+          <p
+            class="player-bar__keys-heading"
+          >
+            Keyboard shortcuts
+          </p>
+          <ul
+            class="player-bar__keys-list"
+          >
+            <li>
+              <kbd>
+                Space
+              </kbd>
+               Play or pause
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  ←
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Left arrow
+                </span>
+              </kbd>
+               
+              Back 
+              15
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Right arrow
+                </span>
+              </kbd>
+               
+              Forward 
+              30
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &lt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Less than
+                </span>
+              </kbd>
+               
+              Slower
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &gt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Greater than
+                </span>
+              </kbd>
+               
+              Faster
+            </li>
+          </ul>
+          <p
+            class="player-bar__keys-note"
+          >
+            Not while typing or using another control.
+          </p>
+        </div>
+      </details>
     </section>
   </div>
 </div>
@@ -517,12 +831,30 @@ exports[`App component renders without crashing 1`] = `
         Source code
       </a>
     </footer>
+    <p
+      class="visually-hidden"
+      role="status"
+    >
+      
+    </p>
     <section
       aria-hidden="true"
       aria-label="Episode player"
       class="player-bar"
       hidden=""
     >
+      <div
+        class="video-player"
+        hidden=""
+      >
+        <video
+          aria-label="Video player"
+          class="video-player__screen"
+          id="P0-0"
+          playsinline=""
+          preload="none"
+        />
+      </div>
       <div
         aria-live="polite"
         class="player-bar__text"
@@ -539,6 +871,302 @@ exports[`App component renders without crashing 1`] = `
         controls=""
         preload="none"
       />
+      <button
+        class="player-bar__speed"
+        type="button"
+      >
+        <span
+          class="visually-hidden"
+        >
+          Playback speed 
+        </span>
+        1
+        <span
+          aria-hidden="true"
+        >
+          ×
+        </span>
+        <span
+          class="visually-hidden"
+        >
+           times
+        </span>
+      </button>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
+        class="player-bar__sleep"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"
+            />
+          </svg>
+          <span
+            class="player-bar__sleep-wide"
+          >
+            Sleep
+          </span>
+          <span
+            class="visually-hidden"
+          >
+             timer, off
+          </span>
+        </summary>
+        <div
+          aria-labelledby="player-bar-sleep-heading"
+          class="player-bar__sleep-panel"
+          role="group"
+        >
+          <p
+            class="player-bar__keys-heading"
+            id="player-bar-sleep-heading"
+          >
+            Sleep timer
+          </p>
+          <ul
+            class="player-bar__sleep-list"
+          >
+            <li>
+              <button
+                aria-pressed="true"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                <span
+                  class="visually-hidden"
+                >
+                  Sleep timer 
+                </span>
+                Off
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                15 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                30 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                45 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                60 minutes
+              </button>
+            </li>
+            <li>
+              <button
+                aria-pressed="false"
+                class="player-bar__sleep-option"
+                type="button"
+              >
+                End of episode
+              </button>
+            </li>
+          </ul>
+        </div>
+      </details>
+      <p
+        class="visually-hidden"
+        role="status"
+      >
+        
+      </p>
+      <details
+        class="player-bar__queue"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__sleep-toggle"
+        >
+          <svg
+            aria-hidden="true"
+            class="player-bar__sleep-icon"
+            focusable="false"
+            height="16"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M4 6h12M4 12h12M4 18h8M17 15l4 3-4 3z"
+            />
+          </svg>
+          <span
+            class="visually-hidden"
+          >
+            Up next, 
+          </span>
+          0
+          <span
+            class="visually-hidden"
+          >
+             
+            episodes
+          </span>
+        </summary>
+        <section
+          aria-labelledby="player-bar-queue-heading"
+          class="player-bar__queue-panel"
+        >
+          <p
+            class="player-bar__keys-heading player-bar__queue-heading"
+            id="player-bar-queue-heading"
+            tabindex="-1"
+          >
+            Up next
+          </p>
+          <p
+            class="player-bar__keys-note"
+          >
+            Nothing queued. Open an episode’s queue menu to play it next or add it to the queue.
+          </p>
+        </section>
+      </details>
+      <details
+        class="player-bar__keys"
+        name="player-bar-panel"
+      >
+        <summary
+          class="player-bar__keys-toggle"
+        >
+          Shortcuts
+          <span
+            class="visually-hidden"
+          >
+             for the keyboard
+          </span>
+        </summary>
+        <div
+          class="player-bar__keys-panel"
+        >
+          <p
+            class="player-bar__keys-heading"
+          >
+            Keyboard shortcuts
+          </p>
+          <ul
+            class="player-bar__keys-list"
+          >
+            <li>
+              <kbd>
+                Space
+              </kbd>
+               Play or pause
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  ←
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Left arrow
+                </span>
+              </kbd>
+               
+              Back 
+              15
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  →
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Right arrow
+                </span>
+              </kbd>
+               
+              Forward 
+              30
+               seconds
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &lt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Less than
+                </span>
+              </kbd>
+               
+              Slower
+            </li>
+            <li>
+              <kbd>
+                <span
+                  aria-hidden="true"
+                >
+                  &gt;
+                </span>
+                <span
+                  class="visually-hidden"
+                >
+                  Greater than
+                </span>
+              </kbd>
+               
+              Faster
+            </li>
+          </ul>
+          <p
+            class="player-bar__keys-note"
+          >
+            Not while typing or using another control.
+          </p>
+        </div>
+      </details>
     </section>
   </div>
 </div>

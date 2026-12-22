@@ -54,11 +54,11 @@ class CopyAssetsPlugin {
     const context = compiler.options.context || process.cwd();
     const sourceDirectory = path.resolve(context, this.from);
 
-    compiler.hooks.thisCompilation.tap(PLUGIN_NAME, (compilation) => {
+    compiler.hooks.thisCompilation.tap(PLUGIN_NAME, compilation => {
       compilation.hooks.processAssets.tap(
         {
           name: PLUGIN_NAME,
-          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL
+          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL,
         },
         () => {
           for (const file of this.files) {
@@ -99,9 +99,9 @@ class CopyAssetsPlugin {
         {
           name: PLUGIN_NAME,
           // Late enough that every hashed asset has been added and named
-          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE
+          stage: webpack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE,
         },
-        (assets) => {
+        assets => {
           const target = compilation.getAsset(this.injectManifestInto);
 
           if (!target) {
@@ -110,8 +110,8 @@ class CopyAssetsPlugin {
 
           const precache = Object.keys(assets)
             // The worker itself is managed by the browser, not by its own cache
-            .filter((name) => name !== this.injectManifestInto && PRECACHE_PATTERN.test(name))
-            .map((name) => `/${name}`)
+            .filter(name => name !== this.injectManifestInto && PRECACHE_PATTERN.test(name))
+            .map(name => `/${name}`)
             .sort();
 
           // Derived from the asset names, so the worker's bytes change whenever the

@@ -1,0 +1,103 @@
+/**
+ * Feed fields are read strictly. parseInt stops at the first character it does
+ * not like ("1e3" is 1, "12abc" is 12, "+16" is 16) and the engine's date
+ * parser accepts nearly anything ("Episode 12" is December 2001, "+12026" is a
+ * five-digit year). A field that is not a duration or a date shows nothing,
+ * rather than a wrong length or year.
+ */
+import { render } from '@testing-library/preact';
+
+import { formatPubDate, IFeedItem, parsePubDate, Result } from '../../ui/Result';
+import { parseDuration } from '../feed';
+
+describe('parseDuration', () => {
+  test.each([
+    ['90', 90],
+    [' 90 ', 90],
+    ['3600.7', 3600],
+    ['42:15', 2535],
+    ['1:02:33', 3753],
+    ['75:00', 4500],
+    ['0:00:59.5', 59],
+  ])('reads %p as %p seconds', (value, seconds) => {
+    expect(parseDuration(value)).toBe(seconds);
+  });
+
+  test.each([
+    '+16',
+    '1e3',
+    '12abc',
+    '0x10',
+    '-5',
+    '1:+2',
+    '1:2x',
+    '1:75:00',
+    '1:-2',
+    '1::2',
+    ':30',
+    '1:2:3:4',
+    'Infinity',
+    '99999999999999999999',
+  ])('reads %p as unknown', value => {
+    expect(parseDuration(value)).toBe(0);
+  });
+
+  test('a number that is not a sensible length is unknown', () => {
+    expect(parseDuration(1e300)).toBe(0);
+    expect(parseDuration(Number.NaN)).toBe(0);
+    expect(parseDuration(61.9)).toBe(61);
+  });
+});
+
+describe('publication dates', () => {
+  const now = new Date('2026-06-01T12:00:00Z');
+
+  test.each([
+    ['2026-01-02T03:04:05Z', '2026-01-02T03:04:05.000Z'],
+    ['2026-01-02T03:04:05.123+05:30', '2026-01-01T21:34:05.123Z'],
+    ['2026-01-02T03:04:05+0530', '2026-01-01T21:34:05.000Z'],
+    ['Mon, 02 Jan 2006 15:04:05 GMT', '2006-01-02T15:04:05.000Z'],
+    ['Mon, 2 Jan 2006 15:04:05 +0000', '2006-01-02T15:04:05.000Z'],
+    ['02 Jan 2006 15:04 EST', '2006-01-02T20:04:00.000Z'],
+  ])('reads %p', (value, iso) => {
+    expect(parsePubDate(value)?.toISOString()).toBe(iso);
+  });
+
+  test.each([
+    '+12026',
+    '12026',
+    '+012026-01-01',
+    'Mon, 02 Jan 12006 15:04:05 GMT',
+    'Episode 12',
+    '1',
+    '2024',
+    '2026-02-30',
+    'Mon, 30 Feb 2026 10:00:00 GMT',
+    '2026-13-01',
+    '2026-01-01T25:00:00Z',
+    'yesterday',
+  ])('shows nothing for %p', value => {
+    expect(parsePubDate(value)).toBeUndefined();
+    expect(formatPubDate(value, now)).toBe('');
+  });
+
+  test("the row's time element carries a machine-readable date", () => {
+    const item: IFeedItem = {
+      guid: 'g',
+      title: 'Ep',
+      description: '',
+      pubDate: 'Mon, 02 Jan 2006 15:04:05 GMT',
+      enclosure: { link: 'https://example.com/e.mp3', duration: 60 },
+    };
+
+    const { container } = render(
+      <ol>
+        <Result result={item} onClick={jest.fn()} />
+      </ol>
+    );
+
+    expect(container.querySelector('time')?.getAttribute('datetime')).toBe(
+      '2006-01-02T15:04:05.000Z'
+    );
+  });
+});

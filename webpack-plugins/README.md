@@ -35,17 +35,17 @@ module.exports = {
           url: 'https://api.example.com/products',
           outputFile: 'products.json',
           fallbackData: { products: [] },
-          variableName: 'EXAMPLE_PRODUCTS'
+          variableName: 'EXAMPLE_PRODUCTS',
         },
         {
           url: 'https://api.example.com/categories',
           outputFile: 'categories.json',
           fallbackData: { categories: [] },
-          inlineAsVariable: false // Only save as JSON file
-        }
-      ]
-    })
-  ]
+          inlineAsVariable: false, // Only save as JSON file
+        },
+      ],
+    }),
+  ],
 };
 ```
 
@@ -73,35 +73,35 @@ if (window.EXAMPLE_PRODUCTS) {
 
 ### Plugin Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `endpoints` | `EndpointConfig \| EndpointConfig[]` | `[]` | Single endpoint or array of endpoint configurations |
-| `production` | `boolean` | `process.env.NODE_ENV === 'production'` | Whether to fetch data from API (production) or just use fallback (development) |
-| `inlineAsVariable` | `boolean` | `true` | Global setting for whether to inline data as window variables |
-| `variablePrefix` | `string` | `'API_DATA'` | Prefix for all window variables when auto-generating names |
-| `saveAsFile` | `boolean` | `true` | Whether to save data as static JSON files |
-| `requestTimeout` | `number` | `10000` | Timeout in milliseconds for API requests |
-| `retryCount` | `number` | `2` | Number of times to retry a failed request |
-| `outputPath` | `string` | `''` | Custom path to save JSON files to (relative to webpack output path) |
-| `emitDeclarationFile` | `boolean` | `false` | Whether to emit TypeScript declaration (.d.ts) files for inlined variables |
-| `declarationFilePath` | `string` | `'api-inliner.d.ts'` | Output path for TypeScript declaration file (relative to webpack output path) |
-| `defaultType` | `string` | `'any'` | Default type to use for window variables when no specific type is provided |
-| `onSuccess` | `function` | `undefined` | Callback function to run after successful data fetch |
-| `onError` | `function` | `undefined` | Callback function to run after failed data fetch |
+| Option                | Type                                 | Default                                 | Description                                                                    |
+| --------------------- | ------------------------------------ | --------------------------------------- | ------------------------------------------------------------------------------ |
+| `endpoints`           | `EndpointConfig \| EndpointConfig[]` | `[]`                                    | Single endpoint or array of endpoint configurations                            |
+| `production`          | `boolean`                            | `process.env.NODE_ENV === 'production'` | Whether to fetch data from API (production) or just use fallback (development) |
+| `inlineAsVariable`    | `boolean`                            | `true`                                  | Global setting for whether to inline data as window variables                  |
+| `variablePrefix`      | `string`                             | `'API_DATA'`                            | Prefix for all window variables when auto-generating names                     |
+| `saveAsFile`          | `boolean`                            | `true`                                  | Whether to save data as static JSON files                                      |
+| `requestTimeout`      | `number`                             | `10000`                                 | Timeout in milliseconds for API requests                                       |
+| `retryCount`          | `number`                             | `2`                                     | Number of times to retry a failed request                                      |
+| `outputPath`          | `string`                             | `''`                                    | Custom path to save JSON files to (relative to webpack output path)            |
+| `emitDeclarationFile` | `boolean`                            | `false`                                 | Whether to emit TypeScript declaration (.d.ts) files for inlined variables     |
+| `declarationFilePath` | `string`                             | `'api-inliner.d.ts'`                    | Output path for TypeScript declaration file (relative to webpack output path)  |
+| `defaultType`         | `string`                             | `'any'`                                 | Default type to use for window variables when no specific type is provided     |
+| `onSuccess`           | `function`                           | `undefined`                             | Callback function to run after successful data fetch                           |
+| `onError`             | `function`                           | `undefined`                             | Callback function to run after failed data fetch                               |
 
 ### Endpoint Configuration
 
-| Option | Type | Required | Description |
-|--------|------|----------|-------------|
-| `url` | `string` | Yes | The API endpoint URL to fetch data from |
-| `outputFile` | `string` | No | The filename to save the fetched data to (if saveAsFile is true) |
-| `fallbackData` | `object` | No | The fallback data to use if the API request fails or in development mode |
-| `inlineAsVariable` | `boolean` | No | Whether to inline data as window variable (overrides global setting) |
-| `variableName` | `string` | No | Name of the window variable to use when inlining |
-| `requestOptions` | `object` | No | Options to pass to the fetch API (headers, method, etc) |
-| `saveAsFile` | `boolean` | No | Whether to save data as static JSON file (overrides global setting) |
-| `typeReference` | `string` | No | TypeScript type reference for this endpoint's data |
-| `production` | `boolean` | No | Override the production setting for this specific endpoint |
+| Option             | Type      | Required | Description                                                              |
+| ------------------ | --------- | -------- | ------------------------------------------------------------------------ |
+| `url`              | `string`  | Yes      | The API endpoint URL to fetch data from                                  |
+| `outputFile`       | `string`  | No       | The filename to save the fetched data to (if saveAsFile is true)         |
+| `fallbackData`     | `object`  | No       | The fallback data to use if the API request fails or in development mode |
+| `inlineAsVariable` | `boolean` | No       | Whether to inline data as window variable (overrides global setting)     |
+| `variableName`     | `string`  | No       | Name of the window variable to use when inlining                         |
+| `requestOptions`   | `object`  | No       | Options to pass to the fetch API (headers, method, etc)                  |
+| `saveAsFile`       | `boolean` | No       | Whether to save data as static JSON file (overrides global setting)      |
+| `typeReference`    | `string`  | No       | TypeScript type reference for this endpoint's data                       |
+| `production`       | `boolean` | No       | Override the production setting for this specific endpoint               |
 
 ## Advanced Configuration
 
@@ -116,13 +116,13 @@ new ApiInlinerPlugin({
       fallbackData: { data: [] },
       requestOptions: {
         headers: {
-          'Authorization': '******',
-          'Content-Type': 'application/json'
-        }
-      }
-    }
-  ]
-})
+          Authorization: '******',
+          'Content-Type': 'application/json',
+        },
+      },
+    },
+  ],
+});
 ```
 
 ### Callbacks for Custom Processing
@@ -137,8 +137,8 @@ new ApiInlinerPlugin({
   onError: (error, endpoint) => {
     console.error(`Error fetching from ${endpoint.url}:`, error);
     // Report to error tracking service
-  }
-})
+  },
+});
 ```
 
 ### Using with CI/CD
@@ -158,10 +158,10 @@ new ApiInlinerPlugin({
       url: 'https://api.example.com/products',
       variableName: 'EXAMPLE_PRODUCTS',
       // Use custom type reference for this endpoint
-      typeReference: 'import("../src/types").IProduct[]'
-    }
-  ]
-})
+      typeReference: 'import("../src/types").IProduct[]',
+    },
+  ],
+});
 ```
 
 The generated declaration file will look like:
@@ -175,7 +175,7 @@ The generated declaration file will look like:
 
 declare global {
   interface Window {
-    EXAMPLE_PRODUCTS: import("../src/types").IProduct[];
+    EXAMPLE_PRODUCTS: import('../src/types').IProduct[];
   }
 }
 
@@ -205,6 +205,7 @@ The plugin provides optimized hooks for easily accessing the inlined data in you
 A custom hook for accessing data inlined by the API Inliner Plugin with built-in performance optimizations:
 
 **Performance Features:**
+
 - Proper dependency tracking to avoid unnecessary re-renders
 - AbortController cleanup to prevent memory leaks
 - Memoized options to avoid creating new references
@@ -220,7 +221,7 @@ function ProductList() {
 
   if (isLoading) return <div>Loading products...</div>;
   if (error) return <div>Error loading products: {error.message}</div>;
-  
+
   return (
     <div>
       <h2>Products ({data.products.length})</h2>
@@ -236,37 +237,40 @@ function ProductList() {
 
 #### Parameters
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `variableName` | `string` | The name of the window variable to check |
-| `jsonPath` | `string` | Path to the fallback JSON file if the window variable isn't available |
-| `options` | `RequestInit` | Optional fetch options for the JSON request |
+| Parameter      | Type          | Description                                                           |
+| -------------- | ------------- | --------------------------------------------------------------------- |
+| `variableName` | `string`      | The name of the window variable to check                              |
+| `jsonPath`     | `string`      | Path to the fallback JSON file if the window variable isn't available |
+| `options`      | `RequestInit` | Optional fetch options for the JSON request                           |
 
 #### Return Value
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `data` | `T \| null` | The fetched data, or null if not loaded yet |
-| `isLoading` | `boolean` | Whether the data is currently loading |
-| `error` | `Error \| null` | Error object if the fetch failed, or null if successful |
+| Property    | Type            | Description                                             |
+| ----------- | --------------- | ------------------------------------------------------- |
+| `data`      | `T \| null`     | The fetched data, or null if not loaded yet             |
+| `isLoading` | `boolean`       | Whether the data is currently loading                   |
+| `error`     | `Error \| null` | Error object if the fetch failed, or null if successful |
 
 ## Performance Optimizations
 
 This plugin has been optimized for maximum performance and reliability:
 
 ### Build-Time Optimizations
+
 - **Pre-compiled TypeScript**: No runtime TypeScript compilation (removed ts-node dependency)
 - **Parallel endpoint processing**: All API endpoints are fetched concurrently
 - **Immutable data structures**: Prevents unnecessary object mutations and copies
 - **Efficient caching**: Data is cached and reused across webpack compilation phases
 
 ### Runtime Optimizations
+
 - **Exponential backoff**: Smart retry mechanism with exponential delays (up to 5 seconds)
 - **Request timeout**: Configurable timeout to prevent hanging requests
 - **AbortController support**: Proper cleanup to prevent memory leaks
 - **Modern fetch API**: Uses native Node.js fetch for better performance
 
 ### Hook Optimizations
+
 - **Dependency tracking**: Proper dependency arrays prevent infinite re-renders
 - **Memoization**: Options are memoized to avoid unnecessary re-renders
 - **Hook caching**: Hook resolution is cached for better performance
@@ -275,6 +279,7 @@ This plugin has been optimized for maximum performance and reliability:
 ## Node.js Version Support
 
 This plugin requires Node.js v18 or later. It uses modern Node.js features such as:
+
 - Native fetch API
 - Modern file system promises API
 - AbortSignal.timeout()

@@ -11,7 +11,7 @@ import {
   getPageUrl,
   ICollectionSlug,
   IPodcastHistoryState,
-  scrollToPosition
+  scrollToPosition,
 } from './appModel';
 
 export interface IPodcastNavigation {
@@ -142,13 +142,12 @@ export const usePodcastNavigation = (
       selectedCollection.value = linkedCollection;
       selectedFeed.value = restoredFeed;
     } else if (linkedFeedUrl) {
-      const linked: IFeed =
-        feeds.value.find((feed: IFeed) => feed.feedUrl === linkedFeedUrl) ?? {
-          collectionName: '',
-          feedUrl: linkedFeedUrl,
-          artworkUrl100: '',
-          artworkUrl600: ''
-        };
+      const linked: IFeed = feeds.value.find((feed: IFeed) => feed.feedUrl === linkedFeedUrl) ?? {
+        collectionName: '',
+        feedUrl: linkedFeedUrl,
+        artworkUrl100: '',
+        artworkUrl600: '',
+      };
 
       const initialState: IPodcastHistoryState = linkedCollection
         ? { podrFeed: linked, podrCollection: linkedCollection }

@@ -97,7 +97,9 @@ export const APP_CONFIG = {
 /**
  * Creates default context values with proper type safety
  */
-export function createAppState(initialState?: Partial<Pick<AppContextType, 'favorited'>>): AppContextType {
+export function createAppState(
+  initialState?: Partial<Pick<AppContextType, 'favorited'>>
+): AppContextType {
   const favorited = initialState?.favorited ?? signal<ReadonlySet<IFeed>>(new Set());
 
   return {

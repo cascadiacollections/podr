@@ -1,5 +1,5 @@
 import { IFeed, ITopPodcast } from '../utils/AppContext';
-import { EMPTY_FEED_DETAILS, IFeedDetails, parseFeedDetails } from '../utils/feed';
+import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedDetails } from '../utils/feed';
 import { IResolvedFeed } from '../utils/helpers';
 import { IFeedItem } from './Result';
 
@@ -34,7 +34,7 @@ export const parseResultsFeed = (value: unknown): IResultsFeed => {
   const feedUrl = (value as { feedUrl?: unknown } | null)?.feedUrl;
 
   return typeof feedUrl === 'string' && feedUrl
-    ? Object.freeze({ ...parseFeedDetails(value), feedUrl })
+    ? Object.freeze({ ...parseStoredFeedDetails(value), feedUrl })
     : NO_RESULTS_FEED;
 };
 
@@ -153,7 +153,7 @@ export const withFeedDetails = (feed: IFeed, details: IFeedDetails): IFeed => {
     collectionName,
     artworkUrl100,
     artworkUrl600: feed.artworkUrl600 || details.image,
-    artistName
+    artistName,
   };
 };
 
@@ -196,25 +196,29 @@ export const toPersistedEpisodes = (items: ReadonlyArray<IFeedItem>): ReadonlyAr
     guid: item.guid,
     title: item.title,
     pubDate: item.pubDate,
-    description: item.description.length > MAX_PERSISTED_DESCRIPTION
-      ? `${truncateUtf16(item.description, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
-      : item.description,
-    enclosure: item.enclosure
+    description:
+      item.description.length > MAX_PERSISTED_DESCRIPTION
+        ? `${truncateUtf16(item.description, MAX_PERSISTED_DESCRIPTION).trimEnd()}…`
+        : item.description,
+    enclosure: item.enclosure,
   }));
 
 /**
  * Picks artwork from an iTunes top-podcasts entry: the largest available, or the
  * smallest when the connection is constrained.
- * The feed normally offers three sizes, but the list length is not guaranteed.
+ * The feed normally offers three sizes, but the list length is not guaranteed,
+ * and like the chart's entries, a lone image is written as an object.
  */
 const getTopPodcastArtwork = (podcast: ITopPodcast, preferSmall: boolean): string => {
-  const images = podcast['im:image'];
+  const raw: unknown = podcast['im:image'];
+  const images: readonly unknown[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  const image = (preferSmall ? images[0] : images[images.length - 1]) as
+    | { readonly label?: unknown }
+    | null
+    | undefined;
+  const label = image?.label;
 
-  if (!images || images.length === 0) {
-    return '';
-  }
-
-  return preferSmall ? images[0].label : images[images.length - 1].label;
+  return typeof label === 'string' ? label : '';
 };
 
 /**
@@ -248,7 +252,7 @@ export const withResolvedMetadata = (feed: IFeed, resolved: IResolvedFeed): IFee
     collectionName,
     feedUrl: feed.feedUrl,
     artworkUrl100: artwork,
-    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600
+    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600,
   };
 };
 
@@ -265,7 +269,7 @@ export const toFeed = (podcast: ITopPodcast, preferSmall: boolean): IFeed => {
     feedUrl: podcast.id.label,
     artworkUrl100: artwork,
     artworkUrl600: artwork,
-    artistName: podcast['im:artist']?.label
+    artistName: podcast['im:artist']?.label,
   };
 };
 

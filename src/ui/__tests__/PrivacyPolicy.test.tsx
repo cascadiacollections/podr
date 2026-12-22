@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/preact';
+
 import { PrivacyPolicy } from '../PrivacyPolicy';
 
 describe('PrivacyPolicy', () => {

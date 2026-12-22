@@ -98,10 +98,9 @@ describe('HnPromoBanner', () => {
       </div>
     );
 
-    fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Dismiss Hacker News list promotion' }),
-      { key: 'Escape' }
-    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Dismiss Hacker News list promotion' }), {
+      key: 'Escape',
+    });
 
     expect(banner()).not.toBeInTheDocument();
     expect(localStorage.getItem(HN_PROMO.storageKey)).toBe('true');

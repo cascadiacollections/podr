@@ -11,11 +11,11 @@ module.exports = {
           url: 'https://api.example.com/products',
           outputFile: 'products.json',
           fallbackData: { products: [] },
-          variableName: 'EXAMPLE_PRODUCTS'
-        }
-      ]
+          variableName: 'EXAMPLE_PRODUCTS',
+        },
+      ],
     }),
-    
+
     // Advanced usage with multiple endpoints
     new ApiInlinerPlugin({
       production: process.env.NODE_ENV === 'production',
@@ -27,25 +27,25 @@ module.exports = {
           variableName: 'EXAMPLE_PRODUCTS',
           requestOptions: {
             headers: {
-              'Authorization': '******',
-              'Content-Type': 'application/json'
-            }
-          }
+              Authorization: '******',
+              'Content-Type': 'application/json',
+            },
+          },
         },
         {
           url: 'https://api.example.com/categories',
           outputFile: 'categories.json',
           fallbackData: { categories: [] },
           // Only save as JSON file, don't inline as variable
-          inlineAsVariable: false
+          inlineAsVariable: false,
         },
         {
           url: 'https://api.example.com/settings',
           outputFile: 'settings.json',
           fallbackData: { settings: {} },
           // Custom variable name
-          variableName: 'APP_SETTINGS'
-        }
+          variableName: 'APP_SETTINGS',
+        },
       ],
       // Global plugin settings
       inlineAsVariable: true,
@@ -59,7 +59,7 @@ module.exports = {
       },
       onError: (error, endpoint) => {
         console.error(`Error fetching from ${endpoint.url}:`, error);
-      }
-    })
-  ]
+      },
+    }),
+  ],
 };

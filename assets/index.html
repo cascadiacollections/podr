@@ -1,15 +1,15 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="utf-8">
+    <meta charset="utf-8" />
     <title><%= htmlWebpackPlugin.options.title %></title>
-    <meta name="description" content="<%= htmlWebpackPlugin.options.description %>">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#faf8f6" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+    <meta name="description" content="<%= htmlWebpackPlugin.options.description %>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#faf8f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)" />
     <% if (htmlWebpackPlugin.options.robots) { %>
-    <meta name="robots" content="<%= htmlWebpackPlugin.options.robots %>">
+    <meta name="robots" content="<%= htmlWebpackPlugin.options.robots %>" />
     <% } %>
     <!--
       Static canonical, so a crawler that does not run JavaScript still sees
@@ -18,43 +18,47 @@
       Preview hostnames therefore point at the configured site origin too.
     -->
     <% if (htmlWebpackPlugin.options.canonicalUrl) { %>
-    <link rel="canonical" href="<%= htmlWebpackPlugin.options.canonicalUrl %>">
+    <link rel="canonical" href="<%= htmlWebpackPlugin.options.canonicalUrl %>" />
     <% } %>
-    <meta property="og:site_name" content="Podr">
-    <meta property="og:title" content="<%= htmlWebpackPlugin.options.ogTitle %>">
-    <meta property="og:description" content="<%= htmlWebpackPlugin.options.ogDescription %>">
-    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Podr" />
+    <meta property="og:title" content="<%= htmlWebpackPlugin.options.ogTitle %>" />
+    <meta property="og:description" content="<%= htmlWebpackPlugin.options.ogDescription %>" />
+    <meta property="og:type" content="website" />
     <% if (htmlWebpackPlugin.options.canonicalUrl) { %>
-    <meta property="og:url" content="<%= htmlWebpackPlugin.options.canonicalUrl %>">
+    <meta property="og:url" content="<%= htmlWebpackPlugin.options.canonicalUrl %>" />
     <% } %>
-    <meta property="og:image" content="<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Podr, an open source podcast player for the web: search podcasts, keep your favorites, listen in the browser.">
-    <meta property="og:locale" content="en_US">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="<%= htmlWebpackPlugin.options.ogTitle %>">
-    <meta name="twitter:description" content="<%= htmlWebpackPlugin.options.ogDescription %>">
-    <meta name="twitter:image" content="<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png">
+    <meta property="og:image" content="<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Podr, an open source podcast player for the web: search podcasts, keep your favorites, listen in the browser." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="<%= htmlWebpackPlugin.options.ogTitle %>" />
+    <meta name="twitter:description" content="<%= htmlWebpackPlugin.options.ogDescription %>" />
+    <meta name="twitter:image" content="<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png" />
     <% if (htmlWebpackPlugin.options.jsonLd === 'app') { %>
     <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "@id": "<%= htmlWebpackPlugin.options.siteOrigin %>/#app",
-      "name": "Podr",
-      "url": "<%= htmlWebpackPlugin.options.siteOrigin %>/",
-      "description": "An open source podcast player for the web. Search podcasts, keep your favorites, and listen right in the browser.",
-      "image": "<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png",
-      "applicationCategory": "MultimediaApplication",
-      "operatingSystem": "Any (web browser)",
-      "browserRequirements": "Requires JavaScript",
-      "isAccessibleForFree": true,
-      "license": "https://opensource.org/licenses/MIT",
-      "codeRepository": "https://github.com/cascadiacollections/podr",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "author": { "@type": "Organization", "name": "Cascadia Collections", "url": "https://cascadiacollections.com/" }
-    }
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "@id": "<%= htmlWebpackPlugin.options.siteOrigin %>/#app",
+        "name": "Podr",
+        "url": "<%= htmlWebpackPlugin.options.siteOrigin %>/",
+        "description": "An open source podcast player for the web. Search podcasts, keep your favorites, and listen right in the browser.",
+        "image": "<%= htmlWebpackPlugin.options.siteOrigin %>/og-image.png",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "codeRepository": "https://github.com/cascadiacollections/podr",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": {
+          "@type": "Organization",
+          "name": "Cascadia Collections",
+          "url": "https://cascadiacollections.com/"
+        }
+      }
     </script>
     <% } else if (htmlWebpackPlugin.options.jsonLd === 'privacy') { %>
     <script type="application/ld+json">
@@ -68,12 +72,12 @@
     }
     </script>
     <% } %>
-    <link rel="manifest" href="/site.webmanifest">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <!-- Artwork comes from Apple's CDN; warming the connection saves a round trip on the first grid -->
-    <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossorigin>
+    <link rel="preconnect" href="https://is1-ssl.mzstatic.com" crossorigin />
     <!-- Styles ship inside the bundle: no third-party stylesheet blocks the first paint -->
     <!--
       Analytics is injected at build time from PODR_ANALYTICS_PROVIDER and is
@@ -109,16 +113,15 @@
         analytics_storage: 'granted'
       });
     </script>
-    <% } %>
-    <% if (htmlWebpackPlugin.options.adsPublisherId) { %>
+    <% } %> <% if (htmlWebpackPlugin.options.adsPublisherId) { %>
     <!--
       Google CMP (Funding Choices) consent prompt, enabled under AdSense >
       Privacy & messaging. It records the visitor's choice, updates Consent
       Mode, and offers the "Privacy and cookie settings" link the privacy policy
       points to. Loaded ahead of the analytics snippet.
     -->
-    <script async src="https://fundingchoicesmessages.google.com/i/<%= htmlWebpackPlugin.options.adsPublisherId %>?ers=1"></script>    <% } %>
-    <%= htmlWebpackPlugin.options.analyticsSnippet || '' %>
+    <script async src="https://fundingchoicesmessages.google.com/i/<%= htmlWebpackPlugin.options.adsPublisherId %>?ers=1"></script>
+    <% } %> <%= htmlWebpackPlugin.options.analyticsSnippet || '' %>
   </head>
   <body>
     <!--
@@ -127,8 +130,6 @@
       their own body. The interpolation below must stay raw: the escaped
       form would turn the markup into text and the page would have no heading.
     -->
-    <div id="root">
-      <%= htmlWebpackPlugin.options.bodyHtml %>
-    </div>
+    <div id="root"><%= htmlWebpackPlugin.options.bodyHtml %></div>
   </body>
 </html>
