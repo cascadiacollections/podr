@@ -10,6 +10,13 @@ const XML_ESCAPE_MAP: Readonly<Record<string, string>> = {
 
 const XML_ESCAPE_PATTERN = /[&<>"']/g;
 
+// XML 1.0 Char production, including supplementary Unicode code points.
+const INVALID_XML_CHAR = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
+
+function normalizeXmlValue(value: string): string {
+  return value.replace(INVALID_XML_CHAR, '').trim();
+}
+
 function escapeXml(value: string): string {
   return value.replace(XML_ESCAPE_PATTERN, char => XML_ESCAPE_MAP[char] ?? char);
 }
@@ -22,16 +29,16 @@ function escapeXml(value: string): string {
  * @returns UTF-8 OPML 2.0 XML string
  */
 export function buildOpmlXml(title: string, feeds: readonly IFeed[]): string {
-  const safeTitle = escapeXml(title.trim() || 'Podcasts');
+  const safeTitle = escapeXml(normalizeXmlValue(title) || 'Podcasts');
   const outlines: string[] = [];
 
   for (const feed of feeds) {
-    const xmlUrl = feed.feedUrl.trim();
+    const xmlUrl = normalizeXmlValue(feed.feedUrl);
     if (!xmlUrl) {
       continue;
     }
 
-    const label = escapeXml(feed.collectionName.trim() || xmlUrl);
+    const label = escapeXml(normalizeXmlValue(feed.collectionName) || xmlUrl);
     const escapedUrl = escapeXml(xmlUrl);
     outlines.push(
       `    <outline type="rss" text="${label}" title="${label}" xmlUrl="${escapedUrl}" />`
