@@ -104,8 +104,11 @@ function requireHost(name, host) {
     throw new Error(`${name} must be an absolute URL, got: ${host}`);
   }
 
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
-    throw new Error(`${name} must use https (localhost excepted), got: ${host}`);
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && parsed.hostname === 'localhost')
+  ) {
+    throw new Error(`${name} must use https (http://localhost excepted), got: ${host}`);
   }
 
   return normalizeHost(host);
