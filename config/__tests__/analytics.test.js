@@ -140,6 +140,23 @@ describe('resolveAnalyticsConfig', () => {
     }
   );
 
+  it.each([
+    'https://stats.example.org/umami',
+    'https://stats.example.org?token=secret',
+    'https://stats.example.org#fragment',
+    'https://user:pass@stats.example.org',
+  ])('rejects analytics hosts with paths, queries, fragments, or credentials: %s', host => {
+    for (const provider of ['umami', 'plausible', 'goatcounter']) {
+      expect(() =>
+        resolveAnalyticsConfig({
+          PODR_ANALYTICS_PROVIDER: provider,
+          PODR_ANALYTICS_HOST: host,
+          PODR_ANALYTICS_SITE_ID: 'abc-123',
+        })
+      ).toThrow(/must be an origin/);
+    }
+  });
+
   it('fails the build when a provider that needs a site id has none', () => {
     expect(() => resolveAnalyticsConfig({ PODR_ANALYTICS_PROVIDER: 'gtag' })).toThrow(
       /PODR_ANALYTICS_SITE_ID is required/

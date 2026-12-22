@@ -78,14 +78,6 @@ function escapeJsString(value) {
 }
 
 /**
- * @param {string} host
- * @returns {string} The host with any trailing slash removed
- */
-function normalizeHost(host) {
-  return host.replace(/\/+$/, '');
-}
-
-/**
  * @param {string} name - Environment variable name, for the error message
  * @param {string} host
  * @returns {string} The normalized origin
@@ -111,7 +103,18 @@ function requireHost(name, host) {
     throw new Error(`${name} must use https (http://localhost excepted), got: ${host}`);
   }
 
-  return normalizeHost(host);
+  if (
+    parsed.origin === 'null' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error(`${name} must be an origin, got: ${host}`);
+  }
+
+  return parsed.origin;
 }
 
 /**
@@ -193,14 +196,15 @@ function resolveAnalyticsConfig(env = process.env) {
     }
 
     case 'goatcounter': {
-      const origin = escapeAttribute(requireHost('PODR_ANALYTICS_HOST', host));
+      const origin = requireHost('PODR_ANALYTICS_HOST', host);
+      const escapedOrigin = escapeAttribute(origin);
 
       return {
         provider,
-        origins: [normalizeHost(host)],
+        origins: [origin],
         // GoatCounter counts a pageview on load and needs no site id: the
         // endpoint it reports to identifies the site.
-        snippet: `<script data-goatcounter="${origin}/count" async src="${origin}/count.js"></script>`,
+        snippet: `<script data-goatcounter="${escapedOrigin}/count" async src="${escapedOrigin}/count.js"></script>`,
       };
     }
 
