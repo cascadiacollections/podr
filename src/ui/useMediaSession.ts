@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'preact/hooks';
 
-import { toSecureHttpUrl } from '../utils/helpers';
+import { toSecureWebUrl } from '../utils/helpers';
 import { INowPlaying } from './PlayerBar';
 import {
   hasEpisode,
@@ -32,8 +32,8 @@ const getMediaSession = (): MediaSession | undefined => {
  * own image.
  */
 export const toMediaArtwork = (nowPlaying: INowPlaying): MediaImage[] => {
-  const small = toSecureHttpUrl(nowPlaying.artworkUrl);
-  const large = toSecureHttpUrl(nowPlaying.largeArtworkUrl);
+  const small = toSecureWebUrl(nowPlaying.artworkUrl);
+  const large = toSecureWebUrl(nowPlaying.largeArtworkUrl);
 
   if (small && large && small !== large) {
     return [

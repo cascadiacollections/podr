@@ -101,6 +101,17 @@ export function toSecureHttpUrl(value: unknown): string {
 }
 
 /**
+ * Normalizes a remote URL to HTTPS, dropping schemes and scheme-less relative
+ * paths that are not absolute web URLs.
+ * @param value - A candidate remote URL (e.g. podcast artwork)
+ * @returns An HTTPS web URL, or an empty string
+ */
+export function toSecureWebUrl(value: unknown): string {
+  const secured = toSecureHttpUrl(value);
+  return WEB_URL_PATTERN.test(secured) ? secured : '';
+}
+
+/**
  * Converts an HTTP URL to HTTPS for security
  * @param url - The URL to secure
  * @returns The secured URL (HTTPS)
@@ -185,8 +196,8 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
     const feed: IFeed = {
       collectionName: typeof entry.collectionName === 'string' ? entry.collectionName : '',
       feedUrl,
-      artworkUrl100: toSecureHttpUrl(entry.artworkUrl100),
-      artworkUrl600: toSecureHttpUrl(entry.artworkUrl600),
+      artworkUrl100: toSecureWebUrl(entry.artworkUrl100),
+      artworkUrl600: toSecureWebUrl(entry.artworkUrl600),
     };
 
     feeds.push(artistName ? { ...feed, artistName } : feed);

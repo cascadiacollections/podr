@@ -6,10 +6,8 @@ import {
   parseFeedRedirect,
   parseFeedResponse,
 } from '../utils/feed';
-import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureHttpUrl } from '../utils/helpers';
+import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureWebUrl } from '../utils/helpers';
 import { isAbortError, StatusError } from './queryClient';
-
-const WEB_URL_PATTERN = /^https?:\/\//i;
 
 interface ISearchResponse {
   readonly results?: ReadonlyArray<unknown>;
@@ -114,9 +112,9 @@ function toSearchFeed(entry: unknown): IFeed | null {
     return null;
   }
 
-  const feedUrl = toSecureHttpUrl(entry.feedUrl);
+  const feedUrl = toSecureWebUrl(entry.feedUrl);
 
-  if (!WEB_URL_PATTERN.test(feedUrl)) {
+  if (!feedUrl) {
     return null;
   }
 
@@ -124,8 +122,8 @@ function toSearchFeed(entry: unknown): IFeed | null {
   const feed: IFeed = {
     collectionName: typeof entry.collectionName === 'string' ? entry.collectionName : '',
     feedUrl,
-    artworkUrl100: toSecureHttpUrl(entry.artworkUrl100),
-    artworkUrl600: toSecureHttpUrl(entry.artworkUrl600),
+    artworkUrl100: toSecureWebUrl(entry.artworkUrl100),
+    artworkUrl600: toSecureWebUrl(entry.artworkUrl600),
   };
 
   return artistName ? { ...feed, artistName } : feed;
