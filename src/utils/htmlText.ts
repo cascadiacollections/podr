@@ -326,12 +326,14 @@ function skipTag(value: string, index: number): number | null {
 
   const nameStart = cursor;
 
-  while (cursor < length && isNameChar(value[cursor])) {
-    cursor += 1;
+  // HTML5 tag names (start and end) must begin with an ASCII letter; `</`
+  // followed by a digit or hyphen enters the bogus comment state instead.
+  if (cursor >= length || !isAlpha(value[cursor])) {
+    return null;
   }
 
-  if (cursor === nameStart) {
-    return null;
+  while (cursor < length && isNameChar(value[cursor])) {
+    cursor += 1;
   }
 
   const name = value.slice(nameStart, cursor).toLowerCase();
