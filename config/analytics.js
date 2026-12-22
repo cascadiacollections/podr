@@ -60,6 +60,24 @@ function escapeAttribute(value) {
 }
 
 /**
+ * Escapes a value for interpolation into a single-quoted JavaScript string
+ * literal inside an inline `<script>` tag.
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+function escapeJsString(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+    .replace(/</g, '\\u003c');
+}
+
+/**
  * @param {string} host
  * @returns {string} The host with any trailing slash removed
  */
@@ -128,7 +146,7 @@ function resolveAnalyticsConfig(env = process.env) {
 
   switch (provider) {
     case 'gtag': {
-      const measurementId = escapeAttribute(requireSiteId('PODR_ANALYTICS_SITE_ID', siteId));
+      const measurementId = requireSiteId('PODR_ANALYTICS_SITE_ID', siteId);
 
       return {
         provider,
@@ -139,7 +157,7 @@ function resolveAnalyticsConfig(env = process.env) {
           '  window.dataLayer = window.dataLayer || [];',
           '  function gtag(){dataLayer.push(arguments);}',
           "  gtag('js', new Date());",
-          `  gtag('config', '${measurementId}');`,
+          `  gtag('config', '${escapeJsString(measurementId)}');`,
           '</script>',
         ].join('\n    '),
       };
