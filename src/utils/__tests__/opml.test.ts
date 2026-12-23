@@ -34,6 +34,20 @@ describe('buildOpmlXml', () => {
     expect(xml).toContain('</opml>');
   });
 
+  it('removes invalid XML characters while preserving Unicode and escaping markup', () => {
+    const xml = buildOpmlXml('A\u0000B', [
+      {
+        ...SAMPLE_FEEDS[0],
+        collectionName: 'Music\u000b & 🎧',
+        feedUrl: 'https://example.com/\ufffefeed',
+      },
+    ]);
+
+    expect(xml).toContain('<title>AB</title>');
+    expect(xml).toContain('text="Music &amp; 🎧"');
+    expect(xml).toContain('xmlUrl="https://example.com/feed"');
+  });
+
   it('produces an empty body when given no feeds', () => {
     const xml = buildOpmlXml('Empty Collection', []);
 
