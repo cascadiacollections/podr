@@ -70,6 +70,7 @@ describe('usePlayerShortcuts', () => {
     setup();
 
     expect(press(label, ' ')).toBe(true);
+    expect(press(label, ' ', { repeat: true })).toBe(true);
     expect(press(link, ' ')).toBe(true);
     expect(audio.play).not.toHaveBeenCalled();
 
@@ -129,10 +130,19 @@ describe('usePlayerShortcuts', () => {
     expect(onSpeedStep).not.toHaveBeenCalled();
   });
 
-  it('ignores a held Space, a key already handled, and other keys', () => {
+  it('prevents scrolling on a held Space without toggling playback again', () => {
     setup();
 
-    press(document.body, ' ', { repeat: true });
+    expect(press(document.body, ' ')).toBe(false);
+    expect(press(document.body, ' ', { repeat: true })).toBe(false);
+    expect(audio.paused).toBe(false);
+    expect(audio.play).toHaveBeenCalledTimes(1);
+    expect(audio.pause).not.toHaveBeenCalled();
+  });
+
+  it('ignores a key already handled and other keys', () => {
+    setup();
+
     press(document.body, 'k');
 
     const handled = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
