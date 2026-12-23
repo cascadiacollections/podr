@@ -48,6 +48,18 @@ describe('buildOpmlXml', () => {
     expect(xml).toContain('xmlUrl="https://example.com/feed"');
   });
 
+  it('preserves valid whitespace when an XML parser reads the export', () => {
+    const title = 'Morning\rEvening';
+    const name = 'Science\t& Tech\r\nPodcast';
+    const xml = buildOpmlXml(title, [{ ...SAMPLE_FEEDS[0], collectionName: name }]);
+    const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+    const outline = parsed.querySelector('outline');
+
+    expect(outline?.getAttribute('text')).toBe(name);
+    expect(outline?.getAttribute('title')).toBe(name);
+    expect(parsed.querySelector('head > title')?.textContent).toBe(title);
+  });
+
   it('produces an empty body when given no feeds', () => {
     const xml = buildOpmlXml('Empty Collection', []);
 

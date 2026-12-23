@@ -6,9 +6,13 @@ const XML_ESCAPE_MAP: Readonly<Record<string, string>> = {
   '>': '&gt;',
   '"': '&quot;',
   "'": '&apos;',
+  // Character references preserve whitespace through XML parser normalization.
+  '\t': '&#9;',
+  '\n': '&#10;',
+  '\r': '&#13;',
 };
 
-const XML_ESCAPE_PATTERN = /[&<>"']/g;
+const XML_ESCAPE_PATTERN = /[&<>"'\t\n\r]/g;
 
 // XML 1.0 Char production, including supplementary Unicode code points.
 const INVALID_XML_CHAR = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
