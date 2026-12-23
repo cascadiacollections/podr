@@ -83,8 +83,7 @@ export const getShortcut = (event: KeyboardEvent): PlayerShortcut | undefined =>
 
   switch (event.key) {
     case ' ':
-      // Holding Space would otherwise flip between playing and paused
-      return event.repeat || target?.closest(ACTIVATED_BY_SPACE) ? undefined : 'toggle';
+      return target?.closest(ACTIVATED_BY_SPACE) ? undefined : 'toggle';
     case 'ArrowLeft':
       return 'back';
     case 'ArrowRight':
@@ -129,7 +128,10 @@ export const usePlayerShortcuts = (
       event.preventDefault();
 
       if (shortcut === 'toggle') {
-        togglePlayback(audio);
+        // Keep blocking scroll while Space is held, without toggling again.
+        if (!event.repeat) {
+          togglePlayback(audio);
+        }
       } else if (isSpeed) {
         onSpeedStep?.(shortcut === 'faster' ? 1 : -1);
       } else {
