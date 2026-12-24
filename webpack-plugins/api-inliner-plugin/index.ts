@@ -212,7 +212,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       return data;
     }
 
-    const injectedHtml = data.html.replace('</head>', `${scriptTags.join('\n')}\n</head>`);
+    const injectedHtml = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
 
     return { ...data, html: injectedHtml };
   }
@@ -222,7 +222,8 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
    */
   #createScriptTag(entry: ReadonlyDataStoreEntry): string {
     const variableName = this.#getVariableName(entry.endpoint);
-    const scriptContent = `window.${variableName} = ${JSON.stringify(entry.data)};`;
+    const serializedData = (JSON.stringify(entry.data) ?? 'undefined').replace(/</g, '\\u003c');
+    const scriptContent = `window.${variableName} = ${serializedData};`;
     return `<script>${scriptContent}</script>`;
   }
 

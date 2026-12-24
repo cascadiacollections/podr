@@ -80,13 +80,18 @@ class TopPodcastsPlugin {
         // Hook into the HTML generation process
         hooks.beforeEmit.tapAsync('TopPodcastsPlugin', (data, callback) => {
           const variableData = this.data || this.options.fallbackData;
-          const scriptContent = `window.${this.options.variableName} = ${JSON.stringify(variableData)};`;
+          const serializedData = (JSON.stringify(variableData) ?? 'undefined').replace(
+            /</g,
+            '\\u003c'
+          );
+          const scriptContent = `window.${this.options.variableName} = ${serializedData};`;
 
           // Create a script tag with the data
           const scriptTag = `<script>${scriptContent}</script>`;
 
-          // Inject the script tag before the closing head tag
-          data.html = data.html.replace('</head>', `${scriptTag}\n</head>`);
+          // Inject the script tag before the closing head tag using a callback so
+          // $&, $', and $$ in the serialized JSON are not treated as replacement patterns
+          data.html = data.html.replace('</head>', () => `${scriptTag}\n</head>`);
 
           callback(null, data);
         });
