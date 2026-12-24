@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { BLACK_FRIDAY_PROMO } from '../blackFridayPromo';
 import { PromoBanner } from '../PromoBanner';
+import { SleepTimerMenu } from '../SleepTimerMenu';
 
 /** Noon Pacific on the Monday inside the window (2026-11-29). */
 const INSIDE_WINDOW_MS = Date.parse('2026-11-29T20:00:00Z');
@@ -129,6 +130,28 @@ describe('PromoBanner', () => {
 
     expect(promo()).not.toBeInTheDocument();
     expect(localStorage.getItem(BLACK_FRIDAY_PROMO.storageKey)).toBe('true');
+  });
+
+  test('ignores Escape already handled by an open disclosure panel', () => {
+    freezeClock(INSIDE_WINDOW_MS);
+    const { container } = render(
+      <div>
+        <input type="search" aria-label="Search podcasts" />
+        <PromoBanner />
+        <SleepTimerMenu choice="off" minutesLeft={0} onChoose={jest.fn()} />
+      </div>
+    );
+
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    const summary = container.querySelector('summary') as HTMLElement;
+    details.open = true;
+
+    fireEvent.keyDown(screen.getByRole('button', { name: '15 minutes' }), { key: 'Escape' });
+
+    expect(details.open).toBe(false);
+    expect(summary).toHaveFocus();
+    expect(promo()).toBeInTheDocument();
+    expect(localStorage.getItem(BLACK_FRIDAY_PROMO.storageKey)).toBeNull();
   });
 
   test('ignores keys other than Escape', () => {
