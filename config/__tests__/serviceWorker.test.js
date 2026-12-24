@@ -81,7 +81,7 @@ function makeCaches() {
   };
 }
 
-function loadWorker() {
+function loadWorker({ apiHost = 'api.podr.test', precache = [] } = {}) {
   const listeners = {};
   const { stores, api } = makeCaches();
   let online = true;
@@ -100,7 +100,8 @@ function loadWorker() {
     skipWaiting: async () => undefined,
     clients: { claim: async () => undefined },
     location: { origin: 'https://podr.test' },
-    __PODR_API_HOST__: 'api.podr.test',
+    __PODR_API_HOST__: apiHost,
+    __PODR_PRECACHE__: precache,
   };
   const context = vm.createContext({
     self,
@@ -210,5 +211,44 @@ describe('service worker data cache', () => {
     sw.setOnline(false);
     const offline = await sw.dispatch('fetch', { request: get(feed) });
     expect(offline.ok).toBe(true);
+  });
+
+  it('serves precached assets offline and keeps them out of data cache when API shares the app host', async () => {
+    const sw = loadWorker({
+      apiHost: 'podr.test',
+      precache: ['/main.abc123.js', '/main.abc123.css'],
+    });
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    // Cold offline start: precached bundle, chart, and manifest must resolve
+    // from their precaches rather than missing in the empty data cache.
+    sw.setOnline(false);
+    const bundle = await sw.dispatch('fetch', { request: get('https://podr.test/main.abc123.js') });
+    const chart = await sw.dispatch('fetch', {
+      request: get('https://podr.test/top-podcasts.json'),
+    });
+    const manifest = await sw.dispatch('fetch', {
+      request: get('https://podr.test/site.webmanifest'),
+    });
+
+    expect(bundle.ok).toBe(true);
+    expect(chart.ok).toBe(true);
+    expect(manifest.ok).toBe(true);
+
+    // Online: static assets stay out of the data cache while same-origin API
+    // requests still use networkFirst and populate it for offline reads.
+    sw.setOnline(true);
+    await sw.dispatch('fetch', { request: get('https://podr.test/main.abc123.js') });
+    const apiFeed = 'https://podr.test/api/feed?rss_url=https%3A%2F%2Fshow.example%2Frss';
+    await sw.dispatch('fetch', { request: get(apiFeed) });
+
+    const data = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-data-'))[1];
+    expect(data.has('https://podr.test/main.abc123.js')).toBe(false);
+    expect(data.has(apiFeed)).toBe(true);
+
+    sw.setOnline(false);
+    const offlineApi = await sw.dispatch('fetch', { request: get(apiFeed) });
+    expect(offlineApi.ok).toBe(true);
   });
 });
