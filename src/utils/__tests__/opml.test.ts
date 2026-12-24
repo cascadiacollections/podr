@@ -141,6 +141,18 @@ describe('downloadOpml', () => {
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:https://podrapp.com/opml-test');
   });
 
+  it('preserves the casing of an existing OPML extension', () => {
+    URL.createObjectURL = jest.fn(() => 'blob:opml');
+    URL.revokeObjectURL = jest.fn();
+    jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const appendSpy = jest.spyOn(document.body, 'appendChild');
+
+    downloadOpml('Shows.OPML', 'Shows', SAMPLE_FEEDS);
+
+    const anchor = appendSpy.mock.calls[0][0] as HTMLAnchorElement;
+    expect(anchor.download).toBe('Shows.OPML');
+  });
+
   it('preserves an existing .opml extension and still revokes object URL if click throws', () => {
     const createObjectURL = jest.fn(() => 'blob:https://podrapp.com/opml-err');
     const revokeObjectURL = jest.fn();
