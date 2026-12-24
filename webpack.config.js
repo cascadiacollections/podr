@@ -16,6 +16,8 @@ const { resolveSiteConfig } = require('./config/site');
 const fallbackTopPodcasts = require('./config/top-podcasts-fallback');
 const CopyAssetsPlugin = require('./webpack-plugins/copy-assets-plugin');
 const TopPodcastsPlugin = require('./webpack-plugins/top-podcasts-plugin'); // Keep for backward compatibility
+// Add bundle analyzer for size inspection (production only)
+const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer');
 
 /**
  * If the "--production" command-line parameter is specified when invoking Heft, then the
@@ -216,6 +218,18 @@ function createWebpackConfig({ production }) {
           ]
         : []),
       require('autoprefixer'), // Automatically add vendor prefixes for cross-browser compatibility
+
+      // Add bundle analyzer in production builds for size inspection
+      ...(production
+        ? [
+            new BundleAnalyzerPlugin({
+              analyzerMode: 'static',
+              reportFilename: 'bundle-report.html',
+              openAnalyzer: false,
+              generateStatsFile: false,
+            }),
+          ]
+        : []),
 
       // Use the API Inliner plugin
       // This would typically be configured through a separate config file
