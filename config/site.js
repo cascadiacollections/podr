@@ -34,7 +34,14 @@ function resolveSiteConfig(env = process.env) {
     );
   }
 
-  if (parsed.origin === 'null' || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+  if (
+    parsed.origin === 'null' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
     throw new Error(`PODR_SITE_ORIGIN must be an origin, got: ${configured}`);
   }
 
