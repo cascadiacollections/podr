@@ -142,6 +142,12 @@ describe('fetchPodcastSearch', () => {
             artworkUrl600: 'javascript:alert(1)',
             artistName: '  Someone  ',
           },
+          {
+            collectionName: 'Beta',
+            feedUrl: 'https://example.com/beta.xml',
+            artworkUrl100: '/relative/100.jpg',
+            artworkUrl600: 'not-a-url',
+          },
           { collectionName: 'No feed' },
           { collectionName: 'Bad scheme', feedUrl: 'ftp://example.com/x' },
           { collectionName: 'Not a string', feedUrl: 42 },
@@ -163,6 +169,12 @@ describe('fetchPodcastSearch', () => {
         artworkUrl100: 'https://example.com/a100.jpg',
         artworkUrl600: '',
         artistName: 'Someone',
+      },
+      {
+        collectionName: 'Beta',
+        feedUrl: 'https://example.com/beta.xml',
+        artworkUrl100: '',
+        artworkUrl600: '',
       },
     ]);
   });

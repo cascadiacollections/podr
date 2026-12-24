@@ -182,8 +182,9 @@ export const useSleepTimer = (audioRef: {
       audio?.removeEventListener('play', check);
       document.removeEventListener('visibilitychange', check);
       window.removeEventListener('pageshow', check);
+      restoreVolume();
     };
-  }, [audioRef, check, timed]);
+  }, [audioRef, check, restoreVolume, timed]);
 
   useLayoutEffect(() => {
     const audio = audioRef.current;

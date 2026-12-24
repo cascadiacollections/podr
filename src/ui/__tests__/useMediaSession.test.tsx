@@ -262,13 +262,27 @@ describe('useMediaSession', () => {
     await act(() => unmount());
   });
 
-  it('shows no artwork rather than an unsafe one', () => {
+  it('shows no artwork rather than an unsafe or non-web one', () => {
     expect(toMediaArtwork({ ...episode, artworkUrl: 'javascript:alert(1)' })).toEqual([
       { src: 'https://cdn.example.com/600.jpg' },
     ]);
     expect(
       toMediaArtwork({ ...episode, artworkUrl: '', largeArtworkUrl: 'data:image/png;base64,AA' })
     ).toEqual([]);
+    expect(
+      toMediaArtwork({
+        ...episode,
+        artworkUrl: '/relative/100.jpg',
+        largeArtworkUrl: 'not-a-url',
+      })
+    ).toEqual([]);
+    expect(
+      toMediaArtwork({
+        ...episode,
+        artworkUrl: '/relative/100.jpg',
+        largeArtworkUrl: 'http://cdn.example.com/600.jpg',
+      })
+    ).toEqual([{ src: 'https://cdn.example.com/600.jpg' }]);
     expect(
       toMediaArtwork({
         ...episode,

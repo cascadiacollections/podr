@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { currentFeedUrl } from './feedMoves';
 import { isFinished, readPlayedEpisodes, setEpisodePlayed } from './playedEpisodes';
@@ -62,6 +62,12 @@ export const useResumePosition = (
   const [revision, setRevision] = useState(0);
   const [positions, setPositions] = useState<ReadonlyMap<string, number>>(NO_POSITIONS);
   const [played, setPlayedGuids] = useState<ReadonlySet<string>>(NO_PLAYED);
+  // Syncs manual setPlayed() calls with the active episode's closure so stale
+  // pause/pagehide/cleanup saves cannot undo them or resurrect cleared progress
+  const activeEpisodeRef = useRef<{
+    readonly keyNow: () => string;
+    readonly onManualSetPlayed: (isPlayed: boolean) => void;
+  } | null>(null);
 
   // Read in an effect, whose dependencies are kept as written: the React
   // Compiler would drop `revision` from a useMemo whose body does not use it
@@ -80,6 +86,11 @@ export const useResumePosition = (
 
       setEpisodePlayed(key, isPlayed);
       clearResumePosition(key);
+
+      if (activeEpisodeRef.current?.keyNow() === key) {
+        activeEpisodeRef.current.onManualSetPlayed(isPlayed);
+      }
+
       setRevision((value: number) => value + 1);
     },
     [listedFeedUrl]
@@ -115,6 +126,20 @@ export const useResumePosition = (
     // What this effect last stored about the episode being played, so the
     // periodic saves do not read the played list every few seconds
     let markedPlayed: boolean | undefined;
+    // Set when the listener explicitly toggles played/unplayed on this loaded
+    // episode; prevents stale pause/pagehide/unmount saves until playback or
+    // seeking moves on again
+    let manuallyOverridden = false;
+    let manualPosition = 0;
+
+    const onManualSetPlayed = (isPlayed: boolean): void => {
+      markedPlayed = isPlayed;
+      lastTime = 0;
+      manuallyOverridden = true;
+      manualPosition = audio.currentTime;
+    };
+
+    activeEpisodeRef.current = { keyNow, onManualSetPlayed };
 
     const markPlayed = (isPlayed: boolean): void => {
       if (markedPlayed !== isPlayed) {
@@ -151,13 +176,13 @@ export const useResumePosition = (
         return;
       }
 
-      restored = true;
       const position = readResumePosition(keyNow(), audio.duration);
 
       if (position !== undefined) {
         seekTo(audio, position);
       }
 
+      restored = true;
       track();
       savedAt = Date.now();
     };
@@ -173,14 +198,35 @@ export const useResumePosition = (
       restore();
     };
 
+    const onPlay = (): void => {
+      if (restored && isThisEpisode()) {
+        manuallyOverridden = false;
+      }
+    };
+
     const onTimeUpdate = (): void => {
-      if (track() && Date.now() - savedAt >= RESUME_SAVE_INTERVAL_MS) {
+      if (manuallyOverridden && !audio.paused && audio.currentTime !== manualPosition) {
+        manuallyOverridden = false;
+      }
+
+      if (!manuallyOverridden && track() && Date.now() - savedAt >= RESUME_SAVE_INTERVAL_MS) {
         save();
       }
     };
 
     const onPause = (): void => {
-      if (track()) {
+      if (!manuallyOverridden && track()) {
+        save();
+        setRevision((value: number) => value + 1);
+      }
+    };
+
+    const onSeeked = (): void => {
+      if (restored && !reloading && isThisEpisode()) {
+        manuallyOverridden = false;
+      }
+
+      if (!manuallyOverridden && track()) {
         save();
         setRevision((value: number) => value + 1);
       }
@@ -189,6 +235,7 @@ export const useResumePosition = (
     const onEnded = (): void => {
       // A queued event from a previous source does not mean this one ended.
       if (restored && isThisEpisode() && audio.ended) {
+        manuallyOverridden = false;
         lastTime = 0;
         clearResumePosition(keyNow());
         markPlayed(true);
@@ -197,7 +244,7 @@ export const useResumePosition = (
     };
 
     const onPageHide = (): void => {
-      if (track()) {
+      if (!manuallyOverridden && track()) {
         save();
       }
     };
@@ -210,8 +257,10 @@ export const useResumePosition = (
 
     audio.addEventListener('emptied', onEmptied);
     audio.addEventListener('loadedmetadata', onLoadedMetadata);
+    audio.addEventListener('play', onPlay);
     audio.addEventListener('timeupdate', onTimeUpdate);
     audio.addEventListener('pause', onPause);
+    audio.addEventListener('seeked', onSeeked);
     audio.addEventListener('ended', onEnded);
     window.addEventListener('pagehide', onPageHide);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -223,17 +272,23 @@ export const useResumePosition = (
     }
 
     return () => {
+      if (activeEpisodeRef.current?.onManualSetPlayed === onManualSetPlayed) {
+        activeEpisodeRef.current = null;
+      }
+
       audio.removeEventListener('emptied', onEmptied);
       audio.removeEventListener('loadedmetadata', onLoadedMetadata);
+      audio.removeEventListener('play', onPlay);
       audio.removeEventListener('timeupdate', onTimeUpdate);
       audio.removeEventListener('pause', onPause);
+      audio.removeEventListener('seeked', onSeeked);
       audio.removeEventListener('ended', onEnded);
       window.removeEventListener('pagehide', onPageHide);
       document.removeEventListener('visibilitychange', onVisibilityChange);
 
       // Another episode, or none: keep where this one got to. The element may
       // already hold the next source, so this is the last position it reported.
-      if (restored) {
+      if (restored && !manuallyOverridden) {
         save();
         setRevision((value: number) => value + 1);
       }

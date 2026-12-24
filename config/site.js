@@ -25,8 +25,13 @@ function resolveSiteConfig(env = process.env) {
     throw new Error(`PODR_SITE_ORIGIN must be an absolute URL, got: ${configured}`);
   }
 
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
-    throw new Error(`PODR_SITE_ORIGIN must use https (localhost excepted), got: ${configured}`);
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && parsed.hostname === 'localhost')
+  ) {
+    throw new Error(
+      `PODR_SITE_ORIGIN must use https (http://localhost excepted), got: ${configured}`
+    );
   }
 
   if (parsed.origin === 'null' || parsed.pathname !== '/' || parsed.search || parsed.hash) {

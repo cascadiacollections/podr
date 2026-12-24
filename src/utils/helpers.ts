@@ -28,6 +28,43 @@ const APPLE_PODCASTS_CONFIG = {
 } as const;
 
 /**
+ * Applies WHATWG URL preprocessing (strip leading/trailing C0 controls and
+ * spaces, remove ASCII tabs and newlines) and rejects any remaining ASCII
+ * control characters so obfuscated schemes like `java\tscript:` cannot slip
+ * past scheme checks.
+ */
+function normalizeUrlInput(value: string): string {
+  let start = 0;
+  let end = value.length;
+
+  while (start < end && value.charCodeAt(start) <= 0x20) {
+    start += 1;
+  }
+
+  while (end > start && value.charCodeAt(end - 1) <= 0x20) {
+    end -= 1;
+  }
+
+  let result = '';
+
+  for (let i = start; i < end; i += 1) {
+    const code = value.charCodeAt(i);
+
+    if (code === 0x09 || code === 0x0a || code === 0x0d) {
+      continue;
+    }
+
+    if (code < 0x20 || code === 0x7f) {
+      return '';
+    }
+
+    result += value[i];
+  }
+
+  return result;
+}
+
+/**
  * Normalizes a URL for use in `src` or `href`.
  *
  * HTTP is upgraded to HTTPS and protocol-relative URLs become HTTPS. Any other
@@ -42,14 +79,14 @@ export function toSecureHttpUrl(value: unknown): string {
     return '';
   }
 
-  const trimmed = value.trim();
+  const trimmed = normalizeUrlInput(value).trim();
 
   if (!trimmed) {
     return '';
   }
 
   if (trimmed.startsWith('//')) {
-    return `${SECURE_PROTOCOL}${trimmed.slice(2)}`;
+    return trimmed.length > 2 ? `${SECURE_PROTOCOL}${trimmed.slice(2)}` : '';
   }
 
   if (WEB_URL_PATTERN.test(trimmed)) {
@@ -61,6 +98,17 @@ export function toSecureHttpUrl(value: unknown): string {
   }
 
   return trimmed;
+}
+
+/**
+ * Normalizes a remote URL to HTTPS, dropping schemes and scheme-less relative
+ * paths that are not absolute web URLs.
+ * @param value - A candidate remote URL (e.g. podcast artwork)
+ * @returns An HTTPS web URL, or an empty string
+ */
+export function toSecureWebUrl(value: unknown): string {
+  const secured = toSecureHttpUrl(value);
+  return WEB_URL_PATTERN.test(secured) ? secured : '';
 }
 
 /**
@@ -148,8 +196,8 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
     const feed: IFeed = {
       collectionName: typeof entry.collectionName === 'string' ? entry.collectionName : '',
       feedUrl,
-      artworkUrl100: toSecureHttpUrl(entry.artworkUrl100),
-      artworkUrl600: toSecureHttpUrl(entry.artworkUrl600),
+      artworkUrl100: toSecureWebUrl(entry.artworkUrl100),
+      artworkUrl600: toSecureWebUrl(entry.artworkUrl600),
     };
 
     feeds.push(artistName ? { ...feed, artistName } : feed);

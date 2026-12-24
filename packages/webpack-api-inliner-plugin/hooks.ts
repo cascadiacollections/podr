@@ -52,6 +52,10 @@ function getHooks() {
   return cachedHooks;
 }
 
+function normalizeJsonUrl(jsonPath: string): string {
+  return `/${jsonPath.replace(/^\/+/, '')}`;
+}
+
 /**
  * Custom hook for accessing data inlined by the API Inliner Plugin.
  * Compatible with Preact hooks and React hooks.
@@ -87,7 +91,7 @@ export function useApiInliner<T>(
 
   // Initialize state - check for window variable first to avoid unnecessary re-renders
   const initialData = useMemo(() => {
-    if (typeof window !== 'undefined' && window[variableName as keyof Window]) {
+    if (typeof window !== 'undefined' && window[variableName as keyof Window] != null) {
       return window[variableName as keyof Window] as T;
     }
     return null;
@@ -105,18 +109,17 @@ export function useApiInliner<T>(
   const stableOptions = useMemo(() => options, [optionsKey]);
 
   useEffect(() => {
-    // Skip effect if data was already set from window variable during initialization
-    if (initialData !== null) {
-      return;
-    }
-
-    // Check again for window variable (in case it was set after initialization)
-    if (typeof window !== 'undefined' && window[variableName as keyof Window]) {
+    // Sync from the window variable whenever it is available (including when
+    // variableName changes on re-render or the variable was populated after mount)
+    if (typeof window !== 'undefined') {
       try {
-        const windowData = window[variableName as keyof Window] as T;
-        setData(windowData);
-        setIsLoading(false);
-        return; // Early exit if window variable is available
+        const windowData = window[variableName as keyof Window];
+        if (windowData != null) {
+          setData(windowData as T);
+          setIsLoading(false);
+          setError(null);
+          return; // Early exit if window variable is available
+        }
       } catch (err) {
         console.error(`Error accessing window.${variableName}:`, err);
         // Continue to fallback method
@@ -126,8 +129,12 @@ export function useApiInliner<T>(
     // Create abort controller for cleanup
     const abortController = new AbortController();
 
+    setData(null);
+    setIsLoading(true);
+    setError(null);
+
     // Fall back to static JSON file
-    fetch(`/${jsonPath}`, {
+    fetch(normalizeJsonUrl(jsonPath), {
       ...stableOptions,
       signal: abortController.signal,
     })
@@ -145,7 +152,11 @@ export function useApiInliner<T>(
       .catch(err => {
         if (!abortController.signal.aborted) {
           // Only set error if it's not an abort error
-          if (err.name !== 'AbortError') {
+          const errorName =
+            typeof err === 'object' && err !== null && 'name' in err
+              ? (err as { name?: unknown }).name
+              : undefined;
+          if (errorName !== 'AbortError') {
             setError(err instanceof Error ? err : new Error(String(err)));
             console.error(`Failed to load data from ${jsonPath}:`, err);
           }
@@ -161,7 +172,7 @@ export function useApiInliner<T>(
     return () => {
       abortController.abort();
     };
-  }, [variableName, jsonPath, stableOptions]); // Removed initialData from dependencies
+  }, [variableName, jsonPath, stableOptions]);
 
   return { data, isLoading, error };
 }

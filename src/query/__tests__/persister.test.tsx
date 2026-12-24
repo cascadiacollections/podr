@@ -209,6 +209,8 @@ describe('the persisted query cache', () => {
   test('a restored feed leaves out a name or artwork it cannot show', async () => {
     for (const [collectionName, artworkUrl] of [
       ['', 'javascript:alert(1)'],
+      ['', '/relative/art.jpg'],
+      ['', 'not-a-url'],
       [42, ''],
       [undefined, { href: 'https://example.com/art.jpg' }],
     ]) {

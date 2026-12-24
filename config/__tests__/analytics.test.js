@@ -127,6 +127,36 @@ describe('resolveAnalyticsConfig', () => {
     ).not.toThrow();
   });
 
+  it.each(['ftp://localhost', 'ws://localhost:3000', 'wss://localhost:3000'])(
+    'rejects non-http protocols even on localhost: %s',
+    host => {
+      expect(() =>
+        resolveAnalyticsConfig({
+          PODR_ANALYTICS_PROVIDER: 'umami',
+          PODR_ANALYTICS_HOST: host,
+          PODR_ANALYTICS_SITE_ID: 'abc-123',
+        })
+      ).toThrow(/must use https/);
+    }
+  );
+
+  it.each([
+    'https://stats.example.org/umami',
+    'https://stats.example.org?token=secret',
+    'https://stats.example.org#fragment',
+    'https://user:pass@stats.example.org',
+  ])('rejects analytics hosts with paths, queries, fragments, or credentials: %s', host => {
+    for (const provider of ['umami', 'plausible', 'goatcounter']) {
+      expect(() =>
+        resolveAnalyticsConfig({
+          PODR_ANALYTICS_PROVIDER: provider,
+          PODR_ANALYTICS_HOST: host,
+          PODR_ANALYTICS_SITE_ID: 'abc-123',
+        })
+      ).toThrow(/must be an origin/);
+    }
+  });
+
   it('fails the build when a provider that needs a site id has none', () => {
     expect(() => resolveAnalyticsConfig({ PODR_ANALYTICS_PROVIDER: 'gtag' })).toThrow(
       /PODR_ANALYTICS_SITE_ID is required/
@@ -142,6 +172,37 @@ describe('resolveAnalyticsConfig', () => {
 
     expect(snippet).not.toContain('<script>alert(1)');
     expect(snippet).toContain('&quot;&gt;&lt;script&gt;');
+  });
+
+  it('escapes gtag measurement ids for JS string and script contexts without double-encoding the URL', () => {
+    const hostileId = "G-123&x');alert(1);</script><script>alert(2)//";
+    const { snippet } = resolveAnalyticsConfig({
+      PODR_ANALYTICS_PROVIDER: 'gtag',
+      PODR_ANALYTICS_SITE_ID: hostileId,
+    });
+
+    // URL query param is percent-encoded directly from the raw id (not HTML-escaped first)
+    expect(snippet).toContain('https://www.googletagmanager.com/gtag/js?id=G-123%26x');
+    expect(snippet).not.toContain('%26amp%3B');
+    // Inline script cannot close </script> or break out of the JS string literal
+    expect(snippet).not.toContain('</script><script>alert(2)');
+    expect(snippet).toContain(
+      "gtag('config', 'G-123&x\\');alert(1);\\u003c/script>\\u003cscript>alert(2)//');"
+    );
+
+    const inlineMatch = /<script>\n([\s\S]*?)\n\s*<\/script>/.exec(snippet);
+    expect(inlineMatch).not.toBeNull();
+    const calls = [];
+    const fakeWindow = { dataLayer: [] };
+    const alertSpy = jest.fn();
+    // Execute the emitted inline script in isolation to verify no code injection occurs
+    const run = new Function('window', 'dataLayer', 'alert', inlineMatch[1]);
+    run(fakeWindow, fakeWindow.dataLayer, alertSpy);
+    for (const args of fakeWindow.dataLayer) {
+      calls.push([...args]);
+    }
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(calls).toContainEqual(['config', hostileId]);
   });
 
   it('accepts every documented provider', () => {

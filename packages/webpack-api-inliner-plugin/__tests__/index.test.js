@@ -107,3 +107,95 @@ describe('ApiInlinerPlugin inline data', () => {
     expect(html.endsWith('</head><body></body></html>')).toBe(true);
   });
 });
+
+describe('ApiInlinerPlugin fetch retries', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  async function runFetch(options = {}) {
+    let resolved;
+    const plugin = new ApiInlinerPlugin({
+      production: true,
+      alwaysFetchFromApi: true,
+      saveAsFile: false,
+      inlineAsVariable: false,
+      requestTimeout: 1000,
+      retryCount: 2,
+      onSuccess: data => {
+        resolved = data;
+      },
+      endpoints: [
+        {
+          url: 'https://api.test/top',
+          fallbackData: { fallback: true },
+        },
+      ],
+      ...options,
+    });
+    const compiler = createCompiler();
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    plugin.apply(compiler);
+    await new Promise(resolve => compiler.handlers.beforeRun(undefined, resolve));
+    return resolved;
+  }
+
+  it('creates a fresh AbortSignal timeout for each retry attempt', async () => {
+    const controllers = [];
+    jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+      const controller = new AbortController();
+      controllers.push(controller);
+      return controller.signal;
+    });
+
+    const seenSignals = [];
+    global.fetch = jest.fn(async (_url, init) => {
+      seenSignals.push(init.signal);
+      if (seenSignals.length === 1) {
+        controllers[0].abort(new DOMException('timed out', 'TimeoutError'));
+        throw controllers[0].signal.reason;
+      }
+      if (init.signal.aborted) {
+        throw init.signal.reason;
+      }
+      return { ok: true, status: 200, json: async () => ({ recovered: true }) };
+    });
+
+    const data = await runFetch();
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(seenSignals[1]).not.toBe(seenSignals[0]);
+    expect(seenSignals[1].aborted).toBe(false);
+    expect(data).toEqual({ recovered: true });
+  });
+
+  it('does not retry 4xx HTTP responses', async () => {
+    global.fetch = jest.fn(async () => ({ ok: false, status: 404 }));
+
+    const data = await runFetch();
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(data).toEqual({ fallback: true });
+  });
+
+  it('retries 5xx HTTP responses and returns data when a retry succeeds', async () => {
+    let attempts = 0;
+    global.fetch = jest.fn(async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return { ok: false, status: 503 };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    });
+
+    const data = await runFetch();
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(data).toEqual({ ok: true });
+  });
+});

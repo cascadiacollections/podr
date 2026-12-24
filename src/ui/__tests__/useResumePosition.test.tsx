@@ -164,6 +164,72 @@ describe('useResumePosition', () => {
     expect(savedAt('a')).toBe(400);
   });
 
+  it('saves immediately on seek and keeps the seeked place when another episode replaces it', async () => {
+    const { result, rerender } = setup();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => {
+      audio.playTo(200);
+      audio.pause();
+    });
+    expect(savedAt('a')).toBe(200);
+
+    // Seeking while paused (arrow keys, scrubber, Media Session) must persist
+    // and update lastTime before another episode replaces the source.
+    await act(() => {
+      audio.currentTime = 1800;
+    });
+    expect(savedAt('a')).toBe(1800);
+    expect(result.current.positions.get('a')).toBe(1800);
+
+    await act(() => {
+      audio.changeSource('https://cdn.example/b.mp3');
+    });
+    rerender({ playing: episode('b'), feedUrl: FEED });
+    expect(savedAt('a')).toBe(1800);
+  });
+
+  it('updates saved state when seeking to the start or into the outro while paused', async () => {
+    const { result } = setup();
+    await act(() => audio.loadMetadata(3600));
+    await act(() => {
+      audio.playTo(500);
+      audio.pause();
+    });
+    expect(savedAt('a')).toBe(500);
+
+    await act(() => {
+      audio.currentTime = 0;
+    });
+    expect(savedAt('a')).toBeUndefined();
+    expect(result.current.positions.has('a')).toBe(false);
+
+    await act(() => {
+      audio.currentTime = 3590;
+    });
+    expect(savedAt('a')).toBeUndefined();
+    expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+    expect(result.current.played.has('a')).toBe(true);
+  });
+
+  it('ignores seeked events before metadata loads or during a reload', async () => {
+    seed([['a', 754]]);
+    setup();
+
+    await act(() => {
+      audio.currentTime = 100;
+    });
+    expect(savedAt('a')).toBe(754);
+
+    await act(() => audio.loadMetadata(3600));
+    expect(audio.currentTime).toBe(754);
+
+    await act(() => audio.changeSource('https://cdn.example/a.mp3'));
+    await act(() => {
+      audio.currentTime = 0;
+    });
+    expect(savedAt('a')).toBe(754);
+  });
+
   it('forgets an episode that played to the end', async () => {
     seed([
       ['a', 754],
@@ -350,6 +416,79 @@ describe('useResumePosition', () => {
       await act(() => result.current.setPlayed('b', false));
       expect(playedKeys()).toEqual([]);
       expect(result.current.played.size).toBe(0);
+    });
+
+    it('keeps a manual played mark on the loaded episode across pagehide and episode switch', async () => {
+      const { result, rerender } = setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => {
+        audio.playTo(200);
+        audio.pause();
+      });
+      expect(savedAt('a')).toBe(200);
+
+      await act(() => result.current.setPlayed('a', true));
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+
+      // Hiding the page or switching episodes without playing again must not
+      // resurrect the cleared position or undo the played mark.
+      await act(() => {
+        window.dispatchEvent(new Event('pagehide'));
+      });
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+
+      await act(() => {
+        audio.changeSource('https://cdn.example/b.mp3');
+      });
+      rerender({ playing: episode('b'), feedUrl: FEED });
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+      expect(result.current.played.has('a')).toBe(true);
+      expect(result.current.positions.has('a')).toBe(false);
+    });
+
+    it('marks the loaded episode unplayed again if resumed after manually marking it played', async () => {
+      const { result } = setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => {
+        audio.playTo(200);
+        audio.pause();
+      });
+
+      await act(() => result.current.setPlayed('a', true));
+      expect(playedKeys()).toEqual([episodeKey(FEED, 'a')]);
+      expect(savedAt('a')).toBeUndefined();
+
+      await act(async () => {
+        await audio.play();
+        audio.playTo(260);
+        audio.pause();
+      });
+      expect(playedKeys()).toEqual([]);
+      expect(savedAt('a')).toBe(260);
+      expect(result.current.played.has('a')).toBe(false);
+      expect(result.current.positions.get('a')).toBe(260);
+    });
+
+    it('keeps a manual unplayed mark when switching away from an episode paused in its outro', async () => {
+      const { result, rerender } = setup();
+      await act(() => audio.loadMetadata(3600));
+      await act(() => {
+        audio.playTo(3590);
+      });
+
+      await act(() => result.current.setPlayed('a', false));
+      expect(playedKeys()).toEqual([]);
+
+      await act(() => {
+        audio.changeSource('https://cdn.example/b.mp3');
+      });
+      rerender({ playing: episode('b'), feedUrl: FEED });
+      expect(playedKeys()).toEqual([]);
+      expect(savedAt('a')).toBeUndefined();
+      expect(result.current.played.has('a')).toBe(false);
     });
 
     it('marks nothing without a listed podcast or a guid', async () => {

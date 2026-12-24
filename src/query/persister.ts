@@ -9,7 +9,7 @@ import type {
 import { toPersistedEpisodes } from '../ui/appModel';
 import { IFeedItem } from '../ui/Result';
 import { parseStoredFeedDetails, parseStoredFeedItems } from '../utils/feed';
-import { parseStoredFeeds, toSecureHttpUrl } from '../utils/helpers';
+import { parseStoredFeeds, toSecureWebUrl } from '../utils/helpers';
 import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { renderableTopPodcasts } from './fetchPodcasts';
 import { QUERY_CACHE_KEY } from './queryClient';
@@ -81,7 +81,7 @@ function restoreFeedData(data: unknown): unknown {
 
   const resolved = isRecord(data.resolved) ? data.resolved : {};
   const collectionName = resolved.collectionName;
-  const artworkUrl = toSecureHttpUrl(resolved.artworkUrl);
+  const artworkUrl = toSecureWebUrl(resolved.artworkUrl);
 
   return {
     episodes: parseStoredFeedItems(data.episodes),

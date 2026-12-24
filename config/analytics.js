@@ -60,11 +60,21 @@ function escapeAttribute(value) {
 }
 
 /**
- * @param {string} host
- * @returns {string} The host with any trailing slash removed
+ * Escapes a value for interpolation into a single-quoted JavaScript string
+ * literal inside an inline `<script>` tag.
+ *
+ * @param {string} value
+ * @returns {string}
  */
-function normalizeHost(host) {
-  return host.replace(/\/+$/, '');
+function escapeJsString(value) {
+  return String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+    .replace(/</g, '\\u003c');
 }
 
 /**
@@ -86,11 +96,25 @@ function requireHost(name, host) {
     throw new Error(`${name} must be an absolute URL, got: ${host}`);
   }
 
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost') {
-    throw new Error(`${name} must use https (localhost excepted), got: ${host}`);
+  if (
+    parsed.protocol !== 'https:' &&
+    !(parsed.protocol === 'http:' && parsed.hostname === 'localhost')
+  ) {
+    throw new Error(`${name} must use https (http://localhost excepted), got: ${host}`);
   }
 
-  return normalizeHost(host);
+  if (
+    parsed.origin === 'null' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error(`${name} must be an origin, got: ${host}`);
+  }
+
+  return parsed.origin;
 }
 
 /**
@@ -128,7 +152,7 @@ function resolveAnalyticsConfig(env = process.env) {
 
   switch (provider) {
     case 'gtag': {
-      const measurementId = escapeAttribute(requireSiteId('PODR_ANALYTICS_SITE_ID', siteId));
+      const measurementId = requireSiteId('PODR_ANALYTICS_SITE_ID', siteId);
 
       return {
         provider,
@@ -139,7 +163,7 @@ function resolveAnalyticsConfig(env = process.env) {
           '  window.dataLayer = window.dataLayer || [];',
           '  function gtag(){dataLayer.push(arguments);}',
           "  gtag('js', new Date());",
-          `  gtag('config', '${measurementId}');`,
+          `  gtag('config', '${escapeJsString(measurementId)}');`,
           '</script>',
         ].join('\n    '),
       };
@@ -172,14 +196,15 @@ function resolveAnalyticsConfig(env = process.env) {
     }
 
     case 'goatcounter': {
-      const origin = escapeAttribute(requireHost('PODR_ANALYTICS_HOST', host));
+      const origin = requireHost('PODR_ANALYTICS_HOST', host);
+      const escapedOrigin = escapeAttribute(origin);
 
       return {
         provider,
-        origins: [normalizeHost(host)],
+        origins: [origin],
         // GoatCounter counts a pageview on load and needs no site id: the
         // endpoint it reports to identifies the site.
-        snippet: `<script data-goatcounter="${origin}/count" async src="${origin}/count.js"></script>`,
+        snippet: `<script data-goatcounter="${escapedOrigin}/count" async src="${escapedOrigin}/count.js"></script>`,
       };
     }
 

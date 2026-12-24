@@ -76,6 +76,10 @@ describe('upNext', () => {
         { ...entry('x'), title: { text: 'not a string' } },
         { ...entry('x'), audioUrl: 'javascript:alert(1)' },
         { ...entry('x'), audioUrl: 'data:audio/mp3;base64,AAAA' },
+        { ...entry('x'), audioUrl: '/relative/audio.mp3' },
+        { ...entry('x'), audioUrl: 'not-a-url' },
+        { ...entry('x', 'javascript:alert(1)'), audioUrl: 'https://cdn.example/x.mp3' },
+        { ...entry('x', '/relative/feed.xml'), audioUrl: 'https://cdn.example/x.mp3' },
         { ...entry('x'), audioUrl: `https://cdn.example/${'a'.repeat(3000)}.mp3` },
         good,
       ]);
@@ -94,6 +98,21 @@ describe('upNext', () => {
       ]);
 
       expect(item.audioUrl).toBe('https://cdn.example/a.mp3');
+      expect(item.artworkUrl).toBe('');
+      expect(item).not.toHaveProperty('largeArtworkUrl');
+    });
+
+    it('drops relative or scheme-less artwork URLs while keeping protocol-relative audio', () => {
+      const [item] = parseUpNext([
+        {
+          ...entry('b'),
+          audioUrl: '//cdn.example/b.mp3',
+          artworkUrl: '/relative/art.jpg',
+          largeArtworkUrl: 'not-a-url',
+        },
+      ]);
+
+      expect(item.audioUrl).toBe('https://cdn.example/b.mp3');
       expect(item.artworkUrl).toBe('');
       expect(item).not.toHaveProperty('largeArtworkUrl');
     });
