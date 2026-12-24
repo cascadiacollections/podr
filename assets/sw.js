@@ -322,6 +322,27 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Match same-origin app assets before DATA_HOSTS so self-hosted setups that
+  // proxy the API on the app's own hostname still serve precached bundles,
+  // /top-podcasts.json, and /site.webmanifest from their asset/shell caches
+  // instead of routing them through networkFirst into DATA_CACHE.
+  if (url.origin === self.location.origin) {
+    if (url.pathname === '/top-podcasts.json') {
+      event.respondWith(staleWhileRevalidate(request, DATA_CACHE, event));
+      return;
+    }
+
+    if (url.pathname === '/site.webmanifest') {
+      event.respondWith(staleWhileRevalidate(request, SHELL_CACHE, event));
+      return;
+    }
+
+    if (ASSET_PATTERN.test(url.pathname)) {
+      event.respondWith(staleWhileRevalidate(request, ASSET_CACHE, event));
+      return;
+    }
+  }
+
   if (DATA_HOSTS.includes(url.hostname)) {
     event.respondWith(networkFirst(request, DATA_CACHE, event));
     return;
@@ -333,17 +354,6 @@ self.addEventListener('fetch', event => {
   // took control - that is, from the second visit on. The page's own request is
   // governed by img-src instead, and the artwork hosts send long max-age
   // headers, so the HTTP cache keeps it for offline use.
-
-  if (url.origin === self.location.origin) {
-    if (url.pathname === '/top-podcasts.json') {
-      event.respondWith(staleWhileRevalidate(request, DATA_CACHE, event));
-      return;
-    }
-
-    if (ASSET_PATTERN.test(url.pathname)) {
-      event.respondWith(staleWhileRevalidate(request, ASSET_CACHE, event));
-    }
-  }
 });
 
 self.addEventListener('message', event => {
