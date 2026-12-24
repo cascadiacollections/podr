@@ -27,7 +27,14 @@ function resolveApiConfig(env = process.env) {
     );
   }
 
-  if (parsed.origin === 'null' || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+  if (
+    parsed.origin === 'null' ||
+    parsed.username ||
+    parsed.password ||
+    parsed.pathname !== '/' ||
+    parsed.search ||
+    parsed.hash
+  ) {
     throw new Error(`PODR_API_BASE_URL must be an origin, got: ${configuredUrl}`);
   }
 

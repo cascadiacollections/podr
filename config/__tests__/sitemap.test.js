@@ -37,6 +37,8 @@ describe('resolveSiteConfig', () => {
     'http://podr.example.org',
     'https://podrapp.com/sitemap.xml',
     'https://podrapp.com/?feed=1',
+    'https://user:pass@podrapp.com',
+    'https://user@podrapp.com',
     'ftp://localhost',
     'ws://localhost:9000',
     'wss://localhost:9000',

@@ -25,6 +25,8 @@ describe('resolveApiConfig', () => {
     'podr.example.org',
     'http://podr.example.org',
     'https://podr.example.org/api',
+    'https://user:pass@podr.example.org',
+    'https://user@podr.example.org',
     'ftp://localhost',
     'ws://localhost:8787',
     'wss://localhost:8787',
