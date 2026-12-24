@@ -8,6 +8,7 @@ import {
   HN_COLLECTION_SLUG,
   toFeed,
   toPersistedEpisodes,
+  withResolvedMetadata,
 } from '../appModel';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
@@ -107,4 +108,34 @@ describe('toFeed', () => {
       expect(toFeed(podcast(images), true).artworkUrl100).toBe('');
     }
   );
+});
+
+describe('withResolvedMetadata', () => {
+  test('preserves artistName and requires a web URL for resolved artwork', () => {
+    const feed = {
+      collectionName: 'Show',
+      feedUrl: 'https://podcasts.apple.com/us/podcast/show/id1',
+      artworkUrl100: '',
+      artworkUrl600: '',
+      artistName: 'Jane Host',
+    };
+
+    expect(
+      withResolvedMetadata(feed, {
+        feedUrl: 'https://show.example.com/rss',
+        artworkUrl: 'http://cdn.example.com/600.jpg',
+      })
+    ).toEqual({
+      ...feed,
+      artworkUrl100: 'https://cdn.example.com/600.jpg',
+      artworkUrl600: 'https://cdn.example.com/600.jpg',
+    });
+
+    expect(
+      withResolvedMetadata(feed, {
+        feedUrl: 'https://show.example.com/rss',
+        artworkUrl: '/relative-cover.jpg',
+      })
+    ).toBe(feed);
+  });
 });

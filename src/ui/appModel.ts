@@ -1,6 +1,6 @@
 import { IFeed, ITopPodcast } from '../utils/AppContext';
 import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedDetails } from '../utils/feed';
-import { IResolvedFeed } from '../utils/helpers';
+import { IResolvedFeed, toSecureWebUrl } from '../utils/helpers';
 import { IFeedItem } from './Result';
 
 export const OFFLINE_MESSAGE =
@@ -242,17 +242,18 @@ export const withResolvedMetadata = (feed: IFeed, resolved: IResolvedFeed): IFee
   }
 
   const collectionName = resolved.collectionName ?? feed.collectionName;
-  const artwork = resolved.artworkUrl ?? feed.artworkUrl100;
+  const resolvedArtwork = toSecureWebUrl(resolved.artworkUrl);
+  const artwork = resolvedArtwork || feed.artworkUrl100;
 
   if (collectionName === feed.collectionName && artwork === feed.artworkUrl100) {
     return feed;
   }
 
   return {
+    ...feed,
     collectionName,
-    feedUrl: feed.feedUrl,
     artworkUrl100: artwork,
-    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600,
+    artworkUrl600: resolvedArtwork || feed.artworkUrl600,
   };
 };
 
