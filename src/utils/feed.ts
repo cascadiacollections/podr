@@ -15,10 +15,10 @@ const EMPTY_ITEMS: readonly IFeedItem[] = Object.freeze([]);
 const MARKUP_PATTERN = /[<&]/;
 
 /**
- * Closing tags that separate blocks of text; they become spaces so adjacent
- * paragraphs do not run together once the markup is gone
+ * Opening and closing tags that separate blocks of text, plus line breaks.
+ * An opening tag also marks the boundary when HTML omits the previous end tag.
  */
-const BLOCK_BOUNDARY_PATTERN = /<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi;
+const BLOCK_BOUNDARY_PATTERN = /<(?:br|\/?(?:p|div|li|h[1-6]))(?=[\s/>])[^>]*>/gi;
 
 let descriptionParser: DOMParser | undefined;
 
