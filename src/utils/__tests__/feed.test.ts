@@ -59,6 +59,25 @@ describe('parseFeedResponse', () => {
     });
   });
 
+  it.each([undefined, '', 'unknown', 0, -1])(
+    'uses the episode duration when the enclosure duration is %p',
+    duration => {
+      const [item] = parseFeedResponse({
+        items: [{ ...serviceFeedResponse.items[0], duration: '42:15', enclosure: { duration } }],
+      });
+
+      expect(item.enclosure.duration).toBe(2535);
+    }
+  );
+
+  it('prefers a usable enclosure duration when both durations are present', () => {
+    const [item] = parseFeedResponse({
+      items: [{ ...serviceFeedResponse.items[0], duration: '42:15' }],
+    });
+
+    expect(item.enclosure.duration).toBe(1800);
+  });
+
   it('parses a bare array of items', () => {
     expect(parseFeedResponse(serviceFeedResponse.items)).toHaveLength(1);
   });
@@ -322,6 +341,16 @@ describe('toPlainText', () => {
     expect(toPlainText('<p>One</p><p>Two</p>line<br/>break')).toBe('One Two line break');
   });
 
+  test('separates text at opening block tags without splitting inline words', () => {
+    expect(toPlainText('Intro<p>First paragraph<p>Second <em>para</em>graph')).toBe(
+      'Intro First paragraph Second paragraph'
+    );
+  });
+
+  test('keeps opening block boundaries when an entity needs the document parser', () => {
+    expect(toPlainText('Intro<div>&rarr; Next</div>')).toBe('Intro → Next');
+  });
+
   test('leaves unknown references as written', () => {
     expect(toPlainText('a &unknown; b &#xZZ; c')).toBe('a &unknown; b &#xZZ; c');
   });
@@ -439,7 +468,7 @@ function domPlainText(value: string): string {
   let text = value;
 
   if (/[<&]/.test(text)) {
-    const blockBoundary = /<(?:br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi;
+    const blockBoundary = /<(?:br|\/?(?:p|div|li|h[1-6]))(?=[\s/>])[^>]*>/gi;
     text =
       new DOMParser().parseFromString(text.replace(blockBoundary, ' $&'), 'text/html').body
         .textContent ?? '';
