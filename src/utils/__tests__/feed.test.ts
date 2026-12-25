@@ -59,6 +59,25 @@ describe('parseFeedResponse', () => {
     });
   });
 
+  it.each([undefined, '', 'unknown', 0, -1])(
+    'uses the episode duration when the enclosure duration is %p',
+    duration => {
+      const [item] = parseFeedResponse({
+        items: [{ ...serviceFeedResponse.items[0], duration: '42:15', enclosure: { duration } }],
+      });
+
+      expect(item.enclosure.duration).toBe(2535);
+    }
+  );
+
+  it('prefers a usable enclosure duration when both durations are present', () => {
+    const [item] = parseFeedResponse({
+      items: [{ ...serviceFeedResponse.items[0], duration: '42:15' }],
+    });
+
+    expect(item.enclosure.duration).toBe(1800);
+  });
+
   it('parses a bare array of items', () => {
     expect(parseFeedResponse(serviceFeedResponse.items)).toHaveLength(1);
   });
