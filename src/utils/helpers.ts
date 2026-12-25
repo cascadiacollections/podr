@@ -328,10 +328,12 @@ export async function fetchPodcastDetail(
     throw new Error('Feed URL not found in podcast detail response');
   }
 
+  const artworkUrl = toSecureWebUrl(data.podcast?.artworkUrl600) || undefined;
+
   return {
     feedUrl,
     collectionName: data.podcast?.trackName,
-    artworkUrl: data.podcast?.artworkUrl600,
+    artworkUrl,
   };
 }
 

@@ -500,6 +500,46 @@ describe('helpers', () => {
     it('rejects an invalid feed URL', async () => {
       await expect(resolveFeed('')).rejects.toThrow('Invalid feed URL');
     });
+
+    it('upgrades HTTP artwork and drops non-web artwork from worker podcast details', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          podcast: {
+            trackName: 'The Daily',
+            feedUrl: 'https://feeds.example.com/the-daily.rss',
+            artworkUrl600: 'http://cdn.example.com/art.jpg',
+          },
+        }),
+      });
+
+      await expect(
+        resolveFeed('https://podcasts.apple.com/us/podcast/the-daily/id1200361736')
+      ).resolves.toEqual({
+        feedUrl: 'https://feeds.example.com/the-daily.rss',
+        collectionName: 'The Daily',
+        artworkUrl: 'https://cdn.example.com/art.jpg',
+      });
+
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          podcast: {
+            trackName: 'The Daily',
+            feedUrl: 'https://feeds.example.com/the-daily.rss',
+            artworkUrl600: '/relative/art.jpg',
+          },
+        }),
+      });
+
+      await expect(
+        resolveFeed('https://podcasts.apple.com/us/podcast/the-daily/id1200361736')
+      ).resolves.toEqual({
+        feedUrl: 'https://feeds.example.com/the-daily.rss',
+        collectionName: 'The Daily',
+        artworkUrl: undefined,
+      });
+    });
   });
 
   describe('resolveFeedUrl', () => {

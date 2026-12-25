@@ -8,6 +8,8 @@ import {
   HN_COLLECTION_SLUG,
   toFeed,
   toPersistedEpisodes,
+  withFeedDetails,
+  withResolvedMetadata,
 } from '../appModel';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
@@ -105,6 +107,61 @@ describe('toFeed', () => {
     (images: unknown) => {
       expect(toFeed(podcast(images), false).artworkUrl100).toBe('');
       expect(toFeed(podcast(images), true).artworkUrl100).toBe('');
+    }
+  );
+});
+
+describe('withResolvedMetadata', () => {
+  const legacyFeed = {
+    collectionName: 'https://podcasts.apple.com/us/podcast/show/id1',
+    feedUrl: 'https://podcasts.apple.com/us/podcast/show/id1',
+    artworkUrl100: '',
+    artworkUrl600: '',
+    artistName: 'Host',
+  };
+
+  test('upgrades HTTP artwork to HTTPS and preserves artistName', () => {
+    expect(
+      withResolvedMetadata(legacyFeed, {
+        feedUrl: 'https://example.com/feed.xml',
+        collectionName: 'Show',
+        artworkUrl: 'http://cdn.example.com/600.jpg',
+      })
+    ).toEqual({
+      collectionName: 'Show',
+      feedUrl: legacyFeed.feedUrl,
+      artworkUrl100: 'https://cdn.example.com/600.jpg',
+      artworkUrl600: 'https://cdn.example.com/600.jpg',
+      artistName: 'Host',
+    });
+  });
+
+  test.each(['javascript:alert(1)', '/relative/600.jpg', 'not-a-url'])(
+    'ignores non-web resolved artwork %s so feed details can still supply artwork',
+    (unsafeArtwork: string) => {
+      const resolved = withResolvedMetadata(legacyFeed, {
+        feedUrl: 'https://example.com/feed.xml',
+        collectionName: 'Show',
+        artworkUrl: unsafeArtwork,
+      });
+
+      expect(resolved).toEqual({
+        collectionName: 'Show',
+        feedUrl: legacyFeed.feedUrl,
+        artworkUrl100: '',
+        artworkUrl600: '',
+        artistName: 'Host',
+      });
+
+      const presented = withFeedDetails(resolved, {
+        title: 'Show',
+        author: '',
+        description: '',
+        image: 'https://cdn.example.com/rss-art.jpg',
+      });
+
+      expect(presented.artworkUrl100).toBe('https://cdn.example.com/rss-art.jpg');
+      expect(presented.artworkUrl600).toBe('https://cdn.example.com/rss-art.jpg');
     }
   );
 });
