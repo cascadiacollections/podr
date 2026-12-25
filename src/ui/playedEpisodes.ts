@@ -1,5 +1,5 @@
 import { getLocalStorage, isQuotaError, writeStoredJsonOnce } from '../utils/storage';
-import { END_MARGIN_SECONDS, movedEpisodeKey } from './resumePositions';
+import { finishedAt, movedEpisodeKey } from './resumePositions';
 
 /**
  * Which episodes the listener has finished, or marked as played, so their rows
@@ -77,15 +77,14 @@ const writeKeys = (storage: Storage, keys: ReadonlyArray<string>): void => {
 /**
  * Whether a position counts as having finished the episode: within the last
  * half minute of a known length, which is usually the outro, and the same
- * margin stops the player resuming there. It must also be past halfway, so
+ * margin stops the player resuming there. It must also reach halfway, so
  * stopping early in a trailer shorter than a minute does not count.
  */
 export const isFinished = (seconds: number, duration: number): boolean =>
   Number.isFinite(seconds) &&
   Number.isFinite(duration) &&
   duration > 0 &&
-  seconds >= duration - END_MARGIN_SECONDS &&
-  seconds >= duration / 2;
+  seconds >= finishedAt(duration);
 
 /**
  * Marks an episode as played (as its newest entry) or unplayed. Storage is

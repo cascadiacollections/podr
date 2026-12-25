@@ -40,13 +40,13 @@ export interface IEpisodeProgress {
  * Remembers where each episode was left, and plays it from there next time.
  *
  * Once the episode's metadata has loaded, a saved position is restored unless
- * it is in the last half minute or past the end. The position is then saved
- * every few seconds while it plays, and at once on pause, when the page is
- * hidden or closed, and when another episode replaces it. Finishing the
- * episode, or leaving it in its last half minute, marks it as played and
- * forgets the position; getting past the first seconds of a played episode
- * again makes it unplayed. Storage that is full, refused or missing only means
- * none of this is kept; playback carries on.
+ * it counts as finished. The position is then saved every few seconds while
+ * it plays, and at once on pause, when the page is hidden or closed, and when
+ * another episode replaces it. Reaching the end, or the last half minute once
+ * at least halfway through, marks it as played and forgets the position.
+ * Getting past the first seconds of a played episode again makes it unplayed.
+ * Storage that is full, refused or missing only means none of this is kept;
+ * playback carries on.
  * @param listedFeedUrl - The podcast whose episodes are listed, if any
  * @returns Where that podcast's episodes were left and which were played. Both
  *   are read again when the podcast changes and when a save changes what the

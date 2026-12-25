@@ -19,10 +19,14 @@ export const MAX_RESUME_ENTRIES = 200;
 export const MIN_RESUME_SECONDS = 10;
 
 /**
- * A position this close to the end counts as finished: what is left is
- * usually the outro, and resuming there would end the episode at once.
+ * The maximum end margin for a finished episode: what is left is usually
+ * the outro, and resuming there would end the episode at once.
  */
 export const END_MARGIN_SECONDS = 30;
+
+/** For a known duration, the point where progress counts as finished. */
+export const finishedAt = (duration: number): number =>
+  Math.max(duration - END_MARGIN_SECONDS, duration / 2);
 
 /** Writes per save, the first included, before a full disk is given up on */
 const MAX_WRITE_ATTEMPTS = 8;
@@ -117,7 +121,7 @@ const writeEntries = (storage: Storage, entries: ReadonlyArray<ResumeEntry>): vo
 export const isResumable = (seconds: number, duration: number): boolean =>
   Number.isFinite(seconds) &&
   seconds >= MIN_RESUME_SECONDS &&
-  (!Number.isFinite(duration) || duration <= 0 || seconds < duration - END_MARGIN_SECONDS);
+  (!Number.isFinite(duration) || duration <= 0 || seconds < finishedAt(duration));
 
 /** Where to resume an episode, or undefined to start it from the beginning */
 export const readResumePosition = (key: string, duration: number): number | undefined => {
@@ -129,7 +133,7 @@ export const readResumePosition = (key: string, duration: number): number | unde
 
 /**
  * Remembers where an episode was left, as its newest entry. A position that is
- * not worth resuming (the first seconds, the last half minute) forgets it.
+ * not worth resuming (the first seconds or a finished episode) forgets it.
  */
 export const saveResumePosition = (key: string, seconds: number, duration: number): void => {
   const storage = key ? getLocalStorage() : undefined;
