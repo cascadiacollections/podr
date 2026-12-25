@@ -321,7 +321,7 @@ function toFeedItem(
       pubDate,
       enclosure: {
         link,
-        duration: parseDuration(enclosure.duration ?? entry.duration),
+        duration: parseDuration(enclosure.duration) || parseDuration(entry.duration),
         ...(type ? { type } : {}),
         ...(isItemLink ? { isItemLink: true } : {}),
       },
