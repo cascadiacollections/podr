@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/preact';
 
 import { HN_CURATED_COLLECTION } from '../../data/hnPodcasts';
 import { HN_CURATED_SHOW_COUNT, HN_PROMO, HnPromoBanner } from '../HnPromoBanner';
+import { SleepTimerMenu } from '../SleepTimerMenu';
 
 /** Outside the Black Friday seasonal window so the HN banner is active. */
 const OUTSIDE_BF_WINDOW_MS = Date.parse('2026-12-15T20:00:00Z');
@@ -105,6 +106,27 @@ describe('HnPromoBanner', () => {
     expect(banner()).not.toBeInTheDocument();
     expect(localStorage.getItem(HN_PROMO.storageKey)).toBe('true');
     expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  test('ignores Escape already handled by an open disclosure panel', () => {
+    const { container } = render(
+      <div>
+        <input type="search" aria-label="Search podcasts" />
+        <HnPromoBanner showCount={24} onOpen={jest.fn()} />
+        <SleepTimerMenu choice="off" minutesLeft={0} onChoose={jest.fn()} />
+      </div>
+    );
+
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    const summary = container.querySelector('summary') as HTMLElement;
+    details.open = true;
+
+    fireEvent.keyDown(screen.getByRole('button', { name: '15 minutes' }), { key: 'Escape' });
+
+    expect(details.open).toBe(false);
+    expect(summary).toHaveFocus();
+    expect(banner()).toBeInTheDocument();
+    expect(localStorage.getItem(HN_PROMO.storageKey)).toBeNull();
   });
 
   test('previews via ?promo=hn even after dismissal, without persisting preview dismissal', () => {

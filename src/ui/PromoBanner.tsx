@@ -42,7 +42,7 @@ export function PromoBanner(): JSX.Element | null {
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
+      if (event.defaultPrevented || event.key !== 'Escape') {
         return;
       }
 

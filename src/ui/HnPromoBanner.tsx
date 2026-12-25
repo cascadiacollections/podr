@@ -80,7 +80,7 @@ export function HnPromoBanner({ showCount, onOpen }: IHnPromoBannerProps): JSX.E
     }
 
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') {
+      if (event.defaultPrevented || event.key !== 'Escape') {
         return;
       }
 
