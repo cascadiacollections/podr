@@ -8,6 +8,7 @@ import {
   IQueuedEpisode,
   MAX_UP_NEXT_ENTRIES,
   MAX_UP_NEXT_JSON_LENGTH,
+  moveFeedUpNext,
   moveInQueue,
   parseUpNext,
   readUpNext,
@@ -192,6 +193,25 @@ describe('upNext', () => {
     });
   });
 
+  const longQueue = (feedUrl: string): IQueuedEpisode[] =>
+    Array.from({ length: MAX_UP_NEXT_ENTRIES }, (_, i) => ({
+      ...entry(String(i), feedUrl),
+      audioUrl: `https://cdn.example/${i}.mp3?token=${'a'.repeat(1800)}`,
+      artworkUrl: `https://cdn.example/art.jpg?token=${'b'.repeat(1800)}`,
+    }));
+  const longFeedUrl = `https://feeds.example/show?token=${'c'.repeat(1800)}`;
+
+  describe('moveFeedUpNext', () => {
+    it('keeps the stored queue intact if a longer feed address makes it unreadable', () => {
+      const queue = longQueue(FEED);
+      writeUpNext(queue);
+      expect(readUpNext()).toEqual(queue);
+
+      expect(moveFeedUpNext(FEED, longFeedUrl)).toBe(false);
+      expect(readUpNext()).toEqual(queue);
+    });
+  });
+
   describe('writeUpNext', () => {
     const quotaError = (): DOMException => new DOMException('full', 'QuotaExceededError');
 
@@ -202,6 +222,17 @@ describe('upNext', () => {
 
       writeUpNext([]);
       expect(localStorage.getItem(UP_NEXT_KEY)).toBeNull();
+    });
+
+    it('keeps a readable prefix when the entire queue exceeds the read limit', () => {
+      const queue = longQueue(longFeedUrl);
+      expect(JSON.stringify(queue).length).toBeGreaterThan(MAX_UP_NEXT_JSON_LENGTH);
+
+      writeUpNext(queue);
+
+      const saved = readUpNext();
+      expect(saved.length).toBeGreaterThan(0);
+      expect(saved).toEqual(queue.slice(0, saved.length));
     });
 
     it('on a full disk keeps the front of the queue, which plays soonest', () => {

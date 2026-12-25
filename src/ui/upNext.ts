@@ -1,5 +1,5 @@
 import { toSecureHttpUrl } from '../utils/helpers';
-import { getLocalStorage, isQuotaError, writeStoredJsonOnce } from '../utils/storage';
+import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { INowPlaying } from './PlayerBar';
 import { episodeKey } from './resumePositions';
 
@@ -17,11 +17,7 @@ export const UP_NEXT_KEY = 'podr_up_next';
 /** Episodes the queue holds at most; adding more says the queue is full */
 export const MAX_UP_NEXT_ENTRIES = 50;
 
-/**
- * Stored text longer than this is not read at all. Fifty entries of long
- * titles and URLs come to well under half of it; anything bigger was not
- * written by this app.
- */
+/** Maximum serialized queue size, enforced when both reading and writing. */
 export const MAX_UP_NEXT_JSON_LENGTH = 256 * 1024;
 
 /** A title longer than this is cut, so one odd feed cannot fill the storage */
@@ -148,10 +144,10 @@ export const readUpNext = (): IQueuedEpisode[] => {
 };
 
 /**
- * Stores the queue. An empty one is removed. A full disk keeps the first half
- * and tries again, down to the next episode alone: the end of the queue is
- * the furthest off. Any other failure, or a disk too full even for that,
- * leaves storage as it was; the queue still works until the page closes.
+ * Stores the queue. An empty one is removed. If the queue exceeds the read
+ * limit or the disk is full, keep the first half and try again, down to the
+ * next episode alone. If even that does not fit, leave storage unchanged;
+ * the queue still works until the page closes.
  */
 export const writeUpNext = (queue: ReadonlyArray<IQueuedEpisode>): void => {
   const storage = getLocalStorage();
@@ -173,15 +169,22 @@ export const writeUpNext = (queue: ReadonlyArray<IQueuedEpisode>): void => {
 
   for (let attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt++) {
     try {
-      storage.setItem(UP_NEXT_KEY, JSON.stringify(kept));
-      return;
-    } catch (error) {
-      if (!isQuotaError(error) || kept.length <= 1) {
+      const json = JSON.stringify(kept);
+      if (json.length <= MAX_UP_NEXT_JSON_LENGTH) {
+        storage.setItem(UP_NEXT_KEY, json);
         return;
       }
-
-      kept = kept.slice(0, Math.floor(kept.length / 2));
+    } catch (error) {
+      if (!isQuotaError(error)) {
+        return;
+      }
     }
+
+    if (kept.length <= 1) {
+      return;
+    }
+
+    kept = kept.slice(0, Math.floor(kept.length / 2));
   }
 };
 
@@ -292,5 +295,19 @@ export const moveFeedUpNext = (from: string, to: string): boolean => {
   const queue = storage ? readUpNext() : [];
   const moved = moveFeedInQueue(queue, from, to);
 
-  return !storage || moved === queue || writeStoredJsonOnce(storage, UP_NEXT_KEY, moved);
+  if (!storage || moved === queue) {
+    return true;
+  }
+
+  try {
+    const json = JSON.stringify(moved);
+    if (json.length > MAX_UP_NEXT_JSON_LENGTH) {
+      return false;
+    }
+
+    storage.setItem(UP_NEXT_KEY, json);
+    return true;
+  } catch {
+    return false;
+  }
 };
