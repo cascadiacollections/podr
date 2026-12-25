@@ -85,6 +85,17 @@ describe('resumePositions', () => {
     expect(readResumePosition(key('a'), Number.NaN)).toBe(590);
   });
 
+  it('resumes a short episode before halfway, but not once it counts as played', () => {
+    const trailer = key('trailer');
+
+    saveResumePosition(trailer, 11, 24);
+    expect(readResumePosition(trailer, 24)).toBe(11);
+
+    saveResumePosition(trailer, 12, 24);
+    expect(readResumePosition(trailer, 24)).toBeUndefined();
+    expect(stored()).toEqual([]);
+  });
+
   it('forgets an episode saved near its start or end, or cleared', () => {
     saveResumePosition(key('a'), 300, 3600);
     saveResumePosition(key('b'), 300, 3600);
