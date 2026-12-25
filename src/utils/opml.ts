@@ -83,9 +83,10 @@ export function downloadOpml(filename: string, title: string, feeds: readonly IF
   const xml = buildOpmlXml(title, feeds);
   const blob = new Blob([xml], { type: 'text/x-opml;charset=utf-8' });
   const objectUrl = URL.createObjectURL(blob);
-  const normalizedFilename = filename.trim().endsWith('.opml')
-    ? filename.trim()
-    : `${filename.trim() || 'podcasts'}.opml`;
+  const trimmedFilename = filename.trim() || 'podcasts';
+  const normalizedFilename = trimmedFilename.toLowerCase().endsWith('.opml')
+    ? trimmedFilename
+    : `${trimmedFilename}.opml`;
 
   const anchor = document.createElement('a');
   anchor.href = objectUrl;
