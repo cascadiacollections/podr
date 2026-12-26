@@ -18,7 +18,7 @@ const MARKUP_PATTERN = /[<&]/;
  * Opening and closing tags that separate blocks of text, plus line breaks.
  * An opening tag also marks the boundary when HTML omits the previous end tag.
  */
-const BLOCK_BOUNDARY_PATTERN = /<(?:br|\/?(?:p|div|li|h[1-6]))(?=[\s/>])[^>]*>/gi;
+const BLOCK_BOUNDARY_PATTERN = /<(?:br|\/?(?:p|div|li|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
 
 let descriptionParser: DOMParser | undefined;
 

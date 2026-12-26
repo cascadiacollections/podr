@@ -347,6 +347,10 @@ describe('toPlainText', () => {
     );
   });
 
+  test('separates quoted show notes from surrounding text', () => {
+    expect(toPlainText('Intro<blockquote>Quote</blockquote>Outro')).toBe('Intro Quote Outro');
+  });
+
   test('keeps opening block boundaries when an entity needs the document parser', () => {
     expect(toPlainText('Intro<div>&rarr; Next</div>')).toBe('Intro → Next');
   });
@@ -468,7 +472,7 @@ function domPlainText(value: string): string {
   let text = value;
 
   if (/[<&]/.test(text)) {
-    const blockBoundary = /<(?:br|\/?(?:p|div|li|h[1-6]))(?=[\s/>])[^>]*>/gi;
+    const blockBoundary = /<(?:br|\/?(?:p|div|li|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
     text =
       new DOMParser().parseFromString(text.replace(blockBoundary, ' $&'), 'text/html').body
         .textContent ?? '';
