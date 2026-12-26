@@ -13,29 +13,24 @@ const ALL_CATEGORIES = 'All' as const;
 
 type ShareState = 'idle' | 'copied' | 'failed';
 
-const shareCollection = (title: string, url: string): Promise<ShareState> => {
-  const copyFallback = (): Promise<ShareState> => {
-    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
-      return Promise.resolve('failed');
-    }
-
-    return navigator.clipboard.writeText(url).then(
-      () => 'copied',
-      () => 'failed'
-    );
-  };
-
+const shareCollection = async (title: string, url: string): Promise<ShareState> => {
   if (typeof navigator.share === 'function') {
-    return navigator.share({ title, url }).then(
-      () => 'idle',
-      (error: unknown) =>
-        (error as { readonly name?: unknown } | null)?.name === 'AbortError'
-          ? 'idle'
-          : copyFallback()
-    );
+    try {
+      await navigator.share({ title, url });
+      return 'idle';
+    } catch (error: unknown) {
+      if ((error as { readonly name?: unknown } | null)?.name === 'AbortError') {
+        return 'idle';
+      }
+    }
   }
 
-  return copyFallback();
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
 };
 
 function hnCommentUrl(commentId: number): string {
@@ -190,11 +185,18 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
   onToggleFavorite,
 }: IHnCuratedViewProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const shareRequestRef = useRef(0);
   const [selectedCategory, setSelectedCategory] = useState<string>(ALL_CATEGORIES);
   const [statusMessage, setStatusMessage] = useState('');
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
+    shareRequestRef.current += 1;
+    setStatusMessage('');
+
+    return () => {
+      shareRequestRef.current += 1;
+    };
   }, [collection.slug]);
 
   useEffect(() => {
@@ -234,8 +236,12 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
   );
 
   const handleShare = useCallback(() => {
+    const requestId = ++shareRequestRef.current;
     void shareCollection('Best Podcasts of 2026 — Hacker News · Podr', window.location.href).then(
       result => {
+        if (shareRequestRef.current !== requestId) {
+          return;
+        }
         if (result === 'copied') {
           setStatusMessage('Link copied');
         } else if (result === 'failed') {
@@ -246,6 +252,7 @@ export const HnCuratedView: FunctionComponent<IHnCuratedViewProps> = ({
   }, []);
 
   const handleExportOpml = useCallback(() => {
+    shareRequestRef.current += 1;
     const feeds = visiblePodcasts.map(({ podcast }) => podcast);
     const isFiltered = selectedCategory !== ALL_CATEGORIES;
     const slug = isFiltered
