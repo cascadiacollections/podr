@@ -54,7 +54,7 @@ const DATA_CACHE_MAX_ENTRIES = 100;
  */
 const ASSET_PATTERN = /\.(?:js|css|woff2?|ttf|png|svg|ico|webp)$/i;
 
-const AUDIO_PATTERN = /\.(?:mp3|m4a|aac|ogg|opus|wav|mp4|m4v)(?:$|\?)/i;
+const AUDIO_PATTERN = /\.(?:mp3|m4a|aac|ogg|opus|wav|mp4|m4v|webm)(?:$|\?)/i;
 
 self.addEventListener('install', event => {
   event.waitUntil(
