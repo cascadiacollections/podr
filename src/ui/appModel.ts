@@ -1,6 +1,6 @@
 import { IFeed, ITopPodcast } from '../utils/AppContext';
 import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedDetails } from '../utils/feed';
-import { IResolvedFeed } from '../utils/helpers';
+import { IResolvedFeed, toSecureWebUrl } from '../utils/helpers';
 import { IFeedItem } from './Result';
 
 export const OFFLINE_MESSAGE =
@@ -224,37 +224,31 @@ const getTopPodcastArtwork = (podcast: ITopPodcast, preferSmall: boolean): strin
 };
 
 /**
- * Whether a feed is missing the metadata the UI needs to present it.
- *
- * Builds before the card redesign saved favorites with the Apple Podcasts URL as
- * the name and no artwork at all, which renders as a broken image labelled with a
- * URL. Resolving the feed supplies both, so those entries can be repaired in place.
- */
-const needsMetadata = (feed: IFeed): boolean =>
-  !feed.artworkUrl100 || /^https?:\/\//i.test(feed.collectionName);
-
-/**
  * Fills in a feed's missing name and artwork from a resolution result, keeping
  * `feedUrl` so the entry's identity - and its place in the library - is unchanged.
  * Returns the original feed when there is nothing to repair.
  */
 export const withResolvedMetadata = (feed: IFeed, resolved: IResolvedFeed): IFeed => {
-  if (!needsMetadata(feed)) {
-    return feed;
-  }
+  const needsName = !feed.collectionName || HTTP_URL_PATTERN.test(feed.collectionName);
+  const collectionName =
+    needsName && resolved.collectionName ? resolved.collectionName : feed.collectionName;
+  const artworkUrl = toSecureWebUrl(resolved.artworkUrl);
+  const artworkUrl100 = feed.artworkUrl100 || artworkUrl;
+  const artworkUrl600 = feed.artworkUrl600 || artworkUrl;
 
-  const collectionName = resolved.collectionName ?? feed.collectionName;
-  const artwork = resolved.artworkUrl ?? feed.artworkUrl100;
-
-  if (collectionName === feed.collectionName && artwork === feed.artworkUrl100) {
+  if (
+    collectionName === feed.collectionName &&
+    artworkUrl100 === feed.artworkUrl100 &&
+    artworkUrl600 === feed.artworkUrl600
+  ) {
     return feed;
   }
 
   return {
+    ...feed,
     collectionName,
-    feedUrl: feed.feedUrl,
-    artworkUrl100: artwork,
-    artworkUrl600: resolved.artworkUrl ?? feed.artworkUrl600,
+    artworkUrl100,
+    artworkUrl600,
   };
 };
 
