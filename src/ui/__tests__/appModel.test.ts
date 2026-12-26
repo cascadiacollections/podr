@@ -9,6 +9,7 @@ import {
   toFeed,
   toPersistedEpisodes,
   withFeedDetails,
+  withResolvedMetadata,
 } from '../appModel';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
@@ -56,6 +57,69 @@ describe('withFeedDetails', () => {
   test('keeps the existing large image and returns the original feed', () => {
     const completeFeed = { ...feed, artworkUrl600: 'https://example.com/large.jpg' };
     expect(withFeedDetails(completeFeed, details)).toBe(completeFeed);
+  });
+});
+
+describe('withResolvedMetadata', () => {
+  const baseFeed = {
+    collectionName: 'Example Podcast',
+    feedUrl: 'https://podcasts.apple.com/us/podcast/example/id123',
+    artworkUrl100: 'https://example.com/thumbnail.jpg',
+    artworkUrl600: '',
+    artistName: 'Example Maker',
+  };
+
+  test('fills missing large artwork without dropping artistName or overwriting valid fields', () => {
+    const resolved = {
+      feedUrl: 'https://example.com/feed.rss',
+      collectionName: 'Resolved Name',
+      artworkUrl: 'http://example.com/cover-600.jpg',
+    };
+
+    expect(withResolvedMetadata(baseFeed, resolved)).toEqual({
+      ...baseFeed,
+      artworkUrl600: 'https://example.com/cover-600.jpg',
+    });
+  });
+
+  test('preserves artistName when repairing a legacy URL title and missing artwork', () => {
+    const legacy = {
+      collectionName: 'https://podcasts.apple.com/us/podcast/example/id123',
+      feedUrl: 'https://podcasts.apple.com/us/podcast/example/id123',
+      artworkUrl100: '',
+      artworkUrl600: '',
+      artistName: 'Example Maker',
+    };
+    const resolved = {
+      feedUrl: 'https://example.com/feed.rss',
+      collectionName: 'The Example Show',
+      artworkUrl: 'https://example.com/cover-600.jpg',
+    };
+
+    expect(withResolvedMetadata(legacy, resolved)).toEqual({
+      ...legacy,
+      collectionName: 'The Example Show',
+      artworkUrl100: 'https://example.com/cover-600.jpg',
+      artworkUrl600: 'https://example.com/cover-600.jpg',
+    });
+  });
+
+  test('fills an empty collectionName and ignores non-web resolved artwork', () => {
+    const unnamed = {
+      ...baseFeed,
+      collectionName: '',
+      artworkUrl600: 'https://example.com/large.jpg',
+    };
+    const resolved = {
+      feedUrl: 'https://example.com/feed.rss',
+      collectionName: 'Named Show',
+      artworkUrl: 'javascript:alert(1)',
+    };
+
+    expect(withResolvedMetadata(unnamed, resolved)).toEqual({
+      ...unnamed,
+      collectionName: 'Named Show',
+    });
   });
 });
 
