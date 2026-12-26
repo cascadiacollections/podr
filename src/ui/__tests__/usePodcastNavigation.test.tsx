@@ -117,4 +117,37 @@ describe('usePodcastNavigation', () => {
 
     expect(selectedFeed.value).toBeNull();
   });
+
+  it('scrolls to the top when leaving a podcast to browse for search results', async () => {
+    const feeds = signal<ReadonlyArray<IFeed>>([FEED]);
+    const selectedFeed = signal<IFeed | null>(null);
+    const selectedCollection = signal<ICollectionSlug | null>(null);
+    const browseScrollRef = { current: 0 };
+    const scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    Object.defineProperty(window, 'scrollY', { value: 900, configurable: true });
+
+    try {
+      const { result } = renderHook(() =>
+        usePodcastNavigation(feeds, selectedFeed, selectedCollection, browseScrollRef)
+      );
+
+      await act(() => {
+        result.current.openPodcast(FEED);
+      });
+      expect(browseScrollRef.current).toBe(900);
+      scrollToSpy.mockClear();
+
+      await act(() => {
+        result.current.leaveToBrowse();
+      });
+
+      await waitFor(() => {
+        expect(selectedFeed.value).toBeNull();
+      });
+      expect(scrollToSpy).toHaveBeenCalledWith({ top: 0, behavior: 'auto' });
+    } finally {
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    }
+  });
 });

@@ -125,6 +125,7 @@ export const usePodcastNavigation = (
 
   const leaveToBrowse = useCallback(() => {
     if (selectedFeed.value && !selectedCollection.value) {
+      browseScrollRef.current = 0;
       closePodcast();
       return;
     }
@@ -135,7 +136,7 @@ export const usePodcastNavigation = (
       selectedCollection.value = null;
       scrollToPosition(0);
     }
-  }, [closePodcast, selectedCollection, selectedFeed]);
+  }, [browseScrollRef, closePodcast, selectedCollection, selectedFeed]);
 
   useEffect(() => {
     const resolveLinkedFeed = (feedUrl: string): IFeed =>
