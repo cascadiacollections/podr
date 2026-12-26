@@ -138,11 +138,13 @@ export const withFeedDetails = (feed: IFeed, details: IFeedDetails): IFeed => {
   const needsName = !feed.collectionName || HTTP_URL_PATTERN.test(feed.collectionName);
   const collectionName = needsName && details.title ? details.title : feed.collectionName;
   const artworkUrl100 = feed.artworkUrl100 || details.image;
+  const artworkUrl600 = feed.artworkUrl600 || details.image;
   const artistName = feed.artistName || details.author || undefined;
 
   if (
     collectionName === feed.collectionName &&
     artworkUrl100 === feed.artworkUrl100 &&
+    artworkUrl600 === feed.artworkUrl600 &&
     artistName === feed.artistName
   ) {
     return feed;
@@ -152,7 +154,7 @@ export const withFeedDetails = (feed: IFeed, details: IFeedDetails): IFeed => {
     ...feed,
     collectionName,
     artworkUrl100,
-    artworkUrl600: feed.artworkUrl600 || details.image,
+    artworkUrl600,
     artistName,
   };
 };
