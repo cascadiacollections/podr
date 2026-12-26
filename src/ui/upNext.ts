@@ -53,8 +53,10 @@ const readUrl = (value: unknown): string | undefined => {
   return WEB_URL_PATTERN.test(secured) ? secured : undefined;
 };
 
+const truncateTitle = (title: string): string => title.slice(0, MAX_TITLE_LENGTH);
+
 const cutTitle = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value.slice(0, MAX_TITLE_LENGTH) : undefined;
+  typeof value === 'string' ? truncateTitle(value) : undefined;
 
 /**
  * One stored entry, or undefined when it is not one this app could play: the
@@ -165,7 +167,12 @@ export const writeUpNext = (queue: ReadonlyArray<IQueuedEpisode>): void => {
     return;
   }
 
-  let kept = queue.slice(0, MAX_UP_NEXT_ENTRIES);
+  // Bound titles before measuring the stored size, not just when reading them back.
+  let kept = queue.slice(0, MAX_UP_NEXT_ENTRIES).map(entry => ({
+    ...entry,
+    title: truncateTitle(entry.title),
+    podcastName: truncateTitle(entry.podcastName),
+  }));
 
   for (let attempt = 1; attempt <= MAX_WRITE_ATTEMPTS; attempt++) {
     try {
