@@ -224,6 +224,19 @@ describe('upNext', () => {
       expect(localStorage.getItem(UP_NEXT_KEY)).toBeNull();
     });
 
+    it('trims episode and podcast titles before applying the storage budget', () => {
+      const title = 't'.repeat(MAX_UP_NEXT_JSON_LENGTH);
+      const podcastName = 'p'.repeat(1000);
+      const first = { ...entry('a'), title, podcastName };
+      const second = entry('b');
+
+      writeUpNext([first, second]);
+
+      const expected = [{ ...first, title: 't'.repeat(300), podcastName: 'p'.repeat(300) }, second];
+      expect(readUpNext()).toEqual(expected);
+      expect(stored()).toEqual(expected);
+    });
+
     it('keeps a readable prefix when the entire queue exceeds the read limit', () => {
       const queue = longQueue(longFeedUrl);
       expect(JSON.stringify(queue).length).toBeGreaterThan(MAX_UP_NEXT_JSON_LENGTH);
