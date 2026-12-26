@@ -1,5 +1,5 @@
 import { ITopPodcast } from '../../utils/AppContext';
-import { parseFeedResponse } from '../../utils/feed';
+import { EMPTY_FEED_DETAILS, parseFeedResponse } from '../../utils/feed';
 import {
   describeSearchStatus,
   getCollectionUrl,
@@ -8,6 +8,7 @@ import {
   HN_COLLECTION_SLUG,
   toFeed,
   toPersistedEpisodes,
+  withFeedDetails,
 } from '../appModel';
 
 const base = { active: true, fetching: false, failed: false, term: 'radiolab', count: undefined };
@@ -36,6 +37,25 @@ describe('describeSearchStatus', () => {
 
   test('reports a failed search', () => {
     expect(describeSearchStatus({ ...base, failed: true })).toMatch(/^Search failed/);
+  });
+});
+
+describe('withFeedDetails', () => {
+  const feed = {
+    collectionName: 'Example Podcast',
+    feedUrl: 'https://example.com/feed.rss',
+    artworkUrl100: 'https://example.com/thumbnail.jpg',
+    artworkUrl600: '',
+  };
+  const details = { ...EMPTY_FEED_DETAILS, image: 'https://example.com/cover.jpg' };
+
+  test('uses feed artwork when only the large image is missing', () => {
+    expect(withFeedDetails(feed, details)).toEqual({ ...feed, artworkUrl600: details.image });
+  });
+
+  test('keeps the existing large image and returns the original feed', () => {
+    const completeFeed = { ...feed, artworkUrl600: 'https://example.com/large.jpg' };
+    expect(withFeedDetails(completeFeed, details)).toBe(completeFeed);
   });
 });
 
