@@ -49,6 +49,11 @@ export const usePodcastNavigation = (
 
   const openCollection = useCallback(
     (slug: ICollectionSlug) => {
+      if (!selectedFeed.value && selectedCollection.value === slug) {
+        scrollToPosition(0);
+        return;
+      }
+
       if (!selectedFeed.value && !selectedCollection.value) {
         browseScrollRef.current = window.scrollY;
       }
@@ -133,6 +138,16 @@ export const usePodcastNavigation = (
   }, [closePodcast, selectedCollection, selectedFeed]);
 
   useEffect(() => {
+    const resolveLinkedFeed = (feedUrl: string): IFeed =>
+      selectedFeed.value?.feedUrl === feedUrl
+        ? selectedFeed.value
+        : (feeds.value.find((feed: IFeed) => feed.feedUrl === feedUrl) ?? {
+            collectionName: '',
+            feedUrl,
+            artworkUrl100: '',
+            artworkUrl600: '',
+          });
+
     const restoredFeed = getHistoryFeed(window.history.state);
     const restoredCollection = getHistoryCollection(window.history.state);
     const linkedFeedUrl = restoredFeed ? null : getLinkedFeedUrl();
@@ -142,12 +157,7 @@ export const usePodcastNavigation = (
       selectedCollection.value = linkedCollection;
       selectedFeed.value = restoredFeed;
     } else if (linkedFeedUrl) {
-      const linked: IFeed = feeds.value.find((feed: IFeed) => feed.feedUrl === linkedFeedUrl) ?? {
-        collectionName: '',
-        feedUrl: linkedFeedUrl,
-        artworkUrl100: '',
-        artworkUrl600: '',
-      };
+      const linked = resolveLinkedFeed(linkedFeedUrl);
 
       const initialState: IPodcastHistoryState = linkedCollection
         ? { podrFeed: linked, podrCollection: linkedCollection }
@@ -165,13 +175,18 @@ export const usePodcastNavigation = (
     }
 
     const onPopState = (event: PopStateEvent): void => {
-      const feed = getHistoryFeed(event.state);
+      const stateFeed = getHistoryFeed(event.state);
+      const urlFeed = stateFeed ? null : getLinkedFeedUrl();
+      const feed = stateFeed ?? (urlFeed ? resolveLinkedFeed(urlFeed) : null);
       const collection = getHistoryCollection(event.state) ?? getLinkedCollection();
 
       if (feed) {
+        const sameView = selectedFeed.value === feed && selectedCollection.value === collection;
         selectedCollection.value = collection;
         selectedFeed.value = feed;
-        scrollToPosition(0);
+        if (!sameView) {
+          scrollToPosition(0);
+        }
       } else if (collection) {
         selectedFeed.value = null;
         selectedCollection.value = collection;
