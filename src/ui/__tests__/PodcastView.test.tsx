@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { IFeed } from '../../utils/AppContext';
 import { EMPTY_FEED_DETAILS } from '../../utils/feed';
@@ -121,5 +121,105 @@ describe('PodcastView', () => {
   test('offers no mark button when played state cannot be kept', () => {
     renderView({ isLoading: false, episodes: ONE_EPISODE });
     expect(screen.queryByRole('button', { name: /^Mark / })).toBeNull();
+  });
+
+  test('falls back to clipboard when navigator.share rejects with null', async () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown): void => {
+      unhandled.push(reason);
+    };
+
+    process.on('unhandledRejection', onUnhandled);
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: jest.fn().mockRejectedValue(null),
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      renderView({ isLoading: false, episodes: ONE_EPISODE });
+      fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(window.location.href);
+        expect(screen.getByText('Link copied')).toBeInTheDocument();
+      });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+      Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  test('ignores a stale share completion after switching to another podcast', async () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+    let resolveCopy!: () => void;
+    const writeText = jest.fn(
+      () =>
+        new Promise<void>(resolve => {
+          resolveCopy = resolve;
+        })
+    );
+
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      const { rerender } = render(
+        <PodcastView
+          feed={FEED}
+          details={EMPTY_FEED_DETAILS}
+          episodes={ONE_EPISODE}
+          isLoading={false}
+          isFavorite={false}
+          onBack={jest.fn()}
+          onToggleFavorite={jest.fn()}
+          onPlay={jest.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Share/ }));
+
+      rerender(
+        <PodcastView
+          feed={{ ...FEED, collectionName: 'Second Show', feedUrl: 'https://example.com/two.xml' }}
+          details={EMPTY_FEED_DETAILS}
+          episodes={ONE_EPISODE}
+          isLoading={false}
+          isFavorite={false}
+          onBack={jest.fn()}
+          onToggleFavorite={jest.fn()}
+          onPlay={jest.fn()}
+        />
+      );
+
+      await act(async () => {
+        resolveCopy();
+        await Promise.resolve();
+      });
+
+      expect(screen.queryByText('Link copied')).toBeNull();
+    } finally {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
   });
 });

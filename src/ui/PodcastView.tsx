@@ -32,7 +32,7 @@ const sharePodcast = async (title: string, url: string): Promise<ShareState> => 
       return 'idle';
     } catch (error: unknown) {
       // Dismissing the share sheet is a choice, not a failure
-      if ((error as Error).name === 'AbortError') {
+      if ((error as { readonly name?: unknown } | null)?.name === 'AbortError') {
         return 'idle';
       }
     }
@@ -100,6 +100,7 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   onPlay,
 }: IPodcastViewProps) => {
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const shareRequestRef = useRef(0);
   const [shareState, setShareState] = useState<ShareState>('idle');
   // Said when an episode is marked, since the ✓ only changes colour
   const [playedAnnouncement, setPlayedAnnouncement] = useState('');
@@ -129,8 +130,13 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
   const artwork = toSecureHttpUrl(feed.artworkUrl600) || toSecureHttpUrl(feed.artworkUrl100);
 
   const handleShare = useCallback(() => {
+    const requestId = ++shareRequestRef.current;
     // The address bar already carries the podcast, via ?feed=
-    void sharePodcast(name, window.location.href).then(setShareState);
+    void sharePodcast(name, window.location.href).then((nextState: ShareState) => {
+      if (shareRequestRef.current === requestId) {
+        setShareState(nextState);
+      }
+    });
   }, [name]);
 
   useEffect(() => {
@@ -144,8 +150,13 @@ export const PodcastView: FunctionComponent<IPodcastViewProps> = ({
 
   // A new podcast starts without the last one's confirmations
   useEffect(() => {
+    shareRequestRef.current += 1;
     setShareState('idle');
     setPlayedAnnouncement('');
+
+    return () => {
+      shareRequestRef.current += 1;
+    };
   }, [feed.feedUrl]);
 
   return (
