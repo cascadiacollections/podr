@@ -251,4 +251,18 @@ describe('service worker data cache', () => {
     const offlineApi = await sw.dispatch('fetch', { request: get(apiFeed) });
     expect(offlineApi.ok).toBe(true);
   });
+
+  it('leaves .webm video enclosures to the browser instead of caching them in DATA_CACHE', async () => {
+    const sw = loadWorker({ apiHost: 'podr.test' });
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    const webmUrl = 'https://podr.test/episodes/video-1.webm';
+    const response = await sw.dispatch('fetch', { request: get(webmUrl) });
+
+    // Unhandled fetch requests resolve to undefined (browser handles them directly)
+    expect(response).toBeUndefined();
+    const data = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-data-'))?.[1];
+    expect(data?.has(webmUrl) ?? false).toBe(false);
+  });
 });
