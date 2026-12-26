@@ -303,14 +303,15 @@ function toFeedItem(
   const pubDate = toText(entry.pubDate);
   // Only web URLs are playable. javascript:, relative paths, and other non-web
   // values never reach the player.
-  const enclosureLink = toText(enclosure.link);
-  const link = toWebUrl(enclosureLink || toText(entry.link));
+  const rawEnclosureLink = toText(enclosure.link);
+  const enclosureLink = toWebUrl(rawEnclosureLink);
+  const link = enclosureLink || toWebUrl(toText(entry.link));
   const isItemLink = Boolean(link && (!enclosureLink || enclosure.isItemLink === true));
   const type = isItemLink ? '' : toText(enclosure.type).trim().slice(0, 255);
   const identity = rawTitle || pubDate ? `${rawTitle}-${pubDate}` : '';
   const baseGuid = toText(entry.guid) || link || identity || `item-${index}`;
   const guid = usedGuids.has(baseGuid)
-    ? repeatGuid(baseGuid, toText(enclosure.link) || pubDate || rawTitle, usedGuids)
+    ? repeatGuid(baseGuid, rawEnclosureLink || pubDate || rawTitle, usedGuids)
     : baseGuid;
   usedGuids.add(guid);
 
