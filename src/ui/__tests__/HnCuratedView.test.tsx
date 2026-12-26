@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 
 import { IHnCuratedCollection } from '../../data/hnPodcasts';
 import * as opml from '../../utils/opml';
@@ -212,5 +212,163 @@ describe('HnCuratedView', () => {
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('Could not copy the link');
     });
+  });
+
+  test('falls back to clipboard when navigator.share throws synchronously', async () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+    const writeText = jest.fn().mockResolvedValue(undefined);
+
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: jest.fn(() => {
+        throw new Error('Share blocked');
+      }),
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      render(
+        <HnCuratedView
+          collection={SAMPLE_COLLECTION}
+          favoriteUrls={EMPTY_FAVORITES}
+          lastOpenedUrl=""
+          onBack={jest.fn()}
+          onOpen={jest.fn()}
+          onToggleFavorite={jest.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Share list/i }));
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(window.location.href);
+        expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+      });
+    } finally {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  test('ignores a stale share completion after exporting OPML', async () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+    const downloadSpy = jest.spyOn(opml, 'downloadOpml').mockImplementation(() => undefined);
+    let resolveCopy!: () => void;
+    const writeText = jest.fn(
+      () =>
+        new Promise<void>(resolve => {
+          resolveCopy = resolve;
+        })
+    );
+
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      render(
+        <HnCuratedView
+          collection={SAMPLE_COLLECTION}
+          favoriteUrls={EMPTY_FAVORITES}
+          lastOpenedUrl=""
+          onBack={jest.fn()}
+          onOpen={jest.fn()}
+          onToggleFavorite={jest.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Share list/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Export OPML \(2\)/i }));
+
+      expect(screen.getByRole('status')).toHaveTextContent('Exported 2 shows to OPML');
+
+      await act(async () => {
+        resolveCopy();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Exported 2 shows to OPML');
+    } finally {
+      downloadSpy.mockRestore();
+      Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
+  });
+
+  test('ignores a stale share rejection when a newer share succeeds first', async () => {
+    const originalShare = navigator.share;
+    const originalClipboard = navigator.clipboard;
+    let rejectFirst!: (reason: Error) => void;
+    let resolveSecond!: () => void;
+    const writeText = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_resolve, reject) => {
+            rejectFirst = reject;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>(resolve => {
+            resolveSecond = resolve;
+          })
+      );
+
+    Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    try {
+      render(
+        <HnCuratedView
+          collection={SAMPLE_COLLECTION}
+          favoriteUrls={EMPTY_FAVORITES}
+          lastOpenedUrl=""
+          onBack={jest.fn()}
+          onOpen={jest.fn()}
+          onToggleFavorite={jest.fn()}
+        />
+      );
+
+      const shareButton = screen.getByRole('button', { name: /Share list/i });
+      fireEvent.click(shareButton);
+      fireEvent.click(shareButton);
+
+      await act(async () => {
+        resolveSecond();
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+
+      await act(async () => {
+        rejectFirst(new Error('Stale failure'));
+        await Promise.resolve();
+      });
+
+      expect(screen.getByRole('status')).toHaveTextContent('Link copied');
+    } finally {
+      Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: originalClipboard,
+      });
+    }
   });
 });
