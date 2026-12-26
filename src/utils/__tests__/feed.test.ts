@@ -125,6 +125,24 @@ describe('parseFeedResponse', () => {
     expect(item.pubDate).toBe('');
   });
 
+  it('uses the episode page when the enclosure URL is relative', () => {
+    const [item] = parseFeedResponse({
+      items: [
+        {
+          title: 'Trailer',
+          link: 'http://example.com/trailer',
+          enclosure: { link: '/audio/trailer.mp4', type: 'video/mp4' },
+        },
+      ],
+    });
+
+    expect(item.enclosure).toEqual({
+      link: 'https://example.com/trailer',
+      duration: 0,
+      isItemLink: true,
+    });
+  });
+
   it('falls back to a placeholder title and a positional guid', () => {
     const [item] = parseFeedResponse({ items: [{}] });
 
