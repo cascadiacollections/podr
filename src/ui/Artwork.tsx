@@ -15,6 +15,17 @@ export interface IArtworkProps {
 }
 
 /**
+ * Encodes characters that break the HTML `srcset` candidate list grammar
+ * (ASCII whitespace splits a URL from its descriptor, and leading/trailing
+ * commas are consumed as candidate delimiters), while preserving interior
+ * commas used in CDN transform paths.
+ */
+const toSrcSetUrl = (url: string): string =>
+  url
+    .replace(/[\t\n\f\r ]/g, encodeURIComponent)
+    .replace(/^,+|,+$/g, (commas: string) => '%2C'.repeat(commas.length));
+
+/**
  * Podcast artwork, or a sized stand-in when the feed has none.
  * The stand-in keeps the card, hero, and player from showing a broken image.
  */
@@ -43,7 +54,11 @@ export const Artwork: FunctionComponent<IArtworkProps> = ({
     <img
       className={className}
       src={shown}
-      srcSet={artwork && artworkLarge ? `${artwork} 1x, ${artworkLarge} 2x` : undefined}
+      srcSet={
+        artwork && artworkLarge
+          ? `${toSrcSetUrl(artwork)} 1x, ${toSrcSetUrl(artworkLarge)} 2x`
+          : undefined
+      }
       width={width}
       height={height}
       alt=""
