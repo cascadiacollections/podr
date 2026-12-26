@@ -54,46 +54,34 @@ export function usePodcastSearchQuery(term: string): UseQueryResult<ISearchData,
 }
 
 /**
- * Debounces a string. The first value is returned immediately; later values
- * wait, so the field can be controlled without a request per keystroke.
- */
-export function useDebouncedValue(value: string, delay: number): string {
-  const [debounced, setDebounced] = useState(value);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(value), delay);
-    return () => window.clearTimeout(timer);
-  }, [value, delay]);
-
-  return debounced;
-}
-
-/**
- * The term the search query should use.
- * Typing is debounced. Submitting the form applies the term immediately,
- * which is also how a short or empty field clears the results.
+ * The term the search query should use. Typing is debounced against the last
+ * applied term. Submitting applies the term immediately, which is also how a
+ * short or empty field clears the results.
  */
 export function useSearchTerm(query: Signal<string>) {
-  // The debounced term is `query.value`. Memoizing that read keeps the first string.
+  // Memoizing the signal read keeps the first string.
   'use no memo';
 
-  const [submitted, setSubmitted] = useState<string | null>(null);
   const raw = query.value;
-  const debounced = useDebouncedValue(raw, APP_CONFIG.PERFORMANCE.DEBOUNCE_MS);
+  const [term, setTerm] = useState(raw);
 
   useEffect(() => {
-    if (submitted !== null && raw !== submitted) {
-      setSubmitted(null);
-    }
-  }, [raw, submitted]);
+    const timer = window.setTimeout(() => {
+      // The field may have changed before this effect's cleanup ran.
+      if (query.peek() === raw) {
+        setTerm(raw);
+      }
+    }, APP_CONFIG.PERFORMANCE.DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query, raw]);
 
   const submit = useCallback(
-    (term: string) => {
-      query.value = term;
-      setSubmitted(term);
+    (next: string) => {
+      query.value = next;
+      setTerm(next);
     },
     [query]
   );
 
-  return { term: submitted ?? debounced, submit };
+  return { term, submit };
 }

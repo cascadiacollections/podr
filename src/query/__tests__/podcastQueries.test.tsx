@@ -269,7 +269,7 @@ describe('podcast queries', () => {
     expect(restored.getQueryData(['top-podcasts'])).toEqual(chart);
   });
 
-  test('debounces typing and applies a submit immediately', async () => {
+  test('debounces typing against the last applied term, including an immediate submit', async () => {
     jest.useFakeTimers();
     const query = signal('');
 
@@ -299,6 +299,16 @@ describe('podcast queries', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'submit' }));
     expect(screen.getByTestId('term').textContent).toBe('now');
+
+    await act(() => {
+      query.value = 'next';
+    });
+    expect(screen.getByTestId('term').textContent).toBe('now');
+
+    await act(() => {
+      jest.advanceTimersByTime(APP_CONFIG.PERFORMANCE.DEBOUNCE_MS);
+    });
+    expect(screen.getByTestId('term').textContent).toBe('next');
   });
 
   test('does not refetch an open feed when the window regains focus', async () => {
