@@ -160,4 +160,26 @@ describe('PodcastCard', () => {
 
     expect(artwork()?.getAttribute('srcset')).toContain('new-600.jpg');
   });
+
+  it('encodes whitespace and trailing commas in srcset URLs while preserving interior commas', () => {
+    render(
+      <PodcastCard
+        feed={{
+          ...FEED,
+          artworkUrl100: 'https://cdn.example.com/My Show/w_100,f_auto/cover,',
+          artworkUrl600: 'https://cdn.example.com/My Show/w_600,f_auto/cover,',
+        }}
+        onOpen={jest.fn()}
+        onToggleFavorite={jest.fn()}
+        isFavorite={false}
+      />
+    );
+
+    const artwork = screen.getByRole('button', { name: FEED.collectionName }).querySelector('img');
+
+    expect(artwork).toHaveAttribute(
+      'srcset',
+      'https://cdn.example.com/My%20Show/w_100,f_auto/cover%2C 1x, https://cdn.example.com/My%20Show/w_600,f_auto/cover%2C 2x'
+    );
+  });
 });
