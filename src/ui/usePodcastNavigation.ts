@@ -23,6 +23,17 @@ export interface IPodcastNavigation {
   readonly showBrowse: () => void;
 }
 
+function toLinkedFeed(feedUrl: string, feeds: ReadonlyArray<IFeed>): IFeed {
+  return (
+    feeds.find((feed: IFeed) => feed.feedUrl === feedUrl) ?? {
+      collectionName: '',
+      feedUrl,
+      artworkUrl100: '',
+      artworkUrl600: '',
+    }
+  );
+}
+
 /**
  * Moves between the browse grid, curated collections (`?collection=`), and one
  * podcast (`?feed=`), using the browser history so Back, Forward, reload, and
@@ -49,6 +60,11 @@ export const usePodcastNavigation = (
 
   const openCollection = useCallback(
     (slug: ICollectionSlug) => {
+      if (!selectedFeed.value && selectedCollection.value === slug) {
+        scrollToPosition(0);
+        return;
+      }
+
       if (!selectedFeed.value && !selectedCollection.value) {
         browseScrollRef.current = window.scrollY;
       }
@@ -142,12 +158,7 @@ export const usePodcastNavigation = (
       selectedCollection.value = linkedCollection;
       selectedFeed.value = restoredFeed;
     } else if (linkedFeedUrl) {
-      const linked: IFeed = feeds.value.find((feed: IFeed) => feed.feedUrl === linkedFeedUrl) ?? {
-        collectionName: '',
-        feedUrl: linkedFeedUrl,
-        artworkUrl100: '',
-        artworkUrl600: '',
-      };
+      const linked = toLinkedFeed(linkedFeedUrl, feeds.value);
 
       const initialState: IPodcastHistoryState = linkedCollection
         ? { podrFeed: linked, podrCollection: linkedCollection }
@@ -165,7 +176,10 @@ export const usePodcastNavigation = (
     }
 
     const onPopState = (event: PopStateEvent): void => {
-      const feed = getHistoryFeed(event.state);
+      const linkedFeedUrl = getLinkedFeedUrl();
+      const feed =
+        getHistoryFeed(event.state) ??
+        (linkedFeedUrl ? toLinkedFeed(linkedFeedUrl, feeds.value) : null);
       const collection = getHistoryCollection(event.state) ?? getLinkedCollection();
 
       if (feed) {
