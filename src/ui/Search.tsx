@@ -111,7 +111,7 @@ export const Search: FunctionComponent<ISearchProps> = ({
    */
   const handleKeyDown = useCallback(
     (event: TargetedKeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter' && !disabled) {
+      if (event.key === 'Enter' && !disabled && !event.isComposing && !event.defaultPrevented) {
         event.preventDefault();
         executeSearch(event.currentTarget.value);
       }
