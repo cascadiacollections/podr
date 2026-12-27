@@ -174,7 +174,8 @@ export const useMediaSession = (
     }
 
     const stateEvents = ['play', 'pause', 'emptied'] as const;
-    const positionEvents = ['durationchange', 'ratechange', 'seeked'] as const;
+    // The system scrubber can drift while playback buffers without pausing.
+    const positionEvents = ['durationchange', 'ratechange', 'seeked', 'playing'] as const;
 
     for (const type of stateEvents) {
       audio.addEventListener(type, updatePlaybackState);
