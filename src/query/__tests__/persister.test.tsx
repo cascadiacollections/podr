@@ -18,6 +18,7 @@ import { isQuotaError } from '../../utils/storage';
 import {
   createPodrQueryPersister,
   MAX_SAVE_ATTEMPTS,
+  parsePersistedClient,
   serializePersistedClient,
   shrinkPersistedClient,
   trimPersistedQueryData,
@@ -190,6 +191,22 @@ describe('the persisted query cache', () => {
     });
     return restored.getQueryData(key) as { resolved: Record<string, unknown> } | undefined;
   };
+
+  test('clamps future timestamps and drops non-finite timestamps when restoring', () => {
+    const now = 1_700_000_000_000;
+    const clientWith = (timestamp: unknown) =>
+      parsePersistedClient(
+        { buster: QUERY_CACHE_BUSTER, timestamp, clientState: { queries: [] } },
+        now
+      );
+
+    expect(clientWith(now - 5_000).timestamp).toBe(now - 5_000);
+    expect(clientWith(now + QUERY_GC_TIME * 10).timestamp).toBe(now);
+    expect(clientWith(Infinity).timestamp).toBe(0);
+    expect(clientWith(-Infinity).timestamp).toBe(0);
+    expect(clientWith(NaN).timestamp).toBe(0);
+    expect(clientWith('later').timestamp).toBe(0);
+  });
 
   test('a restored feed keeps the podcast name and artwork it was saved with', async () => {
     const data = await restoreFeedResolvedAs({
