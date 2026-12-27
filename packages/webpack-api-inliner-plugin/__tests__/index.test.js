@@ -198,4 +198,24 @@ describe('ApiInlinerPlugin fetch retries', () => {
     expect(global.fetch).toHaveBeenCalledTimes(2);
     expect(data).toEqual({ ok: true });
   });
+
+  it('cancels unread error response bodies before retrying or failing', async () => {
+    const cancel503 = jest.fn(async () => undefined);
+    const cancel404 = jest.fn(async () => undefined);
+    let attempts = 0;
+    global.fetch = jest.fn(async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return { ok: false, status: 503, body: { cancel: cancel503 } };
+      }
+      return { ok: false, status: 404, body: { cancel: cancel404 } };
+    });
+
+    const data = await runFetch();
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(cancel503).toHaveBeenCalledTimes(1);
+    expect(cancel404).toHaveBeenCalledTimes(1);
+    expect(data).toEqual({ fallback: true });
+  });
 });

@@ -338,6 +338,7 @@ export {}; // This file is a module
         };
         // Function to attempt the fetch with retries
         const fetchWithRetry = async (retriesLeft) => {
+            var _a;
             let response;
             try {
                 // Create a fresh timeout per attempt so a timed-out signal does not
@@ -357,6 +358,14 @@ export {}; // This file is a module
             // Handle HTTP error responses outside the network-error catch so 4xx
             // errors fail immediately rather than being retried as network errors.
             if (!response.ok) {
+                if (typeof ((_a = response.body) === null || _a === void 0 ? void 0 : _a.cancel) === 'function') {
+                    try {
+                        await response.body.cancel();
+                    }
+                    catch {
+                        // Preserve the HTTP status error if canceling the body fails.
+                    }
+                }
                 const error = new Error(`HTTP request failed with status code ${response.status}`);
                 // Retry on 5xx errors if we have retries left
                 if (response.status >= 500 && retriesLeft > 0) {
