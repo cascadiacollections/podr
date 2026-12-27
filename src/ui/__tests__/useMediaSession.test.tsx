@@ -183,6 +183,27 @@ describe('useMediaSession', () => {
     expect(session.setPositionState).toHaveBeenLastCalledWith();
   });
 
+  it('resyncs the lock-screen scrubber when playback resumes after buffering', () => {
+    const session = installSession();
+    const audio = createFakeAudio('https://a.example/1.mp3');
+    audio.setDuration(600);
+
+    renderHook(() => useMediaSession({ current: audio }, episode));
+
+    run(session, 'play');
+    audio.playTo(120);
+    audio.dispatchEvent(new Event('waiting'));
+
+    // Recovering from a stall fires `playing` without another `play` event.
+    audio.dispatchEvent(new Event('playing'));
+
+    expect(session.setPositionState).toHaveBeenLastCalledWith({
+      duration: 600,
+      playbackRate: 1,
+      position: 120,
+    });
+  });
+
   it('reports the playback speed with the position, and follows a change of speed', async () => {
     const session = installSession();
     const audio = createFakeAudio('https://a.example/1.mp3');
