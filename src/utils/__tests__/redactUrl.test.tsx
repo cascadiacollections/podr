@@ -58,12 +58,21 @@ describe('redactUrl', () => {
       'https://feeds.example.com/listener/0f8fad5b-d9cb-469f-a165-70867728950e/feed',
       'https://feeds.example.com/listener/…/feed',
     ],
+    [
+      `  https://me:pw@cdn.example.com/feeds/${SECRET}.rss?token=${SECRET}#frag`,
+      'https://cdn.example.com/feeds/….rss?…',
+    ],
+    [
+      `//me:pw@cdn.example.com/feeds/${SECRET}.rss?token=${SECRET}#frag`,
+      '//cdn.example.com/feeds/….rss?…',
+    ],
   ])('%s → %s', (input, expected) => {
     expect(redactUrl(input)).toBe(expected);
   });
 
   test('leaves something that is not a web address as it is', () => {
     expect(redactUrl('episode-42')).toBe('episode-42');
+    expect(redactUrl('//')).toBe('//');
     expect(redactUrl('')).toBe('');
   });
 });

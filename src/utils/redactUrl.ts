@@ -29,19 +29,23 @@ function redactSegment(segment: string): string {
  * @returns The address without its credentials
  */
 export function redactUrl(value: string): string {
-  if (!value || !/^https?:\/\//i.test(value)) {
+  const trimmed = value.trim();
+  const isProtocolRelative = trimmed.startsWith('//');
+
+  if (!trimmed || (!isProtocolRelative && !/^https?:\/\//i.test(trimmed))) {
     return value;
   }
 
   let url: URL;
 
   try {
-    url = new URL(value);
+    url = new URL(isProtocolRelative ? `https:${trimmed}` : trimmed);
   } catch {
     return value;
   }
 
   const path = url.pathname.split('/').map(redactSegment).join('/');
+  const prefix = isProtocolRelative ? '//' : `${url.protocol}//`;
 
-  return `${url.protocol}//${url.host}${path}${url.search ? '?…' : ''}`;
+  return `${prefix}${url.host}${path}${url.search ? '?…' : ''}`;
 }
