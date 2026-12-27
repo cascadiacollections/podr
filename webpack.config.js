@@ -250,7 +250,7 @@ function createWebpackConfig({ production }) {
             variableName: 'PODR_TOP_PODCASTS', // Keep the same variable name for backward compatibility
             // Specify the TypeScript type for this data
             typeReference:
-              '{ feed: { entry: ReadonlyArray<import("../src/ui/AppFunctional").ITopPodcast> } }',
+              '{ feed: { entry: ReadonlyArray<import("../src/utils/AppContext").ITopPodcast> } }',
           },
         ],
       }),
