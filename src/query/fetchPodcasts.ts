@@ -145,7 +145,7 @@ export async function fetchPodcastSearch(
   }
 
   const json = (await response.json()) as ISearchResponse;
-  const results = json?.results ?? [];
+  const results = Array.isArray(json?.results) ? json.results : [];
   const feeds: IFeed[] = [];
   // The catalog can list one feed under two entries, and the HTTPS upgrade
   // makes http and https copies one address. Cards are keyed by it.
