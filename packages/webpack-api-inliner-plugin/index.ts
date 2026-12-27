@@ -421,6 +421,14 @@ export {}; // This file is a module
       // Handle HTTP error responses outside the network-error catch so 4xx
       // errors fail immediately rather than being retried as network errors.
       if (!response.ok) {
+        if (typeof response.body?.cancel === 'function') {
+          try {
+            await response.body.cancel();
+          } catch {
+            // Preserve the HTTP status error if canceling the body fails.
+          }
+        }
+
         const error = new Error(`HTTP request failed with status code ${response.status}`);
 
         // Retry on 5xx errors if we have retries left
