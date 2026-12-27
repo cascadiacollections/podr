@@ -110,6 +110,36 @@ describe('episode row queue menu', () => {
     );
     expect(screen.queryByRole('button', { name: /Queue options for No audio/ })).toBeNull();
   });
+
+  it('resets an open queue menu when the episode becomes current and returns later', () => {
+    const onClick = jest.fn();
+    const onQueue = jest.fn();
+    const { rerender } = render(
+      <ol>
+        <Result result={item('a')} onClick={onClick} onQueue={onQueue} />
+      </ol>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Queue options for Episode a' }));
+    expect(screen.getByRole('button', { name: 'Play next: Episode a' })).toBeVisible();
+
+    rerender(
+      <ol>
+        <Result result={item('a')} onClick={onClick} onQueue={onQueue} isCurrent />
+      </ol>
+    );
+    expect(screen.queryByRole('button', { name: /Queue options/ })).toBeNull();
+
+    rerender(
+      <ol>
+        <Result result={item('a')} onClick={onClick} onQueue={onQueue} isCurrent={false} />
+      </ol>
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Queue options for Episode a' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Play next: Episode a' })).toBeNull();
+  });
 });
 
 describe('PlayerBar with episodes queued', () => {

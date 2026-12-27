@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
-import { useCallback, useId, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 
 import { isResumable } from './resumePositions';
 import { isVideoEnclosure } from './videoEnclosure';
@@ -404,6 +404,14 @@ export const Result: FunctionComponent<IResultProps> = memo(
     const showPlayed = isPlayed && !isCurrent && isPlayable;
     const canMark = Boolean(onTogglePlayed) && isPlayable && !isCurrent;
     const canQueue = Boolean(onQueue) && isPlayable && !isCurrent;
+
+    // Close the queue actions when queueing becomes unavailable so they do not
+    // reopen unexpectedly if the row becomes queueable again later.
+    useEffect(() => {
+      if (!canQueue) {
+        setQueueOpen(false);
+      }
+    }, [canQueue]);
     const showQueued = isQueued && canQueue;
     const video = enclosure && isVideoEnclosure(enclosure);
     const hasMeta = Boolean(
