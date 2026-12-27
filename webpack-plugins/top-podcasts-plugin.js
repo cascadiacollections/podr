@@ -80,13 +80,16 @@ class TopPodcastsPlugin {
         // Hook into the HTML generation process
         hooks.beforeEmit.tapAsync('TopPodcastsPlugin', (data, callback) => {
           const variableData = this.data || this.options.fallbackData;
-          const scriptContent = `window.${this.options.variableName} = ${JSON.stringify(variableData)};`;
+          // Escape `<` so `</script>` or `<!--` inside API data cannot break out
+          // of the inline script element.
+          const inlineJson = (JSON.stringify(variableData) ?? 'undefined').replace(/</g, '\\u003c');
+          const scriptContent = `window.${this.options.variableName} = ${inlineJson};`;
 
           // Create a script tag with the data
           const scriptTag = `<script>${scriptContent}</script>`;
 
-          // Inject the script tag before the closing head tag
-          data.html = data.html.replace('</head>', `${scriptTag}\n</head>`);
+          // Inject via a replacement function so `$&`, `$'` and `$$` stay literal.
+          data.html = data.html.replace('</head>', () => `${scriptTag}\n</head>`);
 
           callback(null, data);
         });
@@ -102,6 +105,7 @@ class TopPodcastsPlugin {
 
           // Handle HTTP status code errors
           if (res.statusCode < 200 || res.statusCode >= 300) {
+            res.resume();
             reject(new Error(`HTTP request failed with status code ${res.statusCode}`));
             return;
           }
