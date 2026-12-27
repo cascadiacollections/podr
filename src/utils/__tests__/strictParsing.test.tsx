@@ -100,4 +100,23 @@ describe('publication dates', () => {
       '2006-01-02T15:04:05.000Z'
     );
   });
+
+  test('keeps date-only ISO dates on the same local calendar day', () => {
+    const parsed = parsePubDate('2026-01-01');
+    expect(parsed?.getFullYear()).toBe(2026);
+    expect(parsed?.getMonth()).toBe(0);
+    expect(parsed?.getDate()).toBe(1);
+    expect(parsed?.getTime()).toBe(new Date(2026, 0, 1).getTime());
+
+    const formatted = formatPubDate('2026-01-01', now);
+    expect(formatted).not.toMatch(/2025/);
+    expect(formatted).toMatch(/Jan\s+1|1\s+Jan/);
+  });
+
+  test('preserves four-digit years before 100 for date-only ISO dates', () => {
+    const parsed = parsePubDate('0050-03-04');
+    expect(parsed?.getFullYear()).toBe(50);
+    expect(parsed?.getMonth()).toBe(2);
+    expect(parsed?.getDate()).toBe(4);
+  });
 });
