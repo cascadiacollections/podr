@@ -124,21 +124,15 @@ describe('sleep timer control', () => {
     expect(onChooseSleep).not.toHaveBeenCalled();
   });
 
-  it('closes when pressed outside', async () => {
+  it('closes on an outside press even before the toggle event', () => {
     const { details } = renderBar();
 
-    await act(() => {
-      details.open = true;
-      details.dispatchEvent(new Event('toggle'));
-    });
-    await act(() => {
-      fireEvent.pointerDown(screen.getByRole('button', { name: '60 minutes' }));
-    });
+    // Native details changes `open` before dispatching the queued toggle event.
+    details.open = true;
+    fireEvent.pointerDown(screen.getByRole('button', { name: '60 minutes' }));
     expect(details.open).toBe(true);
 
-    await act(() => {
-      fireEvent.pointerDown(document.body);
-    });
+    fireEvent.pointerDown(document.body);
     expect(details.open).toBe(false);
   });
 

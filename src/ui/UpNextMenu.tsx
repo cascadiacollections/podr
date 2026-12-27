@@ -88,7 +88,7 @@ export const UpNextMenu = ({
   onMove,
   onClear,
 }: IUpNextMenuProps): JSX.Element => {
-  const { detailsRef, toggleRef, onToggle, close } = usePanelDisclosure();
+  const { detailsRef, toggleRef, close } = usePanelDisclosure();
   const headingRef = useRef<HTMLParagraphElement>(null);
   const buttonsRef = useRef(new Map<string, HTMLButtonElement>());
   const focusRef = useRef<FocusTarget | null>(null);
@@ -151,12 +151,7 @@ export const UpNextMenu = ({
   };
 
   return (
-    <details
-      ref={detailsRef}
-      className="player-bar__queue"
-      name="player-bar-panel"
-      onToggle={onToggle}
-    >
+    <details ref={detailsRef} className="player-bar__queue" name="player-bar-panel">
       <summary
         ref={toggleRef}
         className={`player-bar__sleep-toggle${count > 0 ? ' player-bar__sleep-toggle--on' : ''}`}

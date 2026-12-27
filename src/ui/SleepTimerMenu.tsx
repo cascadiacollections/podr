@@ -61,15 +61,10 @@ export const SleepTimerMenu = ({
   minutesLeft,
   onChoose,
 }: ISleepTimerMenuProps): JSX.Element => {
-  const { detailsRef, toggleRef, onToggle, close } = usePanelDisclosure();
+  const { detailsRef, toggleRef, close } = usePanelDisclosure();
 
   return (
-    <details
-      ref={detailsRef}
-      className="player-bar__sleep"
-      name="player-bar-panel"
-      onToggle={onToggle}
-    >
+    <details ref={detailsRef} className="player-bar__sleep" name="player-bar-panel">
       <summary
         ref={toggleRef}
         className={`player-bar__sleep-toggle${choice === 'off' ? '' : ' player-bar__sleep-toggle--on'}`}
