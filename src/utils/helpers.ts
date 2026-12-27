@@ -255,15 +255,16 @@ export async function fetchApplePodcastsFeedUrl(
       throw new Error(`Apple Podcasts lookup failed with status: ${response.status}`);
     }
 
-    const data = await response.json();
+    const data: unknown = await response.json();
+    const results = isRecord(data) && Array.isArray(data.results) ? data.results : [];
 
-    if (!data.results || data.results.length === 0) {
+    if (results.length === 0) {
       throw new Error('No podcast found for the given ID');
     }
 
-    const feedUrl = data.results[0]?.feedUrl;
+    const feedUrl = isRecord(results[0]) ? results[0].feedUrl : undefined;
 
-    if (!feedUrl) {
+    if (typeof feedUrl !== 'string' || !feedUrl.trim()) {
       throw new Error('Feed URL not found in Apple Podcasts response');
     }
 
@@ -289,17 +290,6 @@ export interface IResolvedFeed {
 }
 
 /**
- * Shape of the Podr worker's podcast detail response
- */
-interface IPodcastDetailResponse {
-  readonly podcast?: {
-    readonly trackName?: string;
-    readonly feedUrl?: string;
-    readonly artworkUrl600?: string;
-  };
-}
-
-/**
  * Resolves an Apple Podcasts ID through the Podr worker.
  *
  * Preferred over calling the iTunes lookup API from the browser: the worker sends
@@ -321,17 +311,18 @@ export async function fetchPodcastDetail(
     throw new Error(`Podcast lookup failed with status: ${response.status}`);
   }
 
-  const data: IPodcastDetailResponse = await response.json();
-  const feedUrl = data?.podcast?.feedUrl;
+  const data: unknown = await response.json();
+  const podcast = isRecord(data) && isRecord(data.podcast) ? data.podcast : undefined;
+  const feedUrl = podcast?.feedUrl;
 
-  if (!feedUrl) {
+  if (typeof feedUrl !== 'string' || !feedUrl.trim()) {
     throw new Error('Feed URL not found in podcast detail response');
   }
 
   return {
     feedUrl,
-    collectionName: data.podcast?.trackName,
-    artworkUrl: data.podcast?.artworkUrl600,
+    collectionName: typeof podcast?.trackName === 'string' ? podcast.trackName : undefined,
+    artworkUrl: typeof podcast?.artworkUrl600 === 'string' ? podcast.artworkUrl600 : undefined,
   };
 }
 

@@ -199,6 +199,18 @@ describe('fetchPodcastSearch', () => {
     await expect(fetchPodcastSearch('abc', 5, signal())).rejects.toMatchObject({ status: 429 });
     await expect(fetchPodcastSearch('abc', 5, signal())).resolves.toEqual([]);
   });
+
+  test.each([
+    ['null', null],
+    ['an object', { results: {} }],
+    ['a number', { results: 42 }],
+    ['a string', { results: 'nope' }],
+    ['a boolean', { results: true }],
+  ])('a search response with non-array results (%s) is an empty list', async (_label, body) => {
+    fetchMock.mockReturnValueOnce(okJson(body));
+
+    await expect(fetchPodcastSearch('abc', 5, signal())).resolves.toEqual([]);
+  });
 });
 
 describe('fetchPodcastFeed', () => {
