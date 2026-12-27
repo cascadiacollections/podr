@@ -50,4 +50,41 @@ describe('Search component', () => {
 
     expect(querySignal.value).toBe('serial');
   });
+
+  test('ignores Enter during IME composition or after another handler prevented it', () => {
+    const onSearch = jest.fn();
+
+    render(<Search onSearch={onSearch} />);
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'podcasts' } });
+
+    const composingEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    input.dispatchEvent(composingEnter);
+    expect(onSearch).not.toHaveBeenCalled();
+    expect(composingEnter.defaultPrevented).toBe(false);
+
+    const handledEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    handledEnter.preventDefault();
+    input.dispatchEvent(handledEnter);
+    expect(onSearch).not.toHaveBeenCalled();
+
+    const normalEnter = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(normalEnter);
+    expect(onSearch).toHaveBeenCalledTimes(1);
+    expect(onSearch).toHaveBeenCalledWith('podcasts');
+    expect(normalEnter.defaultPrevented).toBe(true);
+  });
 });
