@@ -153,13 +153,15 @@ export const useMediaSession = (
         details => {
           const time = details.seekTime;
 
-          if (time === undefined) {
+          if (time === undefined || !Number.isFinite(time) || !hasEpisode(audio)) {
             return;
           }
 
           // fastSeek trades accuracy for speed while a scrubber is being dragged
-          if (details.fastSeek && typeof audio.fastSeek === 'function' && hasEpisode(audio)) {
-            audio.fastSeek(time);
+          if (details.fastSeek && typeof audio.fastSeek === 'function') {
+            const duration = audio.duration;
+            const end = Number.isFinite(duration) ? duration : Number.POSITIVE_INFINITY;
+            audio.fastSeek(Math.min(Math.max(0, time), end));
           } else {
             seekTo(audio, time);
           }
