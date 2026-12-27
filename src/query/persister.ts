@@ -190,7 +190,11 @@ export function parsePersistedClient(value: unknown, now: number = Date.now()): 
 
   return {
     buster: typeof value.buster === 'string' ? value.buster : '',
-    timestamp: typeof value.timestamp === 'number' ? value.timestamp : 0,
+    // Match dataUpdatedAt: a future or non-finite timestamp bypasses maxAge expiry.
+    timestamp:
+      typeof value.timestamp === 'number' && Number.isFinite(value.timestamp)
+        ? Math.min(value.timestamp, now)
+        : 0,
     clientState: { mutations: [], queries },
   };
 }
