@@ -128,6 +128,15 @@ export function parsePubDate(value: string): Date | undefined {
     return undefined;
   }
 
+  // ECMAScript parses date-only ISO strings as UTC midnight, which shifts
+  // them to the previous day (and previous year for Jan 1) west of UTC.
+  // Construct local midnight to match the other timezone-less date formats.
+  if (iso && iso[4] === undefined) {
+    const localDate = new Date(year, month - 1, day);
+    localDate.setFullYear(year, month - 1, day);
+    return Number.isFinite(localDate.getTime()) ? localDate : undefined;
+  }
+
   const date = new Date(trimmed);
   return Number.isFinite(date.getTime()) ? date : undefined;
 }
