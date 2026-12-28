@@ -162,8 +162,33 @@ export const withFeedDetails = (feed: IFeed, details: IFeedDetails): IFeed => {
 
 export const getHistoryFeed = (state: unknown): IFeed | null => {
   const feed = (state as Partial<IPodcastHistoryState> | null)?.podrFeed;
+  const rawFeedUrl = feed?.feedUrl;
+  const feedUrl = typeof rawFeedUrl === 'string' ? rawFeedUrl.trim() : '';
 
-  return feed && typeof feed.feedUrl === 'string' && feed.feedUrl ? feed : null;
+  if (!feed || !feedUrl || !HTTP_URL_PATTERN.test(feedUrl) || !hasWebHost(feedUrl)) {
+    return null;
+  }
+
+  const collectionName = typeof feed.collectionName === 'string' ? feed.collectionName : '';
+  const artworkUrl100 = toSecureWebUrl(feed.artworkUrl100);
+  const artworkUrl600 = toSecureWebUrl(feed.artworkUrl600);
+
+  if (
+    feedUrl === feed.feedUrl &&
+    collectionName === feed.collectionName &&
+    artworkUrl100 === feed.artworkUrl100 &&
+    artworkUrl600 === feed.artworkUrl600
+  ) {
+    return feed;
+  }
+
+  return {
+    ...feed,
+    collectionName,
+    feedUrl,
+    artworkUrl100,
+    artworkUrl600,
+  };
 };
 
 export const getHistoryCollection = (state: unknown): ICollectionSlug | null => {
@@ -221,7 +246,7 @@ const getTopPodcastArtwork = (podcast: ITopPodcast, preferSmall: boolean): strin
     | undefined;
   const label = image?.label;
 
-  return typeof label === 'string' ? label : '';
+  return typeof label === 'string' ? toSecureWebUrl(label) : '';
 };
 
 /**
