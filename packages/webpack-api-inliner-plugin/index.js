@@ -327,14 +327,15 @@ export {}; // This file is a module
      * @returns Promise that resolves with the parsed JSON data
      */
     async fetchFromApi(apiUrl, requestOptions = {}, timeout = DEFAULT_CONFIG.requestTimeout, retries = DEFAULT_CONFIG.retryCount) {
+        const headers = new Headers(requestOptions.headers);
+        if (!headers.has('accept')) {
+            headers.set('Accept', 'application/json');
+        }
         // Convert legacy http request options to fetch options
         const baseOptions = {
             method: 'GET',
             ...requestOptions,
-            headers: {
-                Accept: 'application/json',
-                ...(requestOptions.headers || {}),
-            },
+            headers,
         };
         // Function to attempt the fetch with retries
         const fetchWithRetry = async (retriesLeft) => {

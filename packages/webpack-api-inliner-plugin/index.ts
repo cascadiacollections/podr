@@ -387,14 +387,16 @@ export {}; // This file is a module
     timeout: number = DEFAULT_CONFIG.requestTimeout as number,
     retries: number = DEFAULT_CONFIG.retryCount as number
   ): Promise<any> {
+    const headers = new Headers(requestOptions.headers as HeadersInit | undefined);
+    if (!headers.has('accept')) {
+      headers.set('Accept', 'application/json');
+    }
+
     // Convert legacy http request options to fetch options
     const baseOptions: RequestInit = {
       method: 'GET',
       ...requestOptions,
-      headers: {
-        Accept: 'application/json',
-        ...((requestOptions as any).headers || {}),
-      },
+      headers,
     };
 
     // Function to attempt the fetch with retries

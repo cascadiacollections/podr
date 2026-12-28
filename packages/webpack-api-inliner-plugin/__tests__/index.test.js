@@ -218,4 +218,49 @@ describe('ApiInlinerPlugin fetch retries', () => {
     expect(cancel404).toHaveBeenCalledTimes(1);
     expect(data).toEqual({ fallback: true });
   });
+
+  it('preserves Headers instances and tuple arrays and honors lowercase accept overrides', async () => {
+    const seenHeaders = [];
+    global.fetch = jest.fn(async (_url, init) => {
+      seenHeaders.push(init.headers);
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    });
+
+    await runFetch({
+      endpoints: [
+        {
+          url: 'https://api.test/headers-instance',
+          requestOptions: { headers: new Headers({ Authorization: 'Bearer tok-instance' }) },
+        },
+      ],
+    });
+    await runFetch({
+      endpoints: [
+        {
+          url: 'https://api.test/headers-tuples',
+          requestOptions: { headers: [['Authorization', 'Bearer tok-tuple']] },
+        },
+      ],
+    });
+    await runFetch({
+      endpoints: [
+        {
+          url: 'https://api.test/headers-accept',
+          requestOptions: { headers: { accept: 'application/vnd.custom+json' } },
+        },
+      ],
+    });
+
+    const instanceHeaders = new Headers(seenHeaders[0]);
+    expect(instanceHeaders.get('authorization')).toBe('Bearer tok-instance');
+    expect(instanceHeaders.get('accept')).toBe('application/json');
+
+    const tupleHeaders = new Headers(seenHeaders[1]);
+    expect(tupleHeaders.get('authorization')).toBe('Bearer tok-tuple');
+    expect(tupleHeaders.get('accept')).toBe('application/json');
+    expect(tupleHeaders.has('0')).toBe(false);
+
+    const acceptHeaders = new Headers(seenHeaders[2]);
+    expect(acceptHeaders.get('accept')).toBe('application/vnd.custom+json');
+  });
 });
