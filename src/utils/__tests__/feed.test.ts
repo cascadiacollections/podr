@@ -369,6 +369,13 @@ describe('toPlainText', () => {
     expect(toPlainText('Intro<blockquote>Quote</blockquote>Outro')).toBe('Intro Quote Outro');
   });
 
+  test.each([
+    'Intro<dl><dt>Guest</dt><dd>Ada</dd><dt>Host</dt><dd>Grace</dd></dl>Outro',
+    'Intro<dl><dt>Guest<dd>Ada<dt>Host<dd>Grace</dl>Outro',
+  ])('preserves definition-list word breaks in %s', (description: string) => {
+    expect(toPlainText(description)).toBe('Intro Guest Ada Host Grace Outro');
+  });
+
   test('keeps opening block boundaries when an entity needs the document parser', () => {
     expect(toPlainText('Intro<div>&rarr; Next</div>')).toBe('Intro → Next');
   });
@@ -493,7 +500,7 @@ function domPlainText(value: string): string {
   let text = value;
 
   if (/[<&]/.test(text)) {
-    const blockBoundary = /<(?:br|\/?(?:p|div|li|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
+    const blockBoundary = /<(?:br|\/?(?:p|div|li|dl|dt|dd|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
     text =
       new DOMParser().parseFromString(text.replace(blockBoundary, ' $&'), 'text/html').body
         .textContent ?? '';
