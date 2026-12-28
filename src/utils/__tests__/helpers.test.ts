@@ -422,6 +422,32 @@ describe('helpers', () => {
         'Feed URL not found in Apple Podcasts response'
       );
     });
+
+    it('should trim valid feed URLs and reject non-http(s) or malformed feed URLs', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ results: [{ feedUrl: '  https://feeds.example.com/podcast.rss  ' }] }),
+      });
+      await expect(fetchApplePodcastsFeedUrl('1234')).resolves.toBe(
+        'https://feeds.example.com/podcast.rss'
+      );
+
+      for (const badUrl of [
+        'javascript:alert(1)',
+        'file:///etc/passwd',
+        'ftp://feeds.example.com/podcast.rss',
+        '//feeds.example.com/podcast.rss',
+        'https://',
+      ]) {
+        (global.fetch as jest.Mock).mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ results: [{ feedUrl: badUrl }] }),
+        });
+        await expect(fetchApplePodcastsFeedUrl('1234')).rejects.toThrow(
+          'Feed URL not found in Apple Podcasts response'
+        );
+      }
+    });
   });
 
   describe('fetchPodcastDetail', () => {
@@ -495,6 +521,36 @@ describe('helpers', () => {
         collectionName: undefined,
         artworkUrl: undefined,
       });
+    });
+
+    it('trims valid feed URLs and rejects non-http(s) or malformed feed URLs', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          podcast: { feedUrl: '  https://feeds.simplecast.com/the-daily  ' },
+        }),
+      });
+      await expect(fetchPodcastDetail('123')).resolves.toEqual({
+        feedUrl: 'https://feeds.simplecast.com/the-daily',
+        collectionName: undefined,
+        artworkUrl: undefined,
+      });
+
+      for (const badUrl of [
+        'javascript:alert(1)',
+        'file:///etc/passwd',
+        'ftp://feeds.simplecast.com/the-daily',
+        '//feeds.simplecast.com/the-daily',
+        'https://',
+      ]) {
+        (global.fetch as jest.Mock).mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ podcast: { feedUrl: badUrl } }),
+        });
+        await expect(fetchPodcastDetail('123')).rejects.toThrow(
+          'Feed URL not found in podcast detail response'
+        );
+      }
     });
 
     it('throws on a failed request', async () => {

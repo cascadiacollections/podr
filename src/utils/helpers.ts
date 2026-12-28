@@ -232,6 +232,24 @@ export function extractApplePodcastsId(url: string): string | null {
   return match ? match[2] : null;
 }
 
+function readFeedUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+
+  const trimmed = value.trim();
+
+  if (!WEB_URL_PATTERN.test(trimmed) || !toSecureWebUrl(trimmed)) {
+    return undefined;
+  }
+
+  try {
+    return new URL(trimmed).hostname ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Fetches the actual RSS feed URL for an Apple Podcasts podcast
  * @param podcastId - The Apple Podcasts podcast ID
@@ -262,9 +280,9 @@ export async function fetchApplePodcastsFeedUrl(
       throw new Error('No podcast found for the given ID');
     }
 
-    const feedUrl = isRecord(results[0]) ? results[0].feedUrl : undefined;
+    const feedUrl = readFeedUrl(isRecord(results[0]) ? results[0].feedUrl : undefined);
 
-    if (typeof feedUrl !== 'string' || !feedUrl.trim()) {
+    if (!feedUrl) {
       throw new Error('Feed URL not found in Apple Podcasts response');
     }
 
@@ -313,9 +331,9 @@ export async function fetchPodcastDetail(
 
   const data: unknown = await response.json();
   const podcast = isRecord(data) && isRecord(data.podcast) ? data.podcast : undefined;
-  const feedUrl = podcast?.feedUrl;
+  const feedUrl = readFeedUrl(podcast?.feedUrl);
 
-  if (typeof feedUrl !== 'string' || !feedUrl.trim()) {
+  if (!feedUrl) {
     throw new Error('Feed URL not found in podcast detail response');
   }
 
