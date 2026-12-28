@@ -239,6 +239,62 @@ describe('the persisted query cache', () => {
       expect(data?.resolved).toEqual({ feedUrl: 'https://example.com/rss' });
     }
   });
+
+  test('drops persisted feeds with hostless or malformed web URLs and falls back for resolved.feedUrl', () => {
+    const now = 1_700_000_000_000;
+    for (const badUrl of ['http://', 'https://', 'https://:80/a', 'https://[oops/feed.xml']) {
+      const restored = parsePersistedClient(
+        {
+          buster: QUERY_CACHE_BUSTER,
+          timestamp: now,
+          clientState: {
+            queries: [
+              {
+                queryKey: ['feed', badUrl],
+                state: {
+                  status: 'success',
+                  dataUpdatedAt: now,
+                  data: { episodes: [], feedUrl: badUrl, requestedUrl: 'https://example.com/rss' },
+                },
+              },
+              {
+                queryKey: ['feed', 'https://example.com/rss'],
+                state: {
+                  status: 'success',
+                  dataUpdatedAt: now,
+                  data: {
+                    episodes: [],
+                    feedUrl: 'https://example.com/rss',
+                    requestedUrl: badUrl,
+                  },
+                },
+              },
+              {
+                queryKey: ['feed', 'https://example.com/valid'],
+                state: {
+                  status: 'success',
+                  dataUpdatedAt: now,
+                  data: {
+                    episodes: [],
+                    feedUrl: 'https://example.com/valid',
+                    requestedUrl: 'https://example.com/valid',
+                    resolved: { feedUrl: badUrl },
+                  },
+                },
+              },
+            ],
+          },
+        },
+        now
+      );
+
+      expect(restored.clientState.queries).toHaveLength(1);
+      expect(
+        (restored.clientState.queries[0].state.data as { resolved: { feedUrl: string } }).resolved
+          .feedUrl
+      ).toBe('https://example.com/valid');
+    }
+  });
 });
 
 describe('a full disk', () => {

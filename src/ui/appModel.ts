@@ -1,6 +1,6 @@
 import { IFeed, ITopPodcast } from '../utils/AppContext';
 import { EMPTY_FEED_DETAILS, IFeedDetails, parseStoredFeedDetails } from '../utils/feed';
-import { IResolvedFeed, toSecureWebUrl } from '../utils/helpers';
+import { hasWebHost, IResolvedFeed, toSecureWebUrl } from '../utils/helpers';
 import { IFeedItem } from './Result';
 
 export const OFFLINE_MESSAGE =
@@ -115,7 +115,7 @@ export const getCollectionUrl = (collection?: ICollectionSlug | null): string =>
 export const getLinkedFeedUrl = (): string | null => {
   const feedUrl = new URLSearchParams(window.location.search).get(FEED_PARAM)?.trim();
 
-  return feedUrl && HTTP_URL_PATTERN.test(feedUrl) ? feedUrl : null;
+  return feedUrl && HTTP_URL_PATTERN.test(feedUrl) && hasWebHost(feedUrl) ? feedUrl : null;
 };
 
 /**

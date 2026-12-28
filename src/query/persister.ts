@@ -9,7 +9,7 @@ import type {
 import { toPersistedEpisodes } from '../ui/appModel';
 import { IFeedItem } from '../ui/Result';
 import { parseStoredFeedDetails, parseStoredFeedItems } from '../utils/feed';
-import { parseStoredFeeds, toSecureWebUrl } from '../utils/helpers';
+import { hasWebHost, parseStoredFeeds, toSecureWebUrl } from '../utils/helpers';
 import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { renderableTopPodcasts } from './fetchPodcasts';
 import { QUERY_CACHE_KEY } from './queryClient';
@@ -62,7 +62,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isWebUrl(value: unknown): value is string {
-  return typeof value === 'string' && WEB_URL_PATTERN.test(value);
+  return typeof value === 'string' && WEB_URL_PATTERN.test(value) && hasWebHost(value);
 }
 
 /**

@@ -472,6 +472,9 @@ describe('parseFeedRedirect', () => {
 
   test('ignores anything that is not a web address', () => {
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'javascript:alert(1)' } })).toBe('');
+    expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://' } })).toBe('');
+    expect(parseFeedRedirect({ feed: { redirectedUrl: 'http://:80/feed.xml' } })).toBe('');
+    expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://[oops/feed.xml' } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 42 } })).toBe('');
     expect(parseFeedRedirect(null)).toBe('');
     expect(parseFeedRedirect({ feed: 'nope' })).toBe('');
