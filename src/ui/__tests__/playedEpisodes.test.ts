@@ -156,6 +156,25 @@ describe('playedEpisodes', () => {
       expect(readPlayedEpisodes(FEED).has('ep-0')).toBe(false);
     });
 
+    it('saves the newest mark when only one fits and the played list was at capacity', () => {
+      localStorage.setItem(
+        PLAYED_EPISODES_KEY,
+        JSON.stringify(Array.from({ length: MAX_PLAYED_ENTRIES }, (_, i: number) => key(`ep-${i}`)))
+      );
+
+      const original = localStorage.setItem.bind(localStorage);
+      replaceStorageMethod('setItem', (name: string, value: string) => {
+        if ((JSON.parse(value) as unknown[]).length > 1) {
+          throw quotaError();
+        }
+        original(name, value);
+      });
+
+      setEpisodePlayed(key('now'), true);
+
+      expect(stored()).toEqual([key('now')]);
+    });
+
     it('gives up quietly when not even the newest fits, leaving storage as it was', () => {
       const before = localStorage.getItem(PLAYED_EPISODES_KEY);
       const attempts: number[] = [];
