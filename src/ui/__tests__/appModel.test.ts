@@ -61,6 +61,19 @@ describe('withFeedDetails', () => {
     const completeFeed = { ...feed, artworkUrl600: 'https://example.com/large.jpg' };
     expect(withFeedDetails(completeFeed, details)).toBe(completeFeed);
   });
+
+  test('upgrades http feed artwork and drops non-web feed artwork', () => {
+    expect(
+      withFeedDetails(feed, { ...EMPTY_FEED_DETAILS, image: 'http://example.com/cover.jpg' })
+    ).toEqual({
+      ...feed,
+      artworkUrl600: 'https://example.com/cover.jpg',
+    });
+
+    expect(withFeedDetails(feed, { ...EMPTY_FEED_DETAILS, image: 'javascript:alert(1)' })).toBe(
+      feed
+    );
+  });
 });
 
 describe('withResolvedMetadata', () => {
