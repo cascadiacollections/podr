@@ -102,6 +102,20 @@ describe('helpers', () => {
       expect(() => getSecureUrl('//')).toThrow('Invalid URL: URL must use HTTP or HTTPS');
     });
 
+    it('rejects hostless or malformed http(s) and protocol-relative URLs', () => {
+      for (const badUrl of [
+        'http://',
+        'https://',
+        'https://:80/a',
+        'https://[oops/feed.xml',
+        '//:80/a',
+        '//[oops/ep.mp3',
+      ]) {
+        expect(toSecureHttpUrl(badUrl)).toBe('');
+        expect(() => getSecureUrl(badUrl)).toThrow('Invalid URL: URL must use HTTP or HTTPS');
+      }
+    });
+
     it('leaves scheme-less paths untouched', () => {
       expect(toSecureHttpUrl(' artwork/cover.jpg ')).toBe('artwork/cover.jpg');
     });
@@ -163,6 +177,24 @@ describe('helpers', () => {
       ).toEqual([
         {
           collectionName: 'Show',
+          feedUrl: 'https://example.com/feed.rss',
+          artworkUrl100: '',
+          artworkUrl600: '',
+        },
+      ]);
+    });
+
+    it('drops hostless or malformed feed URLs from stored feeds', () => {
+      expect(
+        parseStoredFeeds([
+          { feedUrl: 'https://', collectionName: 'Empty' },
+          { feedUrl: 'http://:80/feed.xml', collectionName: 'No host' },
+          { feedUrl: 'https://[oops/feed.xml', collectionName: 'Broken IPv6' },
+          { feedUrl: 'https://example.com/feed.rss', collectionName: 'Valid' },
+        ])
+      ).toEqual([
+        {
+          collectionName: 'Valid',
           feedUrl: 'https://example.com/feed.rss',
           artworkUrl100: '',
           artworkUrl600: '',
