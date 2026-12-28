@@ -15,8 +15,8 @@ export const PLAYED_EPISODES_KEY = 'podr_played_episodes';
 /** Episodes remembered as played, newest kept */
 export const MAX_PLAYED_ENTRIES = 1000;
 
-/** Writes per change, the first included, before a full disk is given up on */
-const MAX_WRITE_ATTEMPTS = 8;
+/** Enough writes to halve a full list down to one mark and try saving it. */
+const MAX_WRITE_ATTEMPTS = Math.floor(Math.log2(MAX_PLAYED_ENTRIES)) + 1;
 
 /** Between the feed URL and the guid in a key, as `episodeKey` joins them */
 const KEY_SEPARATOR = ' ';
