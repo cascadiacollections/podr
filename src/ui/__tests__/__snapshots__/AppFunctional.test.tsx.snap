@@ -165,8 +165,8 @@ exports[`App component loads top podcasts on mount 1`] = `
                 draggable="false"
                 height="100"
                 loading="eager"
-                src="test-image-url-large"
-                srcset="test-image-url-large 1x, test-image-url-large 2x"
+                src="https://example.com/test-image-url-large"
+                srcset="https://example.com/test-image-url-large 1x, https://example.com/test-image-url-large 2x"
                 width="100"
               />
               <span
