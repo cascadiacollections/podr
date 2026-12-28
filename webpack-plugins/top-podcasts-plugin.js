@@ -110,7 +110,8 @@ class TopPodcastsPlugin {
             return;
           }
 
-          // Collect data chunks
+          // Decode UTF-8 across chunk boundaries.
+          res.setEncoding('utf8');
           res.on('data', chunk => {
             data += chunk;
           });

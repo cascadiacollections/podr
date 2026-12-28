@@ -8,6 +8,7 @@
 
 const EventEmitter = require('events');
 const https = require('https');
+const { PassThrough } = require('stream');
 const vm = require('vm');
 
 let beforeEmit;
@@ -107,9 +108,25 @@ describe('TopPodcastsPlugin inline script escaping', () => {
   });
 });
 
-describe('TopPodcastsPlugin HTTP error handling', () => {
+describe('TopPodcastsPlugin HTTP responses', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('preserves UTF-8 characters split across response chunks', async () => {
+    const res = Object.assign(new PassThrough(), { statusCode: 200 });
+    jest.spyOn(https, 'get').mockImplementation((_url, callback) => {
+      callback(res);
+      return new EventEmitter();
+    });
+
+    const result = new TopPodcastsPlugin().fetchTopPodcasts();
+    const body = Buffer.from('{"title":"Café"}');
+    const split = body.indexOf('é') + 1;
+    res.write(body.subarray(0, split));
+    res.end(body.subarray(split));
+
+    await expect(result).resolves.toEqual({ title: 'Café' });
   });
 
   it('drains the response stream before rejecting on non-2xx status codes', async () => {
