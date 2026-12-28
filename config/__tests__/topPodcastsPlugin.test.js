@@ -7,6 +7,7 @@
 'use strict';
 
 const EventEmitter = require('events');
+const http = require('http');
 const https = require('https');
 const { PassThrough } = require('stream');
 const vm = require('vm');
@@ -149,5 +150,47 @@ describe('TopPodcastsPlugin HTTP responses', () => {
       'HTTP request failed with status code 503'
     );
     expect(res.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses http.get for http:// endpoints such as http://localhost', async () => {
+    const res = Object.assign(new PassThrough(), { statusCode: 200 });
+    const httpsSpy = jest.spyOn(https, 'get');
+    const httpSpy = jest.spyOn(http, 'get').mockImplementation((_url, callback) => {
+      process.nextTick(() => {
+        callback(res);
+        res.end('{"feed":{"entry":[{"title":"Local"}]}}');
+      });
+      return new EventEmitter();
+    });
+
+    const plugin = new TopPodcastsPlugin({
+      apiEndpoint: 'http://localhost:8787/?q=toppodcasts&limit=10',
+    });
+
+    await expect(plugin.fetchTopPodcasts()).resolves.toEqual({
+      feed: { entry: [{ title: 'Local' }] },
+    });
+    expect(httpSpy).toHaveBeenCalledTimes(1);
+    expect(httpsSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects cleanly when the response stream emits an error', async () => {
+    const res = new PassThrough();
+    res.statusCode = 200;
+    jest.spyOn(https, 'get').mockImplementation((_url, callback) => {
+      process.nextTick(() => {
+        callback(res);
+        res.emit('error', new Error('connection reset'));
+      });
+      return new EventEmitter();
+    });
+
+    const plugin = new TopPodcastsPlugin({
+      apiEndpoint: 'https://example.test/top',
+    });
+
+    await expect(plugin.fetchTopPodcasts()).rejects.toThrow(
+      'HTTP response error: connection reset'
+    );
   });
 });

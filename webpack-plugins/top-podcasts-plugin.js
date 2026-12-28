@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { resolveApiConfig } = require('../config/api');
+const http = require('http');
 const https = require('https');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
@@ -99,9 +100,16 @@ class TopPodcastsPlugin {
 
   fetchTopPodcasts() {
     return new Promise((resolve, reject) => {
-      https
+      const client = /^http:\/\//i.test(this.options.apiEndpoint) ? http : https;
+
+      client
         .get(this.options.apiEndpoint, res => {
           let data = '';
+
+          // Handle stream errors on both 2xx and drained non-2xx responses.
+          res.on('error', e => {
+            reject(new Error(`HTTP response error: ${e.message}`));
+          });
 
           // Handle HTTP status code errors
           if (res.statusCode < 200 || res.statusCode >= 300) {
