@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { toSecureWebUrl } from '../utils/helpers';
 import { INowPlaying } from './PlayerBar';
 import {
+  clampSeekTime,
   hasEpisode,
   play,
   SKIP_BACK_SECONDS,
@@ -159,7 +160,11 @@ export const useMediaSession = (
 
           // fastSeek trades accuracy for speed while a scrubber is being dragged
           if (details.fastSeek && typeof audio.fastSeek === 'function' && hasEpisode(audio)) {
-            audio.fastSeek(time);
+            const clamped = clampSeekTime(audio, time);
+
+            if (clamped !== undefined) {
+              audio.fastSeek(clamped);
+            }
           } else {
             seekTo(audio, time);
           }

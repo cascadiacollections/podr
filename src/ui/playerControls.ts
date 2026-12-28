@@ -31,18 +31,31 @@ export const togglePlayback = (audio: HTMLMediaElement): void => {
 };
 
 /**
- * Moves playback to a time, kept within the episode. A duration that is not
- * finite (NaN before the metadata loads, Infinity for a stream) bounds nothing.
+ * Clamps a seek target within the loaded episode. Returns undefined when
+ * nothing is loaded or the target is non-finite. A duration that is not finite
+ * (NaN before metadata loads, Infinity for a stream) bounds nothing.
  */
-export const seekTo = (audio: HTMLMediaElement, seconds: number): void => {
+export const clampSeekTime = (audio: HTMLMediaElement, seconds: number): number | undefined => {
   if (!hasEpisode(audio) || !Number.isFinite(seconds)) {
-    return;
+    return undefined;
   }
 
   const duration = audio.duration;
   const end = Number.isFinite(duration) ? duration : Number.POSITIVE_INFINITY;
 
-  audio.currentTime = Math.min(Math.max(0, seconds), end);
+  return Math.min(Math.max(0, seconds), end);
+};
+
+/**
+ * Moves playback to a time, kept within the episode. A duration that is not
+ * finite (NaN before the metadata loads, Infinity for a stream) bounds nothing.
+ */
+export const seekTo = (audio: HTMLMediaElement, seconds: number): void => {
+  const clamped = clampSeekTime(audio, seconds);
+
+  if (clamped !== undefined) {
+    audio.currentTime = clamped;
+  }
 };
 
 /** Skips forward (positive) or back (negative) from the current position */

@@ -158,6 +158,26 @@ describe('useMediaSession', () => {
     expect(fastSeek).toHaveBeenCalledWith(90);
   });
 
+  it('clamps finite times and ignores non-finite times for fastSeek', () => {
+    const session = installSession();
+    const audio = createFakeAudio('https://a.example/1.mp3');
+    audio.setDuration(600);
+    const fastSeek = jest.fn();
+    audio.fastSeek = fastSeek;
+
+    renderHook(() => useMediaSession({ current: audio }, episode));
+
+    run(session, 'seekto', { seekTime: Number.NaN, fastSeek: true });
+    run(session, 'seekto', { seekTime: Number.POSITIVE_INFINITY, fastSeek: true });
+    expect(fastSeek).not.toHaveBeenCalled();
+
+    run(session, 'seekto', { seekTime: -15, fastSeek: true });
+    expect(fastSeek).toHaveBeenLastCalledWith(0);
+
+    run(session, 'seekto', { seekTime: 999, fastSeek: true });
+    expect(fastSeek).toHaveBeenLastCalledWith(600);
+  });
+
   it('reports the position, so the lock screen shows a scrubber', () => {
     const session = installSession();
     const audio = createFakeAudio('https://a.example/1.mp3');
