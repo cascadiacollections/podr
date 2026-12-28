@@ -67,7 +67,7 @@ function normalizeUrlInput(value: string): string {
 /**
  * Whether an `http://` or `https://` URL parses with a non-empty hostname.
  */
-function hasWebHost(url: string): boolean {
+export function hasWebHost(url: string): boolean {
   try {
     return Boolean(new URL(url).hostname);
   } catch {

@@ -5,6 +5,7 @@ import {
   getCollectionUrl,
   getHistoryCollection,
   getLinkedCollection,
+  getLinkedFeedUrl,
   HN_COLLECTION_SLUG,
   toFeed,
   toPersistedEpisodes,
@@ -155,6 +156,16 @@ describe('collection URL and history helpers', () => {
 
     expect(getCollectionUrl(HN_COLLECTION_SLUG)).toBe('/?debug=1&collection=hn');
     expect(getCollectionUrl(null)).toBe('/?debug=1');
+  });
+
+  test('rejects hostless or malformed ?feed URLs', () => {
+    for (const badUrl of ['http://', 'https://', 'https://:80/a', 'https://[oops/feed.xml']) {
+      window.history.replaceState(null, '', `/?feed=${encodeURIComponent(badUrl)}`);
+      expect(getLinkedFeedUrl()).toBeNull();
+    }
+
+    window.history.replaceState(null, '', '/?feed=https%3A%2F%2Fexample.com%2Ffeed.rss');
+    expect(getLinkedFeedUrl()).toBe('https://example.com/feed.rss');
   });
 
   test('reads collection state from history entries safely', () => {

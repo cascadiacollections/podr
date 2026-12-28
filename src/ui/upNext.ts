@@ -1,4 +1,4 @@
-import { toSecureHttpUrl } from '../utils/helpers';
+import { hasWebHost, toSecureHttpUrl } from '../utils/helpers';
 import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { INowPlaying } from './PlayerBar';
 import { episodeKey } from './resumePositions';
@@ -75,7 +75,14 @@ export const parseQueuedEpisode = (value: unknown): IQueuedEpisode | undefined =
   const podcastName = cutTitle(entry.podcastName) ?? '';
   const audioUrl = readUrl(entry.audioUrl);
 
-  if (!feedUrl || !WEB_URL_PATTERN.test(feedUrl) || !guid || title === undefined || !audioUrl) {
+  if (
+    !feedUrl ||
+    !WEB_URL_PATTERN.test(feedUrl) ||
+    !hasWebHost(feedUrl) ||
+    !guid ||
+    title === undefined ||
+    !audioUrl
+  ) {
     return undefined;
   }
 

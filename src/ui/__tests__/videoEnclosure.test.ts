@@ -2,6 +2,7 @@ import { parseFeedResponse, parseStoredFeedItems } from '../../utils/feed';
 import { toPersistedEpisodes } from '../appModel';
 import { parseQueuedEpisode } from '../upNext';
 import { toPlayableEpisode } from '../useEpisodePlayer';
+import { isVideoEnclosure } from '../videoEnclosure';
 
 jest.mock('../../utils/analytics', () => ({ trackEvent: jest.fn() }));
 
@@ -64,4 +65,10 @@ it('keeps the legacy item-link playback but does not infer a video enclosure fro
 it('does not play a filtered-out URL, even if video is declared', () => {
   const [item] = fixture('', 'video/mp4');
   expect(toPlayableEpisode(item, podcast)).toBeUndefined();
+});
+
+it('rejects hostless or malformed video enclosure URLs even with an explicit video MIME type', () => {
+  for (const link of ['http://', 'https://', 'https://:80/a.mp4', 'https://[oops/a.mp4']) {
+    expect(isVideoEnclosure({ link, type: 'video/mp4', duration: 60 })).toBe(false);
+  }
 });

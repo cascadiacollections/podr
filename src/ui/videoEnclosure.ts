@@ -1,8 +1,9 @@
+import { hasWebHost } from '../utils/helpers';
 import type { IEnclosure } from './Result';
 
 /** Prefer the feed's media type. Never probe the URL or infer from query strings. */
 export const isVideoEnclosure = ({ link, type, isItemLink }: IEnclosure): boolean => {
-  if (isItemLink || !/^https?:\/\//i.test(link)) {
+  if (isItemLink || !/^https?:\/\//i.test(link) || !hasWebHost(link)) {
     return false;
   }
 
