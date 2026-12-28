@@ -4,6 +4,7 @@ import {
   describeSearchStatus,
   getCollectionUrl,
   getHistoryCollection,
+  getHistoryFeed,
   getLinkedCollection,
   getLinkedFeedUrl,
   HN_COLLECTION_SLUG,
@@ -174,6 +175,49 @@ describe('collection URL and history helpers', () => {
     expect(getHistoryCollection({ podrCollection: 'unknown' })).toBeNull();
     expect(getHistoryCollection(null)).toBeNull();
   });
+
+  test('validates feed URL and sanitizes artwork in history state entries', () => {
+    const valid = {
+      collectionName: 'Example Show',
+      feedUrl: 'https://example.com/feed.rss',
+      artworkUrl100: 'https://example.com/100.jpg',
+      artworkUrl600: 'https://example.com/600.jpg',
+    };
+    expect(getHistoryFeed({ podrFeed: valid })).toBe(valid);
+
+    expect(
+      getHistoryFeed({
+        podrFeed: {
+          collectionName: 123 as unknown as string,
+          feedUrl: '  https://example.com/feed.rss  ',
+          artworkUrl100: 'http://cdn.example.com/100.jpg',
+          artworkUrl600: 'javascript:alert(1)',
+        },
+      })
+    ).toEqual({
+      collectionName: '',
+      feedUrl: 'https://example.com/feed.rss',
+      artworkUrl100: 'https://cdn.example.com/100.jpg',
+      artworkUrl600: '',
+    });
+
+    for (const badUrl of [
+      '',
+      '   ',
+      'javascript:alert(1)',
+      '/relative/feed.rss',
+      'ftp://example.com/feed.rss',
+      'http://',
+      'https://',
+      'https://:80/a',
+      'https://[oops/feed.xml',
+    ]) {
+      expect(getHistoryFeed({ podrFeed: { ...valid, feedUrl: badUrl } })).toBeNull();
+    }
+
+    expect(getHistoryFeed(null)).toBeNull();
+    expect(getHistoryFeed({ podrFeed: 'not-a-feed' })).toBeNull();
+  });
 });
 
 describe('toFeed', () => {
@@ -203,6 +247,65 @@ describe('toFeed', () => {
       expect(toFeed(podcast(images), true).artworkUrl100).toBe('');
     }
   );
+
+  test('upgrades HTTP artwork and drops non-web or malformed artwork URLs', () => {
+    expect(toFeed(podcast([{ label: 'http://cdn.example.com/170.jpg' }]), false)).toMatchObject({
+      artworkUrl100: 'https://cdn.example.com/170.jpg',
+      artworkUrl600: 'https://cdn.example.com/170.jpg',
+    });
+
+    for (const badArtwork of [
+      'javascript:alert(1)',
+      '/relative/art.jpg',
+      'not-a-url',
+      'https://',
+      'https://:80/art.jpg',
+    ]) {
+      expect(toFeed(podcast([{ label: badArtwork }]), false)).toMatchObject({
+        artworkUrl100: '',
+        artworkUrl600: '',
+      });
+    }
+  });
+});
+
+describe('parseResultsFeed', () => {
+  test('trims valid web feed URLs and preserves stored details', () => {
+    const parsed = parseResultsFeed({
+      feedUrl: '  https://example.com/feed.rss  ',
+      title: 'Example Show',
+      author: 'Host',
+      description: 'Notes',
+      image: 'https://example.com/cover.jpg',
+    });
+
+    expect(parsed.feedUrl).toBe('https://example.com/feed.rss');
+    expect(parsed.title).toBe('Example Show');
+    expect(parsed.author).toBe('Host');
+    expect(parsed.description).toBe('Notes');
+    expect(parsed.image).toBe('https://example.com/cover.jpg');
+  });
+
+  test.each([
+    '   ',
+    'javascript:alert(1)',
+    '/relative/feed.rss',
+    'ftp://example.com/feed.rss',
+    'http://',
+    'https://',
+    'https://:80/a',
+    'https://[oops/feed.xml',
+  ])('rejects non-web or hostless stored feedUrl %s', (badUrl: string) => {
+    const parsed = parseResultsFeed({
+      feedUrl: badUrl,
+      title: 'Injected Show',
+    });
+
+    expect(parsed).toEqual({
+      ...EMPTY_FEED_DETAILS,
+      feedUrl: '',
+    });
+  });
 });
 
 describe('parseResultsFeed', () => {
