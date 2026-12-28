@@ -65,6 +65,17 @@ function normalizeUrlInput(value: string): string {
 }
 
 /**
+ * Whether an `http://` or `https://` URL parses with a non-empty hostname.
+ */
+function hasWebHost(url: string): boolean {
+  try {
+    return Boolean(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Normalizes a URL for use in `src` or `href`.
  *
  * HTTP is upgraded to HTTPS and protocol-relative URLs become HTTPS. Any other
@@ -86,11 +97,13 @@ export function toSecureHttpUrl(value: unknown): string {
   }
 
   if (trimmed.startsWith('//')) {
-    return trimmed.length > 2 ? `${SECURE_PROTOCOL}${trimmed.slice(2)}` : '';
+    const upgraded = `${SECURE_PROTOCOL}${trimmed.slice(2)}`;
+    return trimmed.length > 2 && hasWebHost(upgraded) ? upgraded : '';
   }
 
   if (WEB_URL_PATTERN.test(trimmed)) {
-    return trimmed.replace(INSECURE_PROTOCOL_PATTERN, SECURE_PROTOCOL);
+    const secured = trimmed.replace(INSECURE_PROTOCOL_PATTERN, SECURE_PROTOCOL);
+    return hasWebHost(secured) ? secured : '';
   }
 
   if (SCHEME_PATTERN.test(trimmed)) {
@@ -186,7 +199,7 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
     const feedUrl = entry.feedUrl.trim();
 
     // Only web addresses are opened or sent to the feed service
-    if (!WEB_URL_PATTERN.test(feedUrl) || seen.has(feedUrl)) {
+    if (!WEB_URL_PATTERN.test(feedUrl) || !hasWebHost(feedUrl) || seen.has(feedUrl)) {
       continue;
     }
 
