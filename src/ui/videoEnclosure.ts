@@ -7,11 +7,10 @@ export const isVideoEnclosure = ({ link, type, isItemLink }: IEnclosure): boolea
     return false;
   }
 
-  const declared = type?.trim();
-  const mime = declared?.split(';', 1)[0].trim().toLowerCase();
-  if (declared && mime !== 'application/octet-stream') {
+  const mime = type?.split(';', 1)[0].trim().toLowerCase();
+  if (mime && mime !== 'application/octet-stream') {
     // An explicit audio type (including audio/mp4) wins over the extension.
-    return /^video\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime ?? '');
+    return /^video\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime);
   }
 
   try {

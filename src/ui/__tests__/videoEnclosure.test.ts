@@ -27,6 +27,7 @@ it.each([
   ['episode.mov', 'video/quicktime', true],
   ['episode.MP4?token=example#chapter', undefined, true],
   ['episode.webm?download', 'application/octet-stream', true],
+  ['episode.mp4', '; codecs="avc1"', true],
   ['episode.mp4', 'audio/mp4', false],
   ['episode.webm', 'audio/webm', false],
   ['episode.mp4', 'text/html', false],
