@@ -263,4 +263,22 @@ describe('ApiInlinerPlugin fetch retries', () => {
     const acceptHeaders = new Headers(seenHeaders[2]);
     expect(acceptHeaders.get('accept')).toBe('application/vnd.custom+json');
   });
+
+  it.each([0, false, '', null])(
+    'preserves falsy fallbackData (%p) in development mode and on fetch errors',
+    async fallbackData => {
+      const devData = await runFetch({
+        production: false,
+        alwaysFetchFromApi: false,
+        endpoints: [{ url: 'https://api.test/falsy-dev', fallbackData }],
+      });
+      expect(devData).toBe(fallbackData);
+
+      global.fetch = jest.fn(async () => ({ ok: false, status: 404 }));
+      const errorData = await runFetch({
+        endpoints: [{ url: 'https://api.test/falsy-error', fallbackData }],
+      });
+      expect(errorData).toBe(fallbackData);
+    }
+  );
 });
