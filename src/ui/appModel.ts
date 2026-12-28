@@ -31,9 +31,10 @@ export interface IResultsFeed extends IFeedDetails {
 const NO_RESULTS_FEED: IResultsFeed = Object.freeze({ ...EMPTY_FEED_DETAILS, feedUrl: '' });
 
 export const parseResultsFeed = (value: unknown): IResultsFeed => {
-  const feedUrl = (value as { feedUrl?: unknown } | null)?.feedUrl;
+  const rawFeedUrl = (value as { feedUrl?: unknown } | null)?.feedUrl;
+  const feedUrl = typeof rawFeedUrl === 'string' ? rawFeedUrl.trim() : '';
 
-  return typeof feedUrl === 'string' && feedUrl
+  return feedUrl && HTTP_URL_PATTERN.test(feedUrl) && hasWebHost(feedUrl)
     ? Object.freeze({ ...parseStoredFeedDetails(value), feedUrl })
     : NO_RESULTS_FEED;
 };

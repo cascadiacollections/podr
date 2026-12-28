@@ -350,10 +350,12 @@ export async function fetchPodcastDetail(
     throw new Error('Feed URL not found in podcast detail response');
   }
 
+  const artworkUrl = toSecureWebUrl(podcast?.artworkUrl600) || undefined;
+
   return {
     feedUrl,
     collectionName: typeof podcast?.trackName === 'string' ? podcast.trackName : undefined,
-    artworkUrl: typeof podcast?.artworkUrl600 === 'string' ? podcast.artworkUrl600 : undefined,
+    artworkUrl,
   };
 }
 

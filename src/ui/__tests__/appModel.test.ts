@@ -7,6 +7,7 @@ import {
   getLinkedCollection,
   getLinkedFeedUrl,
   HN_COLLECTION_SLUG,
+  parseResultsFeed,
   toFeed,
   toPersistedEpisodes,
   withFeedDetails,
@@ -202,4 +203,43 @@ describe('toFeed', () => {
       expect(toFeed(podcast(images), true).artworkUrl100).toBe('');
     }
   );
+});
+
+describe('parseResultsFeed', () => {
+  test('trims valid web feed URLs and preserves stored details', () => {
+    const parsed = parseResultsFeed({
+      feedUrl: '  https://example.com/feed.rss  ',
+      title: 'Example Show',
+      author: 'Host',
+      description: 'Notes',
+      image: 'https://example.com/cover.jpg',
+    });
+
+    expect(parsed.feedUrl).toBe('https://example.com/feed.rss');
+    expect(parsed.title).toBe('Example Show');
+    expect(parsed.author).toBe('Host');
+    expect(parsed.description).toBe('Notes');
+    expect(parsed.image).toBe('https://example.com/cover.jpg');
+  });
+
+  test.each([
+    '   ',
+    'javascript:alert(1)',
+    '/relative/feed.rss',
+    'ftp://example.com/feed.rss',
+    'http://',
+    'https://',
+    'https://:80/a',
+    'https://[oops/feed.xml',
+  ])('rejects non-web or hostless stored feedUrl %s', (badUrl: string) => {
+    const parsed = parseResultsFeed({
+      feedUrl: badUrl,
+      title: 'Injected Show',
+    });
+
+    expect(parsed).toEqual({
+      ...EMPTY_FEED_DETAILS,
+      feedUrl: '',
+    });
+  });
 });

@@ -585,6 +585,48 @@ describe('helpers', () => {
       }
     });
 
+    it('upgrades HTTP artwork and drops non-web or malformed artwork URLs', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          podcast: {
+            trackName: 'The Daily',
+            feedUrl: 'https://feeds.simplecast.com/the-daily',
+            artworkUrl600: 'http://cdn.example.com/art.jpg',
+          },
+        }),
+      });
+      await expect(fetchPodcastDetail('123')).resolves.toEqual({
+        feedUrl: 'https://feeds.simplecast.com/the-daily',
+        collectionName: 'The Daily',
+        artworkUrl: 'https://cdn.example.com/art.jpg',
+      });
+
+      for (const badArtwork of [
+        'javascript:alert(1)',
+        '/relative/art.jpg',
+        'not-a-url',
+        'https://',
+        'https://:80/art.jpg',
+      ]) {
+        (global.fetch as jest.Mock).mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            podcast: {
+              trackName: 'The Daily',
+              feedUrl: 'https://feeds.simplecast.com/the-daily',
+              artworkUrl600: badArtwork,
+            },
+          }),
+        });
+        await expect(fetchPodcastDetail('123')).resolves.toEqual({
+          feedUrl: 'https://feeds.simplecast.com/the-daily',
+          collectionName: 'The Daily',
+          artworkUrl: undefined,
+        });
+      }
+    });
+
     it('throws on a failed request', async () => {
       (global.fetch as jest.Mock).mockResolvedValue({ ok: false, status: 502 });
 
