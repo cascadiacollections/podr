@@ -154,7 +154,11 @@ describe('App episode fetching', () => {
         label: 'https://podcasts.apple.com/us/podcast/top-show/id123',
         attributes: { 'im:id': '123' },
       },
-      'im:image': [{ label: 'small.jpg' }, { label: 'medium.jpg' }, { label: 'large.jpg' }],
+      'im:image': [
+        { label: 'https://example.com/small.jpg' },
+        { label: 'https://example.com/medium.jpg' },
+        { label: 'https://example.com/large.jpg' },
+      ],
     };
 
     localStorage.removeItem('podr_feeds');
@@ -180,7 +184,10 @@ describe('App episode fetching', () => {
 
     // The library entry carries the podcast's real artwork rather than an empty src
     const libraryCard = screen.getAllByRole('button', { name: 'Top Show' })[0];
-    expect(libraryCard.querySelector('img')).toHaveAttribute('src', 'large.jpg');
+    expect(libraryCard.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://example.com/large.jpg'
+    );
 
     // The toggle is symmetric: pressing it again empties the library
     fireEvent.click(
