@@ -293,6 +293,9 @@ describe('helpers', () => {
         'https://podcasts.apple.com/us/podcast/adrift/id1834242268',
         'https://podcasts.apple.com/us/podcast/adrift/id1834242268?uo=2',
         'http://podcasts.apple.com/gb/podcast/some-show/id123456789',
+        'https://podcasts.apple.com/us/podcast/id1834242268',
+        'https://podcasts.apple.com/podcast/adrift/id1834242268',
+        'https://podcasts.apple.com/podcast/id1834242268?uo=2',
       ];
 
       validUrls.forEach(url => {
@@ -305,6 +308,7 @@ describe('helpers', () => {
         'https://example.com/feed.rss',
         'https://podcasts.google.com/feed/123',
         'https://apple.com/podcast',
+        'https://podcasts.apple.com/us/podcast/id1834242268extra',
         '',
         null as any,
       ];
@@ -330,6 +334,26 @@ describe('helpers', () => {
           url: 'http://podcasts.apple.com/gb/podcast/some-show/id123456789',
           expectedId: '123456789',
         },
+        {
+          url: 'https://podcasts.apple.com/us/podcast/id1834242268',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'https://podcasts.apple.com/podcast/adrift/id1834242268',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'https://podcasts.apple.com/podcast/id1834242268?i=1000600000000',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'https://podcasts.apple.com/us/podcast/id1834242268/episodes',
+          expectedId: '1834242268',
+        },
+        {
+          url: 'https://podcasts.apple.com/us/podcast/id0/id1834242268',
+          expectedId: '1834242268',
+        },
       ];
 
       testCases.forEach(({ url, expectedId }) => {
@@ -341,6 +365,7 @@ describe('helpers', () => {
       const invalidUrls = [
         'https://example.com/feed.rss',
         'https://podcasts.apple.com/us/podcast/no-id',
+        'https://podcasts.apple.com/us/podcast/id1834242268extra',
         '',
         null as any,
       ];
@@ -695,6 +720,32 @@ describe('helpers', () => {
         'https://podr-service.cascadiacollections.workers.dev/podcast/1200361736',
         'https://itunes.apple.com/lookup?id=1200361736&entity=podcast',
       ]);
+    });
+
+    it('resolves slugless and storefrontless Apple Podcasts URLs', async () => {
+      (global.fetch as jest.Mock).mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          podcast: {
+            feedUrl: 'https://feeds.simplecast.com/the-daily',
+          },
+        }),
+      });
+
+      await expect(
+        resolveFeed('https://podcasts.apple.com/us/podcast/id1200361736')
+      ).resolves.toEqual({
+        feedUrl: 'https://feeds.simplecast.com/the-daily',
+        collectionName: undefined,
+        artworkUrl: undefined,
+      });
+      await expect(resolveFeed('https://podcasts.apple.com/podcast/id1200361736')).resolves.toEqual(
+        {
+          feedUrl: 'https://feeds.simplecast.com/the-daily',
+          collectionName: undefined,
+          artworkUrl: undefined,
+        }
+      );
     });
 
     it('rejects an invalid feed URL', async () => {

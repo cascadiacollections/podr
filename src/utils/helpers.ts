@@ -23,7 +23,8 @@ const FEED_CONFIG = {
  * Apple Podcasts configuration
  */
 const APPLE_PODCASTS_CONFIG = {
-  URL_PATTERN: /^https?:\/\/podcasts\.apple\.com\/([a-z]{2})\/podcast\/[^/]+\/id(\d+)/i,
+  URL_PATTERN:
+    /^https?:\/\/podcasts\.apple\.com\/(?:[a-z]{2}\/)?podcast\/(?:[^/]+\/)?id(\d+)(?=$|[/?#])/i,
   LOOKUP_API_BASE: 'https://itunes.apple.com/lookup',
 } as const;
 
@@ -242,7 +243,7 @@ export function extractApplePodcastsId(url: string): string | null {
   }
 
   const match = url.match(APPLE_PODCASTS_CONFIG.URL_PATTERN);
-  return match ? match[2] : null;
+  return match ? match[1] : null;
 }
 
 function readFeedUrl(value: unknown): string | undefined {
