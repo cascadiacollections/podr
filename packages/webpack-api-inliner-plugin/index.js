@@ -254,7 +254,7 @@ class ApiInlinerPlugin {
             catch (error) {
                 console.error(`ApiInlinerPlugin: Error fetching from ${endpoint.url}:`, error.message);
                 // Use fallback data on error
-                if (endpoint.fallbackData) {
+                if (endpoint.fallbackData !== undefined) {
                     await processData(endpoint.fallbackData);
                     console.log(`ApiInlinerPlugin: Using fallback data for ${endpoint.url}`);
                 }
@@ -270,7 +270,7 @@ class ApiInlinerPlugin {
         }
         else {
             // In development mode without alwaysFetchFromApi, just use fallback data
-            await processData(endpoint.fallbackData || {});
+            await processData(endpoint.fallbackData !== undefined ? endpoint.fallbackData : {});
         }
     }
     /**

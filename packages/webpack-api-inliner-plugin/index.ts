@@ -293,7 +293,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
         );
 
         // Use fallback data on error
-        if (endpoint.fallbackData) {
+        if (endpoint.fallbackData !== undefined) {
           await processData(endpoint.fallbackData);
           console.log(`ApiInlinerPlugin: Using fallback data for ${endpoint.url}`);
         } else {
@@ -308,7 +308,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
       }
     } else {
       // In development mode without alwaysFetchFromApi, just use fallback data
-      await processData(endpoint.fallbackData || {});
+      await processData(endpoint.fallbackData !== undefined ? endpoint.fallbackData : {});
     }
   }
 
