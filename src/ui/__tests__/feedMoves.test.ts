@@ -469,6 +469,49 @@ describe('feedMoves', () => {
       expect(readPlayedEpisodes(C).size).toBe(0);
       expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
     });
+
+    it('flattens pending chains during retry so a failed earlier hop does not strand data at B', () => {
+      store(PLAYED_EPISODES_KEY, [
+        episodeKey(A, 'a-ep'),
+        episodeKey(B, 'b-ep'),
+        episodeKey(OTHER, 'y'),
+      ]);
+      store(FEED_MOVES_KEY, [
+        [A, B],
+        [B, C],
+      ]);
+
+      const original = Object.getOwnPropertyDescriptor(
+        localStorage,
+        'setItem'
+      ) as PropertyDescriptor;
+      const setItem = original.value as (key: string, value: string) => void;
+      let playedWrites = 0;
+      Object.defineProperty(localStorage, 'setItem', {
+        ...original,
+        value: (key: string, value: string) => {
+          if (key === PLAYED_EPISODES_KEY && playedWrites++ === 0) {
+            throw new DOMException('full', 'QuotaExceededError');
+          }
+          setItem(key, value);
+        },
+      });
+      restores.push(() => Object.defineProperty(localStorage, 'setItem', original));
+
+      retryFeedMoves();
+
+      expect(readPlayedEpisodes(C)).toEqual(new Set(['b-ep']));
+      expect(readPlayedEpisodes(A)).toEqual(new Set(['a-ep']));
+      expect(stored(FEED_MOVES_KEY)).toEqual([[A, C]]);
+
+      restoreWrites();
+      retryFeedMoves();
+
+      expect(readPlayedEpisodes(C)).toEqual(new Set(['a-ep', 'b-ep']));
+      expect(readPlayedEpisodes(A).size).toBe(0);
+      expect(readPlayedEpisodes(B).size).toBe(0);
+      expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
+    });
   });
 
   it('tells listeners after storage has moved, and stops when asked', () => {
