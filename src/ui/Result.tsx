@@ -67,9 +67,9 @@ export function formatClock(seconds: number): string {
 const ISO_PUB_DATE =
   /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
 
-/** RFC 822/2822, as RSS writes them: [Mon, ]2 Jan 2006[ 15:04[:05][ +0000|GMT]] */
+/** RFC 822/2822, as RSS writes them: [Mon, ]2 Jan 2006[ 15:04[:05][ [GMT|UTC]+05[:]30|GMT]] */
 const RFC_PUB_DATE =
-  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:[+-]\d{4}|[a-z]{1,5}))?)?$/i;
+  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:(?:(?:GMT|UTC)\s*)?[+-](?:[01]\d|2[0-3]):?[0-5]\d|[a-z]{1,5}))?)?$/i;
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 

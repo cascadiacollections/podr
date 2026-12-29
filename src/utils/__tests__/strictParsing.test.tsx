@@ -58,6 +58,10 @@ describe('publication dates', () => {
     ['2026-01-02T03:04:05+0530', '2026-01-01T21:34:05.000Z'],
     ['Mon, 02 Jan 2006 15:04:05 GMT', '2006-01-02T15:04:05.000Z'],
     ['Mon, 2 Jan 2006 15:04:05 +0000', '2006-01-02T15:04:05.000Z'],
+    ['Thu, 05 Dec 2024 10:00:00 +05:30', '2024-12-05T04:30:00.000Z'],
+    ['Thu, 05 Dec 2024 10:00:00 GMT+0530', '2024-12-05T04:30:00.000Z'],
+    ['Thu, 05 Dec 2024 10:00:00 GMT+05:30', '2024-12-05T04:30:00.000Z'],
+    ['Thu, 05 Dec 2024 10:00:00 UTC-04:00', '2024-12-05T14:00:00.000Z'],
     ['02 Jan 2006 15:04 EST', '2006-01-02T20:04:00.000Z'],
   ])('reads %p', (value, iso) => {
     expect(parsePubDate(value)?.toISOString()).toBe(iso);
@@ -75,6 +79,9 @@ describe('publication dates', () => {
     'Mon, 30 Feb 2026 10:00:00 GMT',
     '2026-13-01',
     '2026-01-01T25:00:00Z',
+    'Thu, 05 Dec 2024 10:00:00 +25:00',
+    'Thu, 05 Dec 2024 10:00:00 +05:99',
+    'Thu, 05 Dec 2024 10:00:00 GMT+25:00',
     'yesterday',
   ])('shows nothing for %p', value => {
     expect(parsePubDate(value)).toBeUndefined();
