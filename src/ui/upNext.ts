@@ -39,6 +39,9 @@ export interface IQueuedEpisode extends INowPlaying {
 
 const WEB_URL_PATTERN = /^https?:\/\//i;
 
+const isFeedUrl = (value: string): boolean =>
+  value.length <= MAX_URL_LENGTH && WEB_URL_PATTERN.test(value) && hasWebHost(value);
+
 const readString = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.length <= max ? value : undefined;
 
@@ -75,14 +78,7 @@ export const parseQueuedEpisode = (value: unknown): IQueuedEpisode | undefined =
   const podcastName = cutTitle(entry.podcastName) ?? '';
   const audioUrl = readUrl(entry.audioUrl);
 
-  if (
-    !feedUrl ||
-    !WEB_URL_PATTERN.test(feedUrl) ||
-    !hasWebHost(feedUrl) ||
-    !guid ||
-    title === undefined ||
-    !audioUrl
-  ) {
+  if (!feedUrl || !isFeedUrl(feedUrl) || !guid || title === undefined || !audioUrl) {
     return undefined;
   }
 
@@ -278,6 +274,7 @@ export const moveFeedInQueue = (
     !from ||
     !to ||
     from === to ||
+    !isFeedUrl(to) ||
     !queue.some((entry: IQueuedEpisode) => entry.feedUrl === from)
   ) {
     return queue;
@@ -307,9 +304,24 @@ export const moveFeedInQueue = (
 export const moveFeedUpNext = (from: string, to: string): boolean => {
   const storage = getLocalStorage();
   const queue = storage ? readUpNext() : [];
+
+  if (
+    !storage ||
+    !from ||
+    !to ||
+    from === to ||
+    !queue.some((entry: IQueuedEpisode) => entry.feedUrl === from)
+  ) {
+    return true;
+  }
+
+  if (!isFeedUrl(to)) {
+    return false;
+  }
+
   const moved = moveFeedInQueue(queue, from, to);
 
-  if (!storage || moved === queue) {
+  if (moved === queue) {
     return true;
   }
 
