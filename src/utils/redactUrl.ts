@@ -50,9 +50,9 @@ function normalizeUrlForRedaction(value: string): string {
  */
 export function redactUrl(value: string): string {
   const trimmed = normalizeUrlForRedaction(value.trim()).trim();
-  const isProtocolRelative = trimmed.startsWith('//');
+  const isProtocolRelative = /^[\\/]{2}/.test(trimmed);
 
-  if (!trimmed || (!isProtocolRelative && !/^https?:\/\//i.test(trimmed))) {
+  if (!trimmed || (!isProtocolRelative && !/^https?:[\\/]+/i.test(trimmed))) {
     return value;
   }
 
