@@ -400,6 +400,35 @@ describe('feedMoves', () => {
       expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
     });
 
+    it('resolves persisted pending moves from a previous session when merging into their source', () => {
+      store(PLAYED_EPISODES_KEY, [
+        episodeKey(A, 'a-ep'),
+        episodeKey(B, 'b-ep'),
+        episodeKey(OTHER, 'y'),
+      ]);
+      store(FEED_MOVES_KEY, [[B, C]]);
+      failWritesTo([PLAYED_EPISODES_KEY]);
+      const heard: Array<[string, string]> = [];
+      subscribeFeedMoves((from: string, to: string) => heard.push([from, to]));
+
+      moveFeedState(A, B);
+
+      expect(currentFeedUrl(A)).toBe(C);
+      expect(heard).toEqual([[A, C]]);
+      expect(stored(FEED_MOVES_KEY)).toEqual([
+        [B, C],
+        [A, C],
+      ]);
+
+      restoreWrites();
+      retryFeedMoves();
+
+      expect(readPlayedEpisodes(C)).toEqual(new Set(['a-ep', 'b-ep']));
+      expect(readPlayedEpisodes(B).size).toBe(0);
+      expect(readPlayedEpisodes(A).size).toBe(0);
+      expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
+    });
+
     it('handles a three-feed cycle returning to the original address', () => {
       moveFeedState(A, B);
       moveFeedState(B, C);
