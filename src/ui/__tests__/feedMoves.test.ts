@@ -355,9 +355,45 @@ describe('feedMoves', () => {
     ]);
   });
 
+  it('ignores invalid or oversized target feed URLs without splitting stores', () => {
+    seedA();
+    const before = { ...(localStorage as unknown as { getAll: () => object }).getAll() };
+    const listener = jest.fn();
+    subscribeFeedMoves(listener);
+    const invalidTargets = [
+      `https://new.example/feed?token=${'c'.repeat(2048)}`,
+      'javascript:alert(1)',
+      'https://',
+      'http://:80/feed.xml',
+      '/relative/feed.xml',
+    ];
+
+    for (const target of invalidTargets) {
+      moveFeedState(A, target);
+      expect(currentFeedUrl(A)).toBe(A);
+    }
+
+    expect(listener).not.toHaveBeenCalled();
+    expect((localStorage as unknown as { getAll: () => object }).getAll()).toEqual(before);
+    expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
+  });
+
   it('reads only well-formed pending moves', () => {
+    const tooLong = `https://new.example/feed?token=${'c'.repeat(2048)}`;
     expect(parsePendingMoves(null)).toEqual([]);
-    expect(parsePendingMoves([[A, B], [A, A], ['', B], [A], 'x', [A, 2]])).toEqual([[A, B]]);
+    expect(
+      parsePendingMoves([
+        [A, B],
+        [A, A],
+        ['', B],
+        [A],
+        'x',
+        [A, 2],
+        [A, 'javascript:alert(1)'],
+        [A, 'https://'],
+        [A, tooLong],
+      ])
+    ).toEqual([[A, B]]);
   });
 
   it('does nothing without storage', () => {

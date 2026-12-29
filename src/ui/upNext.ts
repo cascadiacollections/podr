@@ -1,4 +1,4 @@
-import { hasWebHost, toSecureHttpUrl } from '../utils/helpers';
+import { isWebFeedUrl, MAX_FEED_URL_LENGTH, toSecureHttpUrl } from '../utils/helpers';
 import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { INowPlaying } from './PlayerBar';
 import { episodeKey } from './resumePositions';
@@ -24,7 +24,7 @@ export const MAX_UP_NEXT_JSON_LENGTH = 256 * 1024;
 const MAX_TITLE_LENGTH = 300;
 
 /** URLs longer than this are dropped rather than cut, which would break them */
-const MAX_URL_LENGTH = 2048;
+const MAX_URL_LENGTH = MAX_FEED_URL_LENGTH;
 
 /** Writes per change, the first included, before a full disk is given up on */
 const MAX_WRITE_ATTEMPTS = 8;
@@ -39,8 +39,7 @@ export interface IQueuedEpisode extends INowPlaying {
 
 const WEB_URL_PATTERN = /^https?:\/\//i;
 
-const isFeedUrl = (value: string): boolean =>
-  value.length <= MAX_URL_LENGTH && WEB_URL_PATTERN.test(value) && hasWebHost(value);
+const isFeedUrl = isWebFeedUrl;
 
 const readString = (value: unknown, max: number): string | undefined =>
   typeof value === 'string' && value.length <= max ? value : undefined;

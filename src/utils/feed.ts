@@ -1,5 +1,5 @@
 import { IFeedItem } from '../ui/Result';
-import { hasWebHost, toSecureHttpUrl } from './helpers';
+import { isWebFeedUrl, toSecureHttpUrl } from './helpers';
 import { readHtmlText } from './htmlText';
 import { sha256Hex } from './sha256';
 
@@ -487,5 +487,5 @@ export function parseFeedRedirect(payload: unknown): string {
 
   const redirectedUrl = toText(payload.feed.redirectedUrl);
 
-  return WEB_URL_PATTERN.test(redirectedUrl) && hasWebHost(redirectedUrl) ? redirectedUrl : '';
+  return isWebFeedUrl(redirectedUrl) ? redirectedUrl : '';
 }
