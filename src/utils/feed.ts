@@ -19,7 +19,7 @@ const MARKUP_PATTERN = /[<&]/;
  * An opening tag also marks the boundary when HTML omits the previous end tag.
  */
 const BLOCK_BOUNDARY_PATTERN =
-  /<(?:br|\/?(?:p|div|li|dl|dt|dd|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
+  /<(?:br|hr|\/?(?:p|div|li|dl|dt|dd|tr|td|th|blockquote|section|article|header|footer|figcaption|pre|h[1-6]))(?=[\s/>])[^>]*>/gi;
 
 let descriptionParser: DOMParser | undefined;
 

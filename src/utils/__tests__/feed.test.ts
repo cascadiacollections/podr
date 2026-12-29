@@ -376,6 +376,24 @@ describe('toPlainText', () => {
     expect(toPlainText(description)).toBe('Intro Guest Ada Host Grace Outro');
   });
 
+  test.each([
+    [
+      '<table><tr><th>Role</th><th>Name</th></tr><tr><td>Guest</td><td>Ada</td></tr></table>',
+      'Role Name Guest Ada',
+    ],
+    ['Intro<section>Part 1</section><section>Part 2</section>Outro', 'Intro Part 1 Part 2 Outro'],
+    ['Intro<article>Body</article><footer>Credits</footer>', 'Intro Body Credits'],
+    ['Before<hr>After', 'Before After'],
+    ['Before<hr/>After', 'Before After'],
+    ['<header>Top</header><figcaption>Caption</figcaption>End', 'Top Caption End'],
+    ['Intro<pre>Code</pre>Outro', 'Intro Code Outro'],
+  ])(
+    'preserves block, table, and rule word breaks in %s',
+    (description: string, expected: string) => {
+      expect(toPlainText(description)).toBe(expected);
+    }
+  );
+
   test('keeps opening block boundaries when an entity needs the document parser', () => {
     expect(toPlainText('Intro<div>&rarr; Next</div>')).toBe('Intro → Next');
   });
@@ -500,7 +518,8 @@ function domPlainText(value: string): string {
   let text = value;
 
   if (/[<&]/.test(text)) {
-    const blockBoundary = /<(?:br|\/?(?:p|div|li|dl|dt|dd|blockquote|h[1-6]))(?=[\s/>])[^>]*>/gi;
+    const blockBoundary =
+      /<(?:br|hr|\/?(?:p|div|li|dl|dt|dd|tr|td|th|blockquote|section|article|header|footer|figcaption|pre|h[1-6]))(?=[\s/>])[^>]*>/gi;
     text =
       new DOMParser().parseFromString(text.replace(blockBoundary, ' $&'), 'text/html').body
         .textContent ?? '';
