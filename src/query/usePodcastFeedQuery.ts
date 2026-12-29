@@ -11,7 +11,7 @@ import {
   withFeedDetails,
   withResolvedMetadata,
 } from '../ui/appModel';
-import { moveFeedState } from '../ui/feedMoves';
+import { currentFeedUrl, moveFeedState } from '../ui/feedMoves';
 import { APP_CONFIG, EMPTY_ARRAY, IFeed } from '../utils/AppContext';
 import { IFeedDetails, parseStoredFeedItems } from '../utils/feed';
 import { readStoredJson, writeStoredJson } from '../utils/storage';
@@ -169,33 +169,41 @@ export function usePodcastFeedQuery(
     }
 
     const next = presentFeed(current, data);
+    let destination = data.feedUrl;
 
     if (next !== current) {
+      let targetFeed = next;
+
       if (next.feedUrl !== current.feedUrl) {
         // Played marks, resume positions and the queue are keyed by the feed's
         // address: move them before anything reads them under the new one
         moveFeedState(current.feedUrl, next.feedUrl);
+        // Keep the app, library, history and cache on the resolved destination
+        // when the redirect target already has a session or pending move.
+        const movedTo = currentFeedUrl(current.feedUrl);
+        destination = movedTo !== current.feedUrl ? movedTo : next.feedUrl;
+        targetFeed = destination !== next.feedUrl ? { ...next, feedUrl: destination } : next;
         // Keep the episodes on screen under the new address, and leave them
         // stale so the new address is actually requested.
         queryClient.setQueryData(
-          podcastFeedKey(next.feedUrl),
-          { ...data, requestedUrl: next.feedUrl },
+          podcastFeedKey(destination),
+          { ...data, feedUrl: destination, requestedUrl: destination },
           { updatedAt: 0 }
         );
       }
 
-      rememberFeed(next, current.feedUrl, favorited);
-      selectedFeed.value = next;
+      rememberFeed(targetFeed, current.feedUrl, favorited);
+      selectedFeed.value = targetFeed;
     }
 
-    if (lastOpenedUrl.value !== data.feedUrl) {
-      lastOpenedUrl.value = data.feedUrl;
+    if (lastOpenedUrl.value !== destination) {
+      lastOpenedUrl.value = destination;
     }
 
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_KEY, toPersistedEpisodes(data.episodes));
     writeStoredJson(APP_CONFIG.LOCAL_STORAGE.RESULTS_FEED_KEY, {
       ...data.details,
-      feedUrl: data.feedUrl,
+      feedUrl: destination,
     });
   }, [favorited, lastOpenedUrl, query.data, queryClient, selectedFeed]);
 
