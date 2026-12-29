@@ -65,13 +65,20 @@ export function formatClock(seconds: number): string {
 
 /** ISO 8601, as the feed service writes dates it could read: 2026-01-02[T03:04[:05[.678]]][Z|±hh[:]mm] */
 const ISO_PUB_DATE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i;
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|([+-])(\d{2}):?(\d{2}))?)?$/i;
 
 /** RFC 822/2822, as RSS writes them: [Mon, ]2 Jan 2006[ 15:04[:05][ +0000|GMT]] */
 const RFC_PUB_DATE =
-  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:[+-]\d{4}|[a-z]{1,5}))?)?$/i;
+  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:([+-])(\d{2})(\d{2})|[a-z]{1,5}))?)?$/i;
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Whether a numeric timezone offset is within 00:00–23:59 before Date parses it. */
+function isValidOffset(hours: string | undefined, minutes: string | undefined): boolean {
+  return (
+    hours === undefined || minutes === undefined || (Number(hours) <= 23 && Number(minutes) <= 59)
+  );
+}
 
 /** Whether the parts name a real day and time, before the engine rolls Feb 30 into March. */
 function isCalendarDate(
@@ -114,8 +121,14 @@ export function parsePubDate(value: string): Date | undefined {
   let parts: number[];
 
   if (iso) {
+    if (!isValidOffset(iso[8], iso[9])) {
+      return undefined;
+    }
     parts = [iso[1], iso[2], iso[3], iso[4], iso[5], iso[6]].map(part => Number(part ?? 0));
   } else if (rfc) {
+    if (!isValidOffset(rfc[8], rfc[9])) {
+      return undefined;
+    }
     const month = MONTHS.indexOf(rfc[2].toLowerCase()) + 1;
     parts = [rfc[3], String(month), rfc[1], rfc[4], rfc[5], rfc[6]].map(part => Number(part ?? 0));
   } else {
