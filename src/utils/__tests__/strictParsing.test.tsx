@@ -54,12 +54,19 @@ describe('publication dates', () => {
 
   test.each([
     ['0000-02-29T00:00:00Z', '0000-02-29T00:00:00.000Z'],
+    ['0000-02-29 12:00:00Z', '0000-02-29T12:00:00.000Z'],
+    ['0000-02-29 12:00:00+02:00', '0000-02-29T10:00:00.000Z'],
+    ['0050-03-04 12:00:00Z', '0050-03-04T12:00:00.000Z'],
     ['2026-01-02T03:04:05Z', '2026-01-02T03:04:05.000Z'],
     ['2026-01-02T03:04:05.123+05:30', '2026-01-01T21:34:05.123Z'],
     ['2026-01-02T03:04:05+0530', '2026-01-01T21:34:05.000Z'],
     ['Mon, 02 Jan 2006 15:04:05 GMT', '2006-01-02T15:04:05.000Z'],
     ['Mon, 2 Jan 2006 15:04:05 +0000', '2006-01-02T15:04:05.000Z'],
     ['02 Jan 2006 15:04 EST', '2006-01-02T20:04:00.000Z'],
+    ['Tue, 29 Feb 0000 12:00:00 GMT', '0000-02-29T12:00:00.000Z'],
+    ['Mon, 01 Jan 0050 00:00:00 +0000', '0050-01-01T00:00:00.000Z'],
+    ['02 Jan 0050 15:04 EST', '0050-01-02T20:04:00.000Z'],
+    ['02 Jan 0099 15:04:05 +0530', '0099-01-02T09:34:05.000Z'],
   ])('reads %p', (value, iso) => {
     expect(parsePubDate(value)?.toISOString()).toBe(iso);
   });
@@ -127,5 +134,20 @@ describe('publication dates', () => {
     expect(parsed?.getFullYear()).toBe(50);
     expect(parsed?.getMonth()).toBe(2);
     expect(parsed?.getDate()).toBe(4);
+  });
+
+  test('preserves four-digit years before 100 for timezone-less ISO and RFC 822 timestamps', () => {
+    const isoLocal = parsePubDate('0050-03-04 12:00:00');
+    expect(isoLocal?.getFullYear()).toBe(50);
+    expect(isoLocal?.getMonth()).toBe(2);
+    expect(isoLocal?.getDate()).toBe(4);
+    expect(isoLocal?.getHours()).toBe(12);
+
+    const rfcLocal = parsePubDate('02 Jan 0050 15:04');
+    expect(rfcLocal?.getFullYear()).toBe(50);
+    expect(rfcLocal?.getMonth()).toBe(0);
+    expect(rfcLocal?.getDate()).toBe(2);
+    expect(rfcLocal?.getHours()).toBe(15);
+    expect(rfcLocal?.getMinutes()).toBe(4);
   });
 });

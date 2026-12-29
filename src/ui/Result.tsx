@@ -153,6 +153,49 @@ export function parsePubDate(value: string): Date | undefined {
     return Number.isFinite(localDate.getTime()) ? localDate : undefined;
   }
 
+  // ECMAScript only guarantees 0000–0099 years are kept literal for ISO
+  // strings with a 'T' separator; V8's fallback parser remaps 0000–0049 to
+  // 2000–2049 and 0050–0099 to 1950–1999.
+  if (iso) {
+    const normalized = trimmed.replace(/^(\d{4}-\d{2}-\d{2})[t ]/i, '$1T').replace(/z$/i, 'Z');
+    const date = new Date(normalized);
+    return Number.isFinite(date.getTime()) ? date : undefined;
+  }
+
+  if (rfc && year < 100) {
+    if (rfc[7] !== undefined) {
+      const date = new Date(0);
+      date.setUTCFullYear(year, month - 1, day);
+      date.setUTCHours(hour, minute, second, 0);
+      const sign = rfc[7] === '-' ? -1 : 1;
+      const offsetMinutes = sign * (Number(rfc[8]) * 60 + Number(rfc[9]));
+      date.setTime(date.getTime() - offsetMinutes * 60_000);
+      return Number.isFinite(date.getTime()) ? date : undefined;
+    }
+
+    const tzToken = /\s+([a-z]{1,5})$/i.exec(trimmed)?.[1].toUpperCase();
+    if (!tzToken) {
+      const localDate = new Date(0);
+      localDate.setFullYear(year, month - 1, day);
+      localDate.setHours(hour, minute, second, 0);
+      return Number.isFinite(localDate.getTime()) ? localDate : undefined;
+    }
+
+    // Parse named timezones (GMT, EST, ...) with a leap-parity placeholder year
+    // so V8 does not remap 0000–0099 into 1950–2049, then shift back.
+    const placeholder = year % 4 === 0 ? 2000 : 2001;
+    const replaced = trimmed.replace(
+      /^((?:[a-z]+,?\s*)?\d{1,2}\s+[a-z]{3}[a-z]*\.?\s+)\d{4}/i,
+      `$1${placeholder}`
+    );
+    const parsed = new Date(replaced);
+    if (!Number.isFinite(parsed.getTime())) {
+      return undefined;
+    }
+    parsed.setUTCFullYear(parsed.getUTCFullYear() - (placeholder - year));
+    return Number.isFinite(parsed.getTime()) ? parsed : undefined;
+  }
+
   const date = new Date(trimmed);
   return Number.isFinite(date.getTime()) ? date : undefined;
 }
