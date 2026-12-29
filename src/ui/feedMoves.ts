@@ -177,9 +177,10 @@ export const moveFeedState = (from: string, to: string): void => {
 
   if (storage) {
     // A move still waiting to reach `from` now goes on to `destination`, and
-    // one from `from` is replaced by this one
+    // one from `from` (or from `destination` when breaking a cycle back to
+    // `from`) is dropped so pending moves cannot form a cycle
     const next = pending
-      .filter(([source]: FeedMove) => source !== from)
+      .filter(([source]: FeedMove) => source !== from && source !== destination)
       .map(([source, target]: FeedMove): FeedMove => [
         source,
         target === from ? destination : target,
