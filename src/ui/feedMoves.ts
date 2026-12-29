@@ -107,6 +107,28 @@ export const currentFeedUrl = (feedUrl: string): string => {
   return current;
 };
 
+const resolveDestination = (feedUrl: string, pending: ReadonlyArray<FeedMove>): string => {
+  const nextBySource = new Map<string, string>(pending);
+
+  for (const [source, target] of sessionMoves) {
+    nextBySource.set(source, target);
+  }
+
+  let current = feedUrl;
+
+  for (let hop = 0; hop < nextBySource.size; hop++) {
+    const next = nextBySource.get(current);
+
+    if (next === undefined || next === current) {
+      break;
+    }
+
+    current = next;
+  }
+
+  return current;
+};
+
 /**
  * Hears every move, after storage has been moved, so state held in memory
  * (the queue) can follow it.
@@ -131,10 +153,14 @@ export const moveFeedState = (from: string, to: string): void => {
     return;
   }
 
-  // Follow any existing move from `to` so merging A -> B after B -> C keeps
-  // both pointing at C (for session lookups, storage moves, pending retries,
-  // and listeners), while a move back (A -> B then B -> A) clears A -> B.
-  const resolvedTo = currentFeedUrl(to);
+  const storage = getLocalStorage();
+  const pending = storage ? readPending(storage) : [];
+
+  // Follow any existing move from `to` (in this session or still pending from
+  // a previous one) so merging A -> B after B -> C keeps both pointing at C
+  // (for session lookups, storage moves, pending retries, and listeners),
+  // while a move back (A -> B then B -> A) clears A -> B.
+  const resolvedTo = resolveDestination(to, pending);
   const destination = resolvedTo === from ? to : resolvedTo;
 
   if (destination === to) {
@@ -148,10 +174,8 @@ export const moveFeedState = (from: string, to: string): void => {
   sessionMoves.set(from, destination);
 
   const settled = moveStores(from, destination);
-  const storage = getLocalStorage();
 
   if (storage) {
-    const pending = readPending(storage);
     // A move still waiting to reach `from` now goes on to `destination`, and
     // one from `from` is replaced by this one
     const next = pending
