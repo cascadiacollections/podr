@@ -7,6 +7,7 @@ import { signal } from '@preact/signals';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/preact';
 import { ComponentChildren } from 'preact';
 
+import { FEED_MOVES_KEY, moveFeedState, resetFeedMovesForTests } from '../../ui/feedMoves';
 import { trackEvent } from '../../utils/analytics';
 import { IFeed, ITopPodcast } from '../../utils/AppContext';
 import {
@@ -33,7 +34,7 @@ const wrapper = ({ children }: { readonly children?: ComponentChildren }) => (
   <QueryTestProvider>{children}</QueryTestProvider>
 );
 
-const mockFetch = (impl: () => unknown): void => {
+const mockFetch = (impl: (url: string) => unknown): void => {
   global.fetch = jest.fn(impl) as unknown as typeof fetch;
 };
 
@@ -221,6 +222,8 @@ describe('a feed that moved', () => {
 
   afterEach(() => {
     window.history.replaceState(null, '', '/');
+    localStorage.clear();
+    resetFeedMovesForTests();
   });
 
   test('keeps one library entry when the library already holds both addresses', async () => {
@@ -265,6 +268,56 @@ describe('a feed that moved', () => {
     await waitFor(() => expect(selected.value?.feedUrl).toBe(NEW));
     expect(window.history.state).toMatchObject({ podrFeed: { feedUrl: NEW }, podrPushed: true });
     expect(new URLSearchParams(window.location.search).get('feed')).toBe(NEW);
+  });
+
+  test('lands on the resolved destination when the redirect target already moved', async () => {
+    const FINAL = 'https://final.example.com/feed.rss';
+    moveFeedState(NEW, FINAL);
+    mockFetch((url: string) =>
+      jsonResponse({
+        status: 'ok',
+        feed: url.includes(encodeURIComponent(OLD))
+          ? { title: 'Moving Show', redirectedUrl: NEW }
+          : { title: 'Moving Show' },
+        items: [{ guid: 'e1', title: 'Episode' }],
+      })
+    );
+    window.history.replaceState({ podrFeed: SHOW, podrPushed: true }, '', '/?feed=old');
+    const { selected, favorited, lastOpened } = mount([SHOW]);
+
+    await waitFor(() => expect(selected.value?.feedUrl).not.toBe(OLD));
+    expect(selected.value?.feedUrl).toBe(FINAL);
+    expect(Array.from(favorited.value).map((feed: IFeed) => feed.feedUrl)).toEqual([FINAL]);
+    expect(window.history.state).toMatchObject({ podrFeed: { feedUrl: FINAL }, podrPushed: true });
+    expect(new URLSearchParams(window.location.search).get('feed')).toBe(FINAL);
+    expect(lastOpened.value).toBe(FINAL);
+    expect(JSON.parse(localStorage.getItem('podr_results_feed') ?? 'null')?.feedUrl).toBe(FINAL);
+    expect(fetchUrls().some((url: string) => url.includes(encodeURIComponent(NEW)))).toBe(false);
+  });
+
+  test('lands on the resolved destination when the redirect target has a pending move', async () => {
+    const FINAL = 'https://final.example.com/feed.rss';
+    localStorage.setItem(FEED_MOVES_KEY, JSON.stringify([[NEW, FINAL]]));
+    mockFetch((url: string) =>
+      jsonResponse({
+        status: 'ok',
+        feed: url.includes(encodeURIComponent(OLD))
+          ? { title: 'Moving Show', redirectedUrl: NEW }
+          : { title: 'Moving Show' },
+        items: [{ guid: 'e1', title: 'Episode' }],
+      })
+    );
+    window.history.replaceState({ podrFeed: SHOW, podrPushed: true }, '', '/?feed=old');
+    const { selected, favorited, lastOpened } = mount([SHOW]);
+
+    await waitFor(() => expect(selected.value?.feedUrl).not.toBe(OLD));
+    expect(selected.value?.feedUrl).toBe(FINAL);
+    expect(Array.from(favorited.value).map((feed: IFeed) => feed.feedUrl)).toEqual([FINAL]);
+    expect(window.history.state).toMatchObject({ podrFeed: { feedUrl: FINAL }, podrPushed: true });
+    expect(new URLSearchParams(window.location.search).get('feed')).toBe(FINAL);
+    expect(lastOpened.value).toBe(FINAL);
+    expect(JSON.parse(localStorage.getItem('podr_results_feed') ?? 'null')?.feedUrl).toBe(FINAL);
+    expect(fetchUrls().some((url: string) => url.includes(encodeURIComponent(NEW)))).toBe(false);
   });
 });
 
