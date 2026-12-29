@@ -326,6 +326,17 @@ describe('feedMoves', () => {
       expect(readResumePositions(A).get('one')).toBe(120);
       expect(readPlayedEpisodes(A)).toEqual(new Set(['zero']));
     });
+
+    it('resolves chains longer than 16 hops to the latest address', () => {
+      const hops = Array.from({ length: 20 }, (_, i) => `https://hop-${i}.example/feed`);
+
+      for (let i = 0; i < hops.length - 1; i++) {
+        moveFeedState(hops[i], hops[i + 1]);
+      }
+
+      expect(currentFeedUrl(hops[0])).toBe(hops[hops.length - 1]);
+      expect(currentFeedUrl(hops[1])).toBe(hops[hops.length - 1]);
+    });
   });
 
   it('tells listeners after storage has moved, and stops when asked', () => {
