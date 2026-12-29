@@ -65,10 +65,26 @@ function normalizeUrlInput(value: string): string {
   return result;
 }
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
- * Whether an `http://` or `https://` URL parses with a non-empty hostname.
+ * Whether an `http://` or `https://` URL parses with a non-empty hostname
+ * and contains no ASCII control characters.
  */
 export function hasWebHost(url: string): boolean {
+  if (hasAsciiControlChar(url)) {
+    return false;
+  }
+
   try {
     return Boolean(new URL(url).hostname);
   } catch {

@@ -190,6 +190,10 @@ describe('helpers', () => {
           { feedUrl: 'https://', collectionName: 'Empty' },
           { feedUrl: 'http://:80/feed.xml', collectionName: 'No host' },
           { feedUrl: 'https://[oops/feed.xml', collectionName: 'Broken IPv6' },
+          { feedUrl: 'https://example.com/\u0000feed.xml', collectionName: 'NUL byte' },
+          { feedUrl: 'https://ex\tample.com/feed.xml', collectionName: 'Tab' },
+          { feedUrl: 'https://example.com/\nfeed.xml', collectionName: 'Newline' },
+          { feedUrl: 'https://example.com/\x7ffeed.xml', collectionName: 'DEL' },
           { feedUrl: 'https://example.com/feed.rss', collectionName: 'Valid' },
         ])
       ).toEqual([

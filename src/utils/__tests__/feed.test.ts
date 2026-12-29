@@ -482,6 +482,15 @@ describe('parseFeedRedirect', () => {
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://' } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'http://:80/feed.xml' } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://[oops/feed.xml' } })).toBe('');
+    expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://ex\tample.com/feed.xml' } })).toBe(
+      ''
+    );
+    expect(
+      parseFeedRedirect({ feed: { redirectedUrl: 'https://example.com/\u0000feed.xml' } })
+    ).toBe('');
+    expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://example.com/\x7ffeed.xml' } })).toBe(
+      ''
+    );
     expect(parseFeedRedirect({ feed: { redirectedUrl: 42 } })).toBe('');
     expect(parseFeedRedirect(null)).toBe('');
     expect(parseFeedRedirect({ feed: 'nope' })).toBe('');
