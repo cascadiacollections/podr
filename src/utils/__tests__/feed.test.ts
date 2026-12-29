@@ -477,7 +477,9 @@ describe('parseFeedRedirect', () => {
     expect(parseFeedRedirect({ status: 'ok', items: [] })).toBe('');
   });
 
-  test('ignores anything that is not a web address', () => {
+  test('ignores anything that is not a bounded web address', () => {
+    const tooLong = `https://new.example.com/rss?token=${'a'.repeat(2048)}`;
+    expect(parseFeedRedirect({ feed: { redirectedUrl: tooLong } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'javascript:alert(1)' } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'https://' } })).toBe('');
     expect(parseFeedRedirect({ feed: { redirectedUrl: 'http://:80/feed.xml' } })).toBe('');

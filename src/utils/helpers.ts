@@ -65,6 +65,9 @@ function normalizeUrlInput(value: string): string {
   return result;
 }
 
+/** Maximum length accepted for feed URLs across redirect, move, and queue storage boundaries. */
+export const MAX_FEED_URL_LENGTH = 2048;
+
 /**
  * Whether an `http://` or `https://` URL parses with a non-empty hostname.
  */
@@ -74,6 +77,13 @@ export function hasWebHost(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a string is a valid, bounded `http://` or `https://` feed URL.
+ */
+export function isWebFeedUrl(url: string): boolean {
+  return url.length <= MAX_FEED_URL_LENGTH && WEB_URL_PATTERN.test(url) && hasWebHost(url);
 }
 
 /**

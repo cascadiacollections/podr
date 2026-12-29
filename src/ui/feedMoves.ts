@@ -1,3 +1,4 @@
+import { isWebFeedUrl } from '../utils/helpers';
 import { getLocalStorage } from '../utils/storage';
 import { moveFeedPlayedEpisodes } from './playedEpisodes';
 import { moveFeedPodcastSpeed } from './podcastSpeeds';
@@ -43,7 +44,8 @@ const isMove = (value: unknown): value is FeedMove =>
   typeof value[1] === 'string' &&
   value[0] !== '' &&
   value[1] !== '' &&
-  value[0] !== value[1];
+  value[0] !== value[1] &&
+  isWebFeedUrl(value[1]);
 
 /** The stored moves still to retry, oldest first; anything else is dropped */
 export const parsePendingMoves = (value: unknown): FeedMove[] =>
@@ -125,7 +127,7 @@ export const subscribeFeedMoves = (listener: FeedMoveListener): (() => void) => 
  * the later position, the earlier place in the queue.
  */
 export const moveFeedState = (from: string, to: string): void => {
-  if (!from || !to || from === to) {
+  if (!from || !to || from === to || !isWebFeedUrl(to)) {
     return;
   }
 
