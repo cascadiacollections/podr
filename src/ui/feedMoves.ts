@@ -129,8 +129,15 @@ export const moveFeedState = (from: string, to: string): void => {
     return;
   }
 
-  // The feed may have moved back: its old address is current again
+  // The feed may have moved back: its old address is current again. Flatten
+  // existing targets pointing at `from` straight to `to` (matching `pending`
+  // below) so chains longer than MAX_HOPS never resolve to an old address.
   sessionMoves.delete(to);
+  for (const [source, target] of sessionMoves) {
+    if (target === from) {
+      sessionMoves.set(source, to);
+    }
+  }
   sessionMoves.set(from, to);
 
   const settled = moveStores(from, to);
