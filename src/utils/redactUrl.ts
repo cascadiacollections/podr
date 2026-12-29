@@ -20,6 +20,26 @@ function redactSegment(segment: string): string {
 }
 
 /**
+ * Applies WHATWG URL preprocessing (strip leading/trailing C0 controls and
+ * spaces, remove ASCII tabs and newlines) so obfuscated web URLs that `URL`
+ * and `toSecureHttpUrl` accept cannot bypass the redaction prefix check.
+ */
+function normalizeUrlForRedaction(value: string): string {
+  let start = 0;
+  let end = value.length;
+
+  while (start < end && value.charCodeAt(start) <= 0x20) {
+    start += 1;
+  }
+
+  while (end > start && value.charCodeAt(end - 1) <= 0x20) {
+    end -= 1;
+  }
+
+  return value.slice(start, end).replace(/[\t\n\r]/g, '');
+}
+
+/**
  * An address as it may be reported off the device: no user or password, no
  * query string (`?token=`, `?auth=` and the like), no fragment, and no path
  * segment that looks like a key. What remains still says which host and
@@ -29,7 +49,7 @@ function redactSegment(segment: string): string {
  * @returns The address without its credentials
  */
 export function redactUrl(value: string): string {
-  const trimmed = value.trim();
+  const trimmed = normalizeUrlForRedaction(value.trim()).trim();
   const isProtocolRelative = trimmed.startsWith('//');
 
   if (!trimmed || (!isProtocolRelative && !/^https?:\/\//i.test(trimmed))) {
