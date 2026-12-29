@@ -106,6 +106,14 @@ describe('redactUrl', () => {
       `/\\me:pw@feeds.example.com/private/${SECRET}/rss.xml?token=${SECRET}`,
       '//feeds.example.com/private/…/rss.xml?…',
     ],
+    [
+      `https:me:pw@feeds.example.com/private/${SECRET}/rss.xml?token=${SECRET}`,
+      'https://feeds.example.com/private/…/rss.xml?…',
+    ],
+    [
+      `http:me:pw@feeds.example.com/private/${SECRET}/rss.xml?token=${SECRET}`,
+      'http://feeds.example.com/private/…/rss.xml?…',
+    ],
   ])('%s → %s', (input, expected) => {
     expect(redactUrl(input)).toBe(expected);
   });
