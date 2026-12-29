@@ -89,7 +89,10 @@ function isCalendarDate(
   minute: number,
   second: number
 ): boolean {
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  // Date.UTC maps years 0–99 to 1900–1999, losing the leap day in year 0000.
+  const monthEnd = new Date(0);
+  monthEnd.setUTCFullYear(year, month, 0);
+  const daysInMonth = monthEnd.getUTCDate();
 
   return (
     month >= 1 &&
