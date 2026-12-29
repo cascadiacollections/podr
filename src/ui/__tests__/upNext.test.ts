@@ -8,6 +8,7 @@ import {
   IQueuedEpisode,
   MAX_UP_NEXT_ENTRIES,
   MAX_UP_NEXT_JSON_LENGTH,
+  moveFeedInQueue,
   moveFeedUpNext,
   moveInQueue,
   parseUpNext,
@@ -212,6 +213,27 @@ describe('upNext', () => {
 
       expect(moveFeedUpNext(FEED, longFeedUrl)).toBe(false);
       expect(readUpNext()).toEqual(queue);
+    });
+
+    it('keeps the stored queue intact when the target feed URL exceeds MAX_URL_LENGTH or is not a valid web URL', () => {
+      const queue = [entry('a'), entry('b')];
+      const tooLongFeedUrl = `https://feeds.example/show?token=${'c'.repeat(2048)}`;
+      const invalidTargets = [
+        tooLongFeedUrl,
+        'javascript:alert(1)',
+        'https://',
+        'http://:80/feed.xml',
+        '/relative/feed.xml',
+      ];
+
+      writeUpNext(queue);
+      expect(readUpNext()).toEqual(queue);
+
+      for (const target of invalidTargets) {
+        expect(moveFeedInQueue(queue, FEED, target)).toBe(queue);
+        expect(moveFeedUpNext(FEED, target)).toBe(false);
+        expect(readUpNext()).toEqual(queue);
+      }
     });
   });
 
