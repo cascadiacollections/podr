@@ -131,31 +131,39 @@ export const moveFeedState = (from: string, to: string): void => {
     return;
   }
 
-  // The feed may have moved back: its old address is current again. Flatten
-  // existing targets pointing at `from` straight to `to` (matching `pending`
-  // below) so chains longer than MAX_HOPS never resolve to an old address.
-  sessionMoves.delete(to);
+  // Follow any existing move from `to` so merging A -> B after B -> C keeps
+  // both pointing at C (for session lookups, storage moves, pending retries,
+  // and listeners), while a move back (A -> B then B -> A) clears A -> B.
+  const resolvedTo = currentFeedUrl(to);
+  const destination = resolvedTo === from ? to : resolvedTo;
+
+  if (destination === to) {
+    sessionMoves.delete(to);
+  }
   for (const [source, target] of sessionMoves) {
     if (target === from) {
-      sessionMoves.set(source, to);
+      sessionMoves.set(source, destination);
     }
   }
-  sessionMoves.set(from, to);
+  sessionMoves.set(from, destination);
 
-  const settled = moveStores(from, to);
+  const settled = moveStores(from, destination);
   const storage = getLocalStorage();
 
   if (storage) {
     const pending = readPending(storage);
-    // A move still waiting to reach `from` now goes on to `to`, and one from
-    // `from` is replaced by this one
+    // A move still waiting to reach `from` now goes on to `destination`, and
+    // one from `from` is replaced by this one
     const next = pending
       .filter(([source]: FeedMove) => source !== from)
-      .map(([source, target]: FeedMove): FeedMove => [source, target === from ? to : target])
+      .map(([source, target]: FeedMove): FeedMove => [
+        source,
+        target === from ? destination : target,
+      ])
       .filter(([source, target]: FeedMove) => source !== target);
 
     if (!settled) {
-      next.push([from, to]);
+      next.push([from, destination]);
     }
 
     const changed =
@@ -170,7 +178,7 @@ export const moveFeedState = (from: string, to: string): void => {
     }
   }
 
-  listeners.forEach((listener: FeedMoveListener) => listener(from, to));
+  listeners.forEach((listener: FeedMoveListener) => listener(from, destination));
 };
 
 /**
