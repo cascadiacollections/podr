@@ -72,6 +72,18 @@ describe('helpers', () => {
       expect(toSecureHttpUrl('//cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
     });
 
+    it('upgrades or rejects backslash-obfuscated protocol-relative URLs', () => {
+      expect(toSecureHttpUrl('/\\cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+      expect(toSecureHttpUrl('\\/cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+      expect(toSecureHttpUrl('\\\\cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+      expect(toSecureHttpUrl('/\t\\cdn.example.com/a.jpg')).toBe('https://cdn.example.com/a.jpg');
+
+      for (const badUrl of ['/\\', '\\/', '\\\\', '/\\:80/a', '\\\\[oops/a']) {
+        expect(toSecureHttpUrl(badUrl)).toBe('');
+        expect(() => getSecureUrl(badUrl)).toThrow('Invalid URL: URL must use HTTP or HTTPS');
+      }
+    });
+
     it('drops non-web schemes and non-strings', () => {
       expect(toSecureHttpUrl('javascript:alert(1)')).toBe('');
       expect(toSecureHttpUrl('data:image/svg+xml,<svg></svg>')).toBe('');

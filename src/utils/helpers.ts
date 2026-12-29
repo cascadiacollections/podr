@@ -6,6 +6,7 @@ import { APP_CONFIG, IFeed } from './AppContext';
 const SECURE_PROTOCOL = 'https://' as const;
 const INSECURE_PROTOCOL_PATTERN = /^http:\/\//i;
 const WEB_URL_PATTERN = /^https?:\/\//i;
+const PROTOCOL_RELATIVE_PATTERN = /^[\\/]{2}/;
 const SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:/i;
 
 /**
@@ -107,7 +108,7 @@ export function toSecureHttpUrl(value: unknown): string {
     return '';
   }
 
-  if (trimmed.startsWith('//')) {
+  if (PROTOCOL_RELATIVE_PATTERN.test(trimmed)) {
     const upgraded = `${SECURE_PROTOCOL}${trimmed.slice(2)}`;
     return trimmed.length > 2 && hasWebHost(upgraded) ? upgraded : '';
   }
