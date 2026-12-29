@@ -438,6 +438,37 @@ describe('feedMoves', () => {
       expect(currentFeedUrl(B)).toBe(A);
       expect(currentFeedUrl(C)).toBe(A);
     });
+
+    it('breaks a persisted pending chain returning to the original address without creating a cycle', () => {
+      store(PLAYED_EPISODES_KEY, [
+        episodeKey(A, 'a-ep'),
+        episodeKey(B, 'b-ep'),
+        episodeKey(C, 'c-ep'),
+        episodeKey(OTHER, 'y'),
+      ]);
+      store(FEED_MOVES_KEY, [
+        [A, B],
+        [B, C],
+      ]);
+      failWritesTo([PLAYED_EPISODES_KEY]);
+
+      moveFeedState(C, A);
+
+      expect(currentFeedUrl(A)).toBe(A);
+      expect(currentFeedUrl(C)).toBe(A);
+      expect(stored(FEED_MOVES_KEY)).toEqual([
+        [B, A],
+        [C, A],
+      ]);
+
+      restoreWrites();
+      retryFeedMoves();
+
+      expect(readPlayedEpisodes(A)).toEqual(new Set(['a-ep', 'b-ep', 'c-ep']));
+      expect(readPlayedEpisodes(B).size).toBe(0);
+      expect(readPlayedEpisodes(C).size).toBe(0);
+      expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
+    });
   });
 
   it('tells listeners after storage has moved, and stops when asked', () => {
