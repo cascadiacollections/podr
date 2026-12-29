@@ -218,9 +218,26 @@ export const retryFeedMoves = (): void => {
     return;
   }
 
-  const left = pending.filter(([from, to]: FeedMove) => !moveStores(from, to));
+  const left: FeedMove[] = [];
+  let changed = false;
 
-  if (left.length !== pending.length) {
+  for (const [from, to] of pending) {
+    // Follow later pending (and session) moves so a failed earlier hop stays
+    // pointed at the chain's final destination even if the downstream hop succeeds.
+    const destination = resolveDestination(to, pending);
+    const settled = moveStores(from, destination);
+
+    if (settled) {
+      changed = true;
+    } else {
+      left.push([from, destination]);
+      if (destination !== to) {
+        changed = true;
+      }
+    }
+  }
+
+  if (changed) {
     writePending(storage, left);
   }
 };
