@@ -337,6 +337,78 @@ describe('feedMoves', () => {
       expect(currentFeedUrl(hops[0])).toBe(hops[hops.length - 1]);
       expect(currentFeedUrl(hops[1])).toBe(hops[hops.length - 1]);
     });
+
+    it('preserves downstream moves when another feed moves into a previously moved source', () => {
+      seedA();
+      const heard: Array<[string, string]> = [];
+      subscribeFeedMoves((from: string, to: string) => heard.push([from, to]));
+
+      moveFeedState(B, C);
+      moveFeedState(A, B);
+
+      expect(currentFeedUrl(B)).toBe(C);
+      expect(currentFeedUrl(A)).toBe(C);
+      expect([...readResumePositions(C)]).toEqual([
+        ['one', 120],
+        ['two words', 300],
+      ]);
+      expect(readPlayedEpisodes(C)).toEqual(new Set(['zero']));
+      expect(queueKeys()).toEqual([
+        episodeKey(C, 'one'),
+        episodeKey(OTHER, 'x'),
+        episodeKey(C, 'two words'),
+      ]);
+      expect(heard).toEqual([
+        [B, C],
+        [A, C],
+      ]);
+    });
+
+    it('resolves reverse-order chains longer than 16 hops to the latest address', () => {
+      const hops = Array.from({ length: 20 }, (_, i) => `https://hop-${i}.example/feed`);
+
+      for (let i = hops.length - 2; i >= 0; i--) {
+        moveFeedState(hops[i], hops[i + 1]);
+      }
+
+      expect(currentFeedUrl(hops[0])).toBe(hops[hops.length - 1]);
+      expect(currentFeedUrl(hops[1])).toBe(hops[hops.length - 1]);
+    });
+
+    it('flattens pending moves when merging into a feed whose move failed', () => {
+      seedA();
+      store(PLAYED_EPISODES_KEY, [
+        episodeKey(A, 'a-ep'),
+        episodeKey(B, 'b-ep'),
+        episodeKey(OTHER, 'y'),
+      ]);
+      failWritesTo([PLAYED_EPISODES_KEY]);
+
+      moveFeedState(B, C);
+      moveFeedState(A, B);
+      expect(stored(FEED_MOVES_KEY)).toEqual([
+        [B, C],
+        [A, C],
+      ]);
+
+      restoreWrites();
+      retryFeedMoves();
+
+      expect(readPlayedEpisodes(C)).toEqual(new Set(['a-ep', 'b-ep']));
+      expect(readPlayedEpisodes(B).size).toBe(0);
+      expect(readPlayedEpisodes(A).size).toBe(0);
+      expect(localStorage.getItem(FEED_MOVES_KEY)).toBeNull();
+    });
+
+    it('handles a three-feed cycle returning to the original address', () => {
+      moveFeedState(A, B);
+      moveFeedState(B, C);
+      moveFeedState(C, A);
+
+      expect(currentFeedUrl(A)).toBe(A);
+      expect(currentFeedUrl(B)).toBe(A);
+      expect(currentFeedUrl(C)).toBe(A);
+    });
   });
 
   it('tells listeners after storage has moved, and stops when asked', () => {
