@@ -7,6 +7,7 @@
 'use strict';
 
 const EventEmitter = require('events');
+const fs = require('fs');
 const http = require('http');
 const https = require('https');
 const { PassThrough } = require('stream');
@@ -136,6 +137,34 @@ describe('TopPodcastsPlugin inline script escaping', () => {
       expect(fakeWindow.PODR_TOP_PODCASTS).toBe(data);
     }
   );
+});
+
+describe('TopPodcastsPlugin build output', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('passes a chart file write error to webpack without trying fallback data', async () => {
+    const writeError = new Error('No space left on device');
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(fs, 'mkdirSync').mockImplementation(() => {});
+    const write = jest
+      .spyOn(fs, 'writeFileSync')
+      .mockImplementation(() => {})
+      .mockImplementationOnce(() => {
+        throw writeError;
+      });
+    const plugin = new TopPodcastsPlugin();
+    jest.spyOn(plugin, 'fetchTopPodcasts').mockResolvedValue({ title: 'Fetched chart' });
+    const compiler = createCompiler();
+    plugin.apply(compiler);
+
+    const error = await new Promise(resolve => compiler.handlers.beforeRun(compiler, resolve));
+
+    expect(error).toBe(writeError);
+    expect(write).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('TopPodcastsPlugin HTTP responses', () => {
