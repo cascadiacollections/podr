@@ -28,48 +28,33 @@ class TopPodcastsPlugin {
   apply(compiler) {
     // Hook into the compilation process to fetch data
     compiler.hooks.beforeRun.tapAsync('TopPodcastsPlugin', (compilation, callback) => {
-      const outputPath = path.resolve(compiler.options.output.path, this.options.outputFile);
+      const prepareData = async () => {
+        let data = this.options.fallbackData;
+        if (this.options.production) {
+          console.log('Fetching top podcasts at build time...');
+          try {
+            data = await this.fetchTopPodcasts();
+          } catch (error) {
+            console.error('Error fetching top podcasts:', error.message);
+            console.log('Using fallback data for top podcasts');
+          }
+        } else {
+          console.log('Development mode: Using fallback data for top podcasts');
+        }
 
-      // Ensure the directory exists
-      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-
-      // Function to process and save data
-      const processData = data => {
-        // Store data for use in HtmlWebpackPlugin hooks
-        this.data = data;
-
-        // Always write the JSON file for backward compatibility
+        const outputPath = path.resolve(compiler.options.output.path, this.options.outputFile);
+        fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+        // Always write the JSON file for backward compatibility.
         fs.writeFileSync(outputPath, JSON.stringify(data));
+        this.data = data;
 
         console.log(`Top podcasts data written to ${outputPath}`);
         if (this.options.inlineAsVariable) {
           console.log(`Top podcasts data will be inlined as window.${this.options.variableName}`);
         }
-        callback();
       };
 
-      // Only fetch from API in production mode
-      if (this.options.production) {
-        console.log('Fetching top podcasts at build time...');
-
-        // Create a promise to fetch the data
-        this.fetchTopPodcasts()
-          .then(data => {
-            processData(data);
-          })
-          .catch(error => {
-            console.error('Error fetching top podcasts:', error.message);
-
-            // Use fallback data on error
-            processData(this.options.fallbackData);
-
-            console.log('Using fallback data for top podcasts');
-          });
-      } else {
-        // In development mode, just use fallback data
-        console.log('Development mode: Using fallback data for top podcasts');
-        processData(this.options.fallbackData);
-      }
+      prepareData().then(() => callback(), callback);
     });
 
     // Hook into HtmlWebpackPlugin to inject the window variable if enabled
