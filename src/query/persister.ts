@@ -9,7 +9,7 @@ import type {
 import { toPersistedEpisodes } from '../ui/appModel';
 import { IFeedItem } from '../ui/Result';
 import { parseStoredFeedDetails, parseStoredFeedItems } from '../utils/feed';
-import { hasWebHost, parseStoredFeeds, toSecureWebUrl } from '../utils/helpers';
+import { isWebFeedUrl, parseStoredFeeds, toSecureWebUrl } from '../utils/helpers';
 import { getLocalStorage, isQuotaError } from '../utils/storage';
 import { renderableTopPodcasts } from './fetchPodcasts';
 import { QUERY_CACHE_KEY } from './queryClient';
@@ -55,14 +55,12 @@ export function trimPersistedQueryData(data: unknown): unknown {
 
 type DehydratedQuery = DehydratedState['queries'][number];
 
-const WEB_URL_PATTERN = /^https?:\/\//i;
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isWebUrl(value: unknown): value is string {
-  return typeof value === 'string' && WEB_URL_PATTERN.test(value) && hasWebHost(value);
+  return typeof value === 'string' && isWebFeedUrl(value);
 }
 
 /**

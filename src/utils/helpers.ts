@@ -227,8 +227,8 @@ export function parseStoredFeeds(payload: unknown): readonly IFeed[] {
 
     const feedUrl = entry.feedUrl.trim();
 
-    // Only web addresses are opened or sent to the feed service
-    if (!WEB_URL_PATTERN.test(feedUrl) || !hasWebHost(feedUrl) || seen.has(feedUrl)) {
+    // Only bounded web addresses without control characters are opened or sent to the feed service
+    if (!isWebFeedUrl(feedUrl) || seen.has(feedUrl)) {
       continue;
     }
 
