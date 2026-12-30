@@ -4,7 +4,17 @@
  * must come back out of the page exactly as it went in.
  */
 
+const fs = require('node:fs/promises');
 const vm = require('vm');
+
+jest.mock('node:fs/promises', () => {
+  const actual = jest.requireActual('node:fs/promises');
+  return {
+    ...actual,
+    mkdir: jest.fn((...args) => actual.mkdir(...args)),
+    writeFile: jest.fn((...args) => actual.writeFile(...args)),
+  };
+});
 
 let beforeEmit;
 
@@ -282,4 +292,83 @@ describe('ApiInlinerPlugin fetch retries', () => {
       expect(inOfflineMode).toBe(fallbackData);
     }
   );
+});
+
+describe('ApiInlinerPlugin write errors', () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  it('reports output file write errors to webpack without retrying with fallback data', async () => {
+    const writeError = new Error('No space left on device');
+    const onError = jest.fn();
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    fs.mkdir.mockResolvedValue(undefined);
+    fs.writeFile.mockClear().mockResolvedValue(undefined).mockRejectedValueOnce(writeError);
+    global.fetch = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ fetched: true }),
+    }));
+
+    const plugin = new ApiInlinerPlugin({
+      production: true,
+      alwaysFetchFromApi: true,
+      saveAsFile: true,
+      inlineAsVariable: false,
+      onError,
+      endpoints: [
+        {
+          url: 'https://api.test/top',
+          outputFile: 'top-podcasts.json',
+          fallbackData: { fallback: true },
+        },
+      ],
+    });
+    const compiler = createCompiler();
+    compiler.options.output.path = '/tmp/podr-api-inliner-test';
+    plugin.apply(compiler);
+
+    const beforeRunError = await new Promise(resolve =>
+      compiler.handlers.beforeRun(undefined, resolve)
+    );
+    expect(beforeRunError).toBe(writeError);
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+
+    fs.writeFile.mockRejectedValueOnce(writeError);
+    const watchRunError = await new Promise(resolve =>
+      compiler.handlers.watchRun(undefined, resolve)
+    );
+    expect(watchRunError).toBe(writeError);
+    expect(fs.writeFile).toHaveBeenCalledTimes(2);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports declaration file write errors to webpack in afterEmit', async () => {
+    const writeError = new Error('Read-only file system');
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    fs.mkdir.mockResolvedValue(undefined);
+    fs.writeFile.mockClear().mockRejectedValueOnce(writeError);
+
+    const plugin = new ApiInlinerPlugin({
+      production: false,
+      alwaysFetchFromApi: false,
+      saveAsFile: false,
+      emitDeclarationFile: true,
+      endpoints: [{ url: 'https://api.test/top', fallbackData: { ok: true } }],
+    });
+    const compiler = createCompiler();
+    compiler.options.output.path = '/tmp/podr-api-inliner-test';
+    plugin.apply(compiler);
+
+    await new Promise(resolve => compiler.handlers.beforeRun(undefined, resolve));
+    const afterEmitError = await new Promise(resolve => compiler.handlers.afterEmit({}, resolve));
+    expect(afterEmitError).toBe(writeError);
+  });
 });
