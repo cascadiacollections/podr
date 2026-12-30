@@ -6,7 +6,13 @@ import {
   parseFeedRedirect,
   parseFeedResponse,
 } from '../utils/feed';
-import { getFeedUrl, IResolvedFeed, resolveFeed, toSecureWebUrl } from '../utils/helpers';
+import {
+  getFeedUrl,
+  IResolvedFeed,
+  isWebFeedUrl,
+  resolveFeed,
+  toSecureWebUrl,
+} from '../utils/helpers';
 import { isAbortError, StatusError } from './queryClient';
 
 interface ISearchResponse {
@@ -112,9 +118,14 @@ function toSearchFeed(entry: unknown): IFeed | null {
     return null;
   }
 
-  const feedUrl = toSecureWebUrl(entry.feedUrl);
+  const trimmed = entry.feedUrl.trim();
+  if (!isWebFeedUrl(trimmed)) {
+    return null;
+  }
 
-  if (!feedUrl) {
+  const feedUrl = toSecureWebUrl(trimmed);
+
+  if (!feedUrl || !isWebFeedUrl(feedUrl)) {
     return null;
   }
 

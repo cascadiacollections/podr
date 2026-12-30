@@ -515,6 +515,12 @@ describe('helpers', () => {
         'ftp://feeds.example.com/podcast.rss',
         '//feeds.example.com/podcast.rss',
         'https://',
+        'https://feeds.example.com/feed\t.rss',
+        'https://feeds.example.com/feed\n.rss',
+        'https://feeds.example.com/feed\r.rss',
+        'https://feeds.example.com/feed\u0000.rss',
+        'https://feeds.example.com/feed\u007f.rss',
+        `https://feeds.example.com/${'a'.repeat(2048)}`,
       ]) {
         (global.fetch as jest.Mock).mockResolvedValueOnce({
           ok: true,
@@ -619,6 +625,12 @@ describe('helpers', () => {
         'ftp://feeds.simplecast.com/the-daily',
         '//feeds.simplecast.com/the-daily',
         'https://',
+        'https://feeds.simplecast.com/the\t-daily',
+        'https://feeds.simplecast.com/the\n-daily',
+        'https://feeds.simplecast.com/the\r-daily',
+        'https://feeds.simplecast.com/the\u0000-daily',
+        'https://feeds.simplecast.com/the\u007f-daily',
+        `https://feeds.simplecast.com/${'a'.repeat(2048)}`,
       ]) {
         (global.fetch as jest.Mock).mockResolvedValueOnce({
           ok: true,

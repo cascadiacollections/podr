@@ -179,6 +179,34 @@ describe('fetchPodcastSearch', () => {
     ]);
   });
 
+  test('drops search hits with control-character or oversized feed URLs', async () => {
+    const oversized = `https://example.com/${'a'.repeat(2048)}`;
+    const expandsPastLimit = `http://example.com/${'a'.repeat(2048 - 'http://example.com/'.length)}`;
+    fetchMock.mockReturnValueOnce(
+      okJson({
+        results: [
+          { collectionName: 'Tab', feedUrl: 'https://example.com/a\t.xml' },
+          { collectionName: 'Newline', feedUrl: 'https://example.com/a\n.xml' },
+          { collectionName: 'CR', feedUrl: 'https://example.com/a\r.xml' },
+          { collectionName: 'NUL', feedUrl: 'https://example.com/a\u0000.xml' },
+          { collectionName: 'DEL', feedUrl: 'https://example.com/a\u007f.xml' },
+          { collectionName: 'Oversized', feedUrl: oversized },
+          { collectionName: 'Expands on HTTPS upgrade', feedUrl: expandsPastLimit },
+          { collectionName: 'Valid', feedUrl: 'https://example.com/valid.xml' },
+        ],
+      })
+    );
+
+    await expect(fetchPodcastSearch('abc', 10, signal())).resolves.toEqual([
+      {
+        collectionName: 'Valid',
+        feedUrl: 'https://example.com/valid.xml',
+        artworkUrl100: '',
+        artworkUrl600: '',
+      },
+    ]);
+  });
+
   test('a blank artist is left off and a missing name is empty', async () => {
     fetchMock.mockReturnValueOnce(
       okJson({ results: [{ feedUrl: 'https://example.com/f', artistName: '   ' }] })
