@@ -9,9 +9,9 @@ export const isVideoEnclosure = ({ link, type, isItemLink }: IEnclosure): boolea
 
   const declared = type?.trim();
   const mime = declared?.split(';', 1)[0].trim().toLowerCase();
-  if (declared && mime !== 'application/octet-stream') {
+  if (mime && mime !== 'application/octet-stream') {
     // An explicit audio type (including audio/mp4) wins over the extension.
-    return /^video\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime ?? '');
+    return /^video\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mime);
   }
 
   try {

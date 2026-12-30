@@ -32,6 +32,7 @@ it.each([
   ['episode.mp4', 'text/html', false],
   ['episode.mp4', 'video/', false],
   ['episode.mp4', 'video/*', false],
+  ['episode.mp4', '; charset=utf-8', true],
   ['episode.m4a', '', false],
   ['episode.mp3?file=episode.mp4', '', false],
   ['episode#episode.mp4', '', false],
