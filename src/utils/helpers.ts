@@ -281,15 +281,7 @@ function readFeedUrl(value: unknown): string | undefined {
 
   const trimmed = value.trim();
 
-  if (!WEB_URL_PATTERN.test(trimmed) || !toSecureWebUrl(trimmed)) {
-    return undefined;
-  }
-
-  try {
-    return new URL(trimmed).hostname ? trimmed : undefined;
-  } catch {
-    return undefined;
-  }
+  return isWebFeedUrl(trimmed) ? trimmed : undefined;
 }
 
 /**
