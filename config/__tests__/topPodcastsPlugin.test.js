@@ -107,6 +107,35 @@ describe('TopPodcastsPlugin inline script escaping', () => {
     expect(fakeWindow.PODR_TOP_PODCASTS).toEqual(data);
     expect(html.endsWith('</head><body></body></html>')).toBe(true);
   });
+
+  it.each([0, false, '', null])(
+    'preserves falsy fetched data (%p) instead of falling back to fallbackData',
+    async data => {
+      const plugin = new TopPodcastsPlugin({
+        production: false,
+        inlineAsVariable: true,
+        variableName: 'PODR_TOP_PODCASTS',
+        fallbackData: { fallback: true },
+      });
+      const compiler = createCompiler();
+      plugin.data = data;
+      plugin.apply(compiler);
+      compiler.handlers.compilation({});
+
+      const html = await new Promise(resolve => {
+        beforeEmit({ html: '<html><head></head><body></body></html>' }, (_error, result) =>
+          resolve(result.html)
+        );
+      });
+      const scripts = extractInlineScripts(html);
+
+      expect(scripts).toHaveLength(1);
+
+      const fakeWindow = {};
+      vm.runInNewContext(scripts[0], { window: fakeWindow });
+      expect(fakeWindow.PODR_TOP_PODCASTS).toBe(data);
+    }
+  );
 });
 
 describe('TopPodcastsPlugin HTTP responses', () => {

@@ -22,7 +22,7 @@ class TopPodcastsPlugin {
     };
 
     // Store data for use in compilation
-    this.data = null;
+    this.data = undefined;
   }
 
   apply(compiler) {
@@ -80,7 +80,7 @@ class TopPodcastsPlugin {
 
         // Hook into the HTML generation process
         hooks.beforeEmit.tapAsync('TopPodcastsPlugin', (data, callback) => {
-          const variableData = this.data || this.options.fallbackData;
+          const variableData = this.data !== undefined ? this.data : this.options.fallbackData;
           // Escape `<` so `</script>` or `<!--` inside API data cannot break out
           // of the inline script element.
           const inlineJson = (JSON.stringify(variableData) ?? 'undefined').replace(/</g, '\\u003c');
