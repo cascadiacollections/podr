@@ -197,12 +197,19 @@ describe('helpers', () => {
       ]);
     });
 
-    it('drops hostless or malformed feed URLs from stored feeds', () => {
+    it('drops hostless, malformed, control-character, or oversized feed URLs from stored feeds', () => {
+      const oversized = `https://example.com/${'a'.repeat(2048)}`;
       expect(
         parseStoredFeeds([
           { feedUrl: 'https://', collectionName: 'Empty' },
           { feedUrl: 'http://:80/feed.xml', collectionName: 'No host' },
           { feedUrl: 'https://[oops/feed.xml', collectionName: 'Broken IPv6' },
+          { feedUrl: 'https://example.com/feed\n.rss', collectionName: 'Newline' },
+          { feedUrl: 'https://example.com/feed\t.rss', collectionName: 'Tab' },
+          { feedUrl: 'https://example.com/feed\r.rss', collectionName: 'CR' },
+          { feedUrl: 'https://example.com/feed\u0000.rss', collectionName: 'NUL' },
+          { feedUrl: 'https://example.com/feed\u007f.rss', collectionName: 'DEL' },
+          { feedUrl: oversized, collectionName: 'Oversized' },
           { feedUrl: 'https://example.com/feed.rss', collectionName: 'Valid' },
         ])
       ).toEqual([

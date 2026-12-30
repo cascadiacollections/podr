@@ -240,9 +240,20 @@ describe('the persisted query cache', () => {
     }
   });
 
-  test('drops persisted feeds with hostless or malformed web URLs and falls back for resolved.feedUrl', () => {
+  test('drops persisted feeds with hostless, malformed, control-character, or oversized web URLs and falls back for resolved.feedUrl', () => {
     const now = 1_700_000_000_000;
-    for (const badUrl of ['http://', 'https://', 'https://:80/a', 'https://[oops/feed.xml']) {
+    for (const badUrl of [
+      'http://',
+      'https://',
+      'https://:80/a',
+      'https://[oops/feed.xml',
+      'https://example.com/feed\n.rss',
+      'https://example.com/feed\t.rss',
+      'https://example.com/feed\r.rss',
+      'https://example.com/feed\u0000.rss',
+      'https://example.com/feed\u007f.rss',
+      `https://example.com/${'a'.repeat(2048)}`,
+    ]) {
       const restored = parsePersistedClient(
         {
           buster: QUERY_CACHE_BUSTER,

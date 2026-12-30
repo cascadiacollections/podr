@@ -173,8 +173,20 @@ describe('collection URL and history helpers', () => {
     expect(getCollectionUrl(null)).toBe('/?debug=1');
   });
 
-  test('rejects hostless or malformed ?feed URLs', () => {
-    for (const badUrl of ['http://', 'https://', 'https://:80/a', 'https://[oops/feed.xml']) {
+  test('rejects hostless, malformed, control-character, or oversized ?feed URLs', () => {
+    const oversized = `https://example.com/${'a'.repeat(2048)}`;
+    for (const badUrl of [
+      'http://',
+      'https://',
+      'https://:80/a',
+      'https://[oops/feed.xml',
+      'https://example.com/feed\n.rss',
+      'https://example.com/feed\t.rss',
+      'https://example.com/feed\r.rss',
+      'https://example.com/feed\u0000.rss',
+      'https://example.com/feed\u007f.rss',
+      oversized,
+    ]) {
       window.history.replaceState(null, '', `/?feed=${encodeURIComponent(badUrl)}`);
       expect(getLinkedFeedUrl()).toBeNull();
     }
@@ -224,6 +236,12 @@ describe('collection URL and history helpers', () => {
       'https://',
       'https://:80/a',
       'https://[oops/feed.xml',
+      'https://example.com/feed\n.rss',
+      'https://example.com/feed\t.rss',
+      'https://example.com/feed\r.rss',
+      'https://example.com/feed\u0000.rss',
+      'https://example.com/feed\u007f.rss',
+      `https://example.com/${'a'.repeat(2048)}`,
     ]) {
       expect(getHistoryFeed({ podrFeed: { ...valid, feedUrl: badUrl } })).toBeNull();
     }
@@ -308,17 +326,26 @@ describe('parseResultsFeed', () => {
     'https://',
     'https://:80/a',
     'https://[oops/feed.xml',
-  ])('rejects non-web or hostless stored feedUrl %s', (badUrl: string) => {
-    const parsed = parseResultsFeed({
-      feedUrl: badUrl,
-      title: 'Injected Show',
-    });
+    'https://example.com/feed\n.rss',
+    'https://example.com/feed\t.rss',
+    'https://example.com/feed\r.rss',
+    'https://example.com/feed\u0000.rss',
+    'https://example.com/feed\u007f.rss',
+    `https://example.com/${'a'.repeat(2048)}`,
+  ])(
+    'rejects non-web, hostless, control-character, or oversized stored feedUrl %p',
+    (badUrl: string) => {
+      const parsed = parseResultsFeed({
+        feedUrl: badUrl,
+        title: 'Injected Show',
+      });
 
-    expect(parsed).toEqual({
-      ...EMPTY_FEED_DETAILS,
-      feedUrl: '',
-    });
-  });
+      expect(parsed).toEqual({
+        ...EMPTY_FEED_DETAILS,
+        feedUrl: '',
+      });
+    }
+  );
 });
 
 describe('parseResultsFeed', () => {
@@ -347,15 +374,24 @@ describe('parseResultsFeed', () => {
     'https://',
     'https://:80/a',
     'https://[oops/feed.xml',
-  ])('rejects non-web or hostless stored feedUrl %s', (badUrl: string) => {
-    const parsed = parseResultsFeed({
-      feedUrl: badUrl,
-      title: 'Injected Show',
-    });
+    'https://example.com/feed\n.rss',
+    'https://example.com/feed\t.rss',
+    'https://example.com/feed\r.rss',
+    'https://example.com/feed\u0000.rss',
+    'https://example.com/feed\u007f.rss',
+    `https://example.com/${'a'.repeat(2048)}`,
+  ])(
+    'rejects non-web, hostless, control-character, or oversized stored feedUrl %p',
+    (badUrl: string) => {
+      const parsed = parseResultsFeed({
+        feedUrl: badUrl,
+        title: 'Injected Show',
+      });
 
-    expect(parsed).toEqual({
-      ...EMPTY_FEED_DETAILS,
-      feedUrl: '',
-    });
-  });
+      expect(parsed).toEqual({
+        ...EMPTY_FEED_DETAILS,
+        feedUrl: '',
+      });
+    }
+  );
 });
