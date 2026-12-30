@@ -284,10 +284,15 @@ async function handleNavigation(request, event) {
     }
 
     const body = cached.clone();
+    const headers = new Headers(body.headers);
+    // `body.body` is already decoded, so forwarding the cached encoding or
+    // compressed length corrupts the synthesized offline 404 response.
+    headers.delete('content-encoding');
+    headers.delete('content-length');
     return new Response(body.body, {
       status: 404,
       statusText: 'Not Found',
-      headers: body.headers,
+      headers,
     });
   }
 }

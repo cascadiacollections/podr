@@ -9,10 +9,20 @@ const vm = require('vm');
 // Minimal Fetch API stand-ins (the jsdom test environment has none)
 class FakeHeaders {
   constructor(init = {}) {
-    this.map = new Map(Object.entries(init).map(([k, v]) => [k.toLowerCase(), v]));
+    if (init instanceof FakeHeaders) {
+      this.map = new Map(init.map);
+    } else {
+      this.map = new Map(Object.entries(init).map(([k, v]) => [k.toLowerCase(), v]));
+    }
   }
   has(name) {
     return this.map.has(name.toLowerCase());
+  }
+  get(name) {
+    return this.map.get(name.toLowerCase()) ?? null;
+  }
+  delete(name) {
+    this.map.delete(name.toLowerCase());
   }
 }
 class Request {
@@ -32,7 +42,11 @@ class Response {
     this.headers = new FakeHeaders(init.headers);
   }
   clone() {
-    return new Response(this.body, { status: this.status, type: this.type });
+    return new Response(this.body, {
+      status: this.status,
+      type: this.type,
+      headers: new FakeHeaders(this.headers),
+    });
   }
   static error() {
     return new Response(null, { status: 0, type: 'error' });
@@ -107,6 +121,7 @@ function loadWorker({ apiHost = 'api.podr.test', precache = [] } = {}) {
     self,
     caches: api,
     URL,
+    Headers: FakeHeaders,
     Request,
     Response,
     Promise,
@@ -264,5 +279,40 @@ describe('service worker data cache', () => {
     expect(response).toBeUndefined();
     const data = [...sw.stores.entries()].find(([name]) => name.startsWith('podr-data-'))?.[1];
     expect(data?.has(webmUrl) ?? false).toBe(false);
+  });
+
+  it('strips content-encoding and content-length from offline 404 responses built from the cached shell', async () => {
+    const sw = loadWorker();
+    const origFetch = globalThis.__swFetch;
+    globalThis.__swFetch = async request => {
+      if (keyOf(request) === 'https://podr.test/index.html') {
+        return new Response('<html><body>Podr</body></html>', {
+          status: 200,
+          headers: {
+            'content-type': 'text/html; charset=utf-8',
+            'content-encoding': 'gzip',
+            'content-length': '12',
+          },
+        });
+      }
+      return origFetch(request);
+    };
+
+    await sw.dispatch('install', {});
+    await sw.dispatch('activate', {});
+
+    globalThis.__swFetch = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+
+    const response = await sw.dispatch('fetch', {
+      request: get('https://podr.test/missing-page', 'navigate'),
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    expect(response.headers.has('content-encoding')).toBe(false);
+    expect(response.headers.has('content-length')).toBe(false);
+    expect(response.body).toBe('<html><body>Podr</body></html>');
   });
 });
