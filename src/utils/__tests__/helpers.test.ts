@@ -1,6 +1,7 @@
 import {
   getSecureUrl,
   getFeedUrl,
+  isWebFeedUrl,
   toArray,
   toSecureHttpUrl,
   readErrorMessage,
@@ -802,6 +803,18 @@ describe('helpers', () => {
     it('should throw error for invalid URLs', async () => {
       await expect(resolveFeedUrl('')).rejects.toThrow('Invalid feed URL');
       await expect(resolveFeedUrl(null as any)).rejects.toThrow('Invalid feed URL');
+    });
+  });
+
+  describe('isWebFeedUrl', () => {
+    it('accepts bounded http(s) feed URLs and rejects embedded ASCII control characters', () => {
+      expect(isWebFeedUrl('https://feeds.example.com/podcast.rss')).toBe(true);
+      expect(isWebFeedUrl('http://feeds.example.com/podcast.rss')).toBe(true);
+      expect(isWebFeedUrl('https://feeds.example.com/feed\n.rss')).toBe(false);
+      expect(isWebFeedUrl('https://feeds.example.com/feed\t.rss')).toBe(false);
+      expect(isWebFeedUrl('https://feeds.example.com/feed\r.rss')).toBe(false);
+      expect(isWebFeedUrl('https://feeds.example.com/feed\u0000.rss')).toBe(false);
+      expect(isWebFeedUrl('https://feeds.example.com/feed\u007f.rss')).toBe(false);
     });
   });
 

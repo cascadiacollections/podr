@@ -80,11 +80,28 @@ export function hasWebHost(url: string): boolean {
   }
 }
 
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+
+    if (code < 0x20 || code === 0x7f) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 /**
  * Whether a string is a valid, bounded `http://` or `https://` feed URL.
  */
 export function isWebFeedUrl(url: string): boolean {
-  return url.length <= MAX_FEED_URL_LENGTH && WEB_URL_PATTERN.test(url) && hasWebHost(url);
+  return (
+    url.length <= MAX_FEED_URL_LENGTH &&
+    !hasControlChar(url) &&
+    WEB_URL_PATTERN.test(url) &&
+    hasWebHost(url)
+  );
 }
 
 /**
