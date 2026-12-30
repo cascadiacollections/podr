@@ -79,6 +79,19 @@ describe('fetchTopPodcasts', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  test('a first load aborted with a custom reason does not fall through to the API', async () => {
+    const controller = new AbortController();
+    const timeoutError = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    fetchMock.mockImplementationOnce(() => {
+      controller.abort(timeoutError);
+      return Promise.reject(timeoutError);
+    });
+
+    await expect(fetchTopPodcasts(controller.signal, false)).rejects.toBe(timeoutError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   test('a refresh with a cached chart goes straight to the API and reports its status', async () => {
     fetchMock.mockReturnValueOnce(status(503));
 

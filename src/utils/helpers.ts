@@ -406,7 +406,7 @@ export async function resolveFeed(feedUrl: string, signal?: AbortSignal): Promis
     return await fetchPodcastDetail(podcastId, signal);
   } catch (error: unknown) {
     // A cancelled open must not continue into the fallback request
-    if (readErrorName(error) === 'AbortError') {
+    if (signal?.aborted || readErrorName(error) === 'AbortError') {
       throw error;
     }
 

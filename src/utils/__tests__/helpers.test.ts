@@ -780,6 +780,24 @@ describe('helpers', () => {
       );
     });
 
+    it('does not fall back to the iTunes lookup when the signal is aborted with a custom reason', async () => {
+      const controller = new AbortController();
+      const timeoutError = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+      (global.fetch as jest.Mock).mockImplementationOnce(() => {
+        controller.abort(timeoutError);
+        return Promise.reject(timeoutError);
+      });
+
+      await expect(
+        resolveFeed(
+          'https://podcasts.apple.com/us/podcast/the-daily/id1200361736',
+          controller.signal
+        )
+      ).rejects.toBe(timeoutError);
+
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects an invalid feed URL', async () => {
       await expect(resolveFeed('')).rejects.toThrow('Invalid feed URL');
     });

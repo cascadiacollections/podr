@@ -100,7 +100,7 @@ export async function fetchTopPodcasts(
     const response = await fetch('/top-podcasts.json', { signal });
     return await readTopChart(response);
   } catch (error: unknown) {
-    if (isAbortError(error)) {
+    if (signal.aborted || isAbortError(error)) {
       throw error;
     }
 
