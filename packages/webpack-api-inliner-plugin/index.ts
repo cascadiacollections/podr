@@ -121,7 +121,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
         callback();
       } catch (error) {
         console.error('ApiInlinerPlugin: Error processing endpoints:', error);
-        callback();
+        callback(error as Error);
       }
     });
 
@@ -142,7 +142,7 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
         callback();
       } catch (error) {
         console.error('ApiInlinerPlugin: Error processing endpoints in watch mode:', error);
-        callback();
+        callback(error as Error);
       }
     });
 
@@ -192,12 +192,17 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
     // After the emit phase, generate the TypeScript declaration file if enabled
     compiler.hooks.afterEmit.tapAsync(
       'ApiInlinerPlugin',
-      async (compilation: Compilation, callback: () => void) => {
-        if (this.options.emitDeclarationFile && this.dataStore.size > 0) {
-          await this.generateDeclarationFile(webpackOutputPath);
-        }
+      async (compilation: Compilation, callback: (error?: Error) => void) => {
+        try {
+          if (this.options.emitDeclarationFile && this.dataStore.size > 0) {
+            await this.generateDeclarationFile(webpackOutputPath);
+          }
 
-        callback();
+          callback();
+        } catch (error) {
+          console.error('ApiInlinerPlugin: Error generating declaration file:', error);
+          callback(error as Error);
+        }
       }
     );
   }
@@ -277,34 +282,37 @@ export class ApiInlinerPlugin implements IApiInlinerPlugin {
 
     // Fetch from API if configured to do so
     if (shouldFetchFromApi) {
+      let data: any;
+      let fetchError: Error | undefined;
       try {
         // Fetch data from API using modern fetch API
-        const data: any = await this.fetchFromApi(
+        data = await this.fetchFromApi(
           endpoint.url,
           endpoint.requestOptions as Record<string, unknown>,
           this.options.requestTimeout,
           this.options.retryCount
         );
-        await processData(data);
       } catch (error) {
-        console.error(
-          `ApiInlinerPlugin: Error fetching from ${endpoint.url}:`,
-          (error as Error).message
-        );
+        fetchError = error as Error;
+        console.error(`ApiInlinerPlugin: Error fetching from ${endpoint.url}:`, fetchError.message);
 
         // Use fallback data on error
         if (endpoint.fallbackData !== undefined) {
-          await processData(endpoint.fallbackData);
+          data = endpoint.fallbackData;
           console.log(`ApiInlinerPlugin: Using fallback data for ${endpoint.url}`);
         } else {
           console.warn(`ApiInlinerPlugin: No fallback data provided for ${endpoint.url}`);
-          await processData({});
+          data = {};
         }
+      }
 
-        // Call onError callback if provided
-        if (typeof this.options.onError === 'function') {
-          this.options.onError(error as Error, endpoint);
-        }
+      // Write outside the fetch catch so disk errors fail the build instead of
+      // being treated as fetch failures and retried with fallback data.
+      await processData(data);
+
+      // Call onError callback if provided
+      if (fetchError && typeof this.options.onError === 'function') {
+        this.options.onError(fetchError, endpoint);
       }
     } else {
       // In development mode without alwaysFetchFromApi, just use fallback data
