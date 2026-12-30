@@ -69,7 +69,7 @@ const ISO_PUB_DATE =
 
 /** RFC 822/2822, as RSS writes them: [Mon, ]2 Jan 2006[ 15:04[:05][ +0000|GMT]] */
 const RFC_PUB_DATE =
-  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:([+-])(\d{2})(\d{2})|[a-z]{1,5}))?)?$/i;
+  /^(?:[a-z]+,?\s*)?(\d{1,2})\s+([a-z]{3})[a-z]*\.?\s+(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(?:([+-])(\d{2})(\d{2})|([a-z]{1,5})))?)?$/i;
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
@@ -173,7 +173,7 @@ export function parsePubDate(value: string): Date | undefined {
       return Number.isFinite(date.getTime()) ? date : undefined;
     }
 
-    const tzToken = /\s+([a-z]{1,5})$/i.exec(trimmed)?.[1].toUpperCase();
+    const tzToken = rfc[10];
     if (!tzToken) {
       const localDate = new Date(0);
       localDate.setFullYear(year, month - 1, day);
