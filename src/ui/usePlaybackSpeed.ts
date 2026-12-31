@@ -127,8 +127,12 @@ export const usePlaybackSpeed = (
 
   const step = useCallback(
     (direction: 1 | -1) => {
-      const next = stepSpeed(speedRef.current, direction);
-      choose(next);
+      const current = speedRef.current;
+      const next = stepSpeed(current, direction);
+      // At a limit, announce it without changing the shared speed or saving a preference.
+      if (next !== current) {
+        choose(next);
+      }
       setAnnouncement(describeChoice(next));
     },
     [choose, describeChoice]

@@ -153,6 +153,22 @@ describe('usePlaybackSpeed per podcast', () => {
     expect(result.current.speed).toBe(1.5);
   });
 
+  test.each([
+    [2, 1],
+    [0.8, -1],
+  ] as const)('stepping past %s leaves the shared speed alone', async (speed, direction) => {
+    localStorage.setItem(PLAYBACK_SPEED_KEY, '1');
+    savePodcastSpeed(NEWS, speed);
+    const { audio, result, rerender } = setup(NEWS, 'The News');
+
+    await act(() => result.current.step(direction));
+
+    expect(audio.playbackRate).toBe(speed);
+    expect(localStorage.getItem(PLAYBACK_SPEED_KEY)).toBe('1');
+    rerender({ url: TALK, name: 'Long Talks' });
+    expect(audio.playbackRate).toBe(1);
+  });
+
   test('a reload plays each podcast at its own speed', () => {
     localStorage.setItem(PLAYBACK_SPEED_KEY, '1');
     savePodcastSpeed(TALK, 1.75);
