@@ -1,0 +1,79 @@
+9d4053c31740ab21ca49c473e71db1f5
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.getLocalStorage = getLocalStorage;
+exports.isQuotaError = isQuotaError;
+exports.readStoredJson = readStoredJson;
+exports.writeStoredJson = writeStoredJson;
+exports.writeStoredJsonOnce = writeStoredJsonOnce;
+/** Where localStorage is looked up: the page's window, which Node does not have. */
+
+/**
+ * The page's localStorage, or undefined where there is none to use. Outside a
+ * browser there is no window. A browser that refuses the page storage (site
+ * data blocked, an opaque origin) throws a SecurityError on any read of
+ * `localStorage`, `typeof` included, and Firefox with storage switched off
+ * returns null.
+ * @param scope - Where to look it up: the window by default, null for none
+ */
+function getLocalStorage(scope = typeof window === 'undefined' ? null : window) {
+  try {
+    return scope?.localStorage ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Whether a storage write failed for lack of room, as each engine reports it. */
+function isQuotaError(error) {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+  const {
+    name,
+    code
+  } = error;
+  return name === 'QuotaExceededError' || name === 'NS_ERROR_DOM_QUOTA_REACHED' || code === 22 || code === 1014;
+}
+function readStoredJson(key, fallback) {
+  const localStorage = getLocalStorage();
+  if (!localStorage) {
+    return fallback;
+  }
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function writeStoredJson(key, value) {
+  const localStorage = getLocalStorage();
+  if (!localStorage) {
+    return;
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage is an optional browser enhancement.
+  }
+}
+
+/**
+ * Writes a value once, with no retry and no trimming: on any failure, a full
+ * disk included, storage keeps what it held. For a change that must not cost
+ * the stored data anything, such as moving it under a new name.
+ * @returns Whether the value was stored
+ */
+function writeStoredJsonOnce(storage, key, value) {
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsic3RvcmFnZS50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvKiogV2hlcmUgbG9jYWxTdG9yYWdlIGlzIGxvb2tlZCB1cDogdGhlIHBhZ2UncyB3aW5kb3csIHdoaWNoIE5vZGUgZG9lcyBub3QgaGF2ZS4gKi9cbmludGVyZmFjZSBJU3RvcmFnZVNjb3BlIHtcbiAgcmVhZG9ubHkgbG9jYWxTdG9yYWdlPzogU3RvcmFnZSB8IG51bGw7XG59XG5cbi8qKlxuICogVGhlIHBhZ2UncyBsb2NhbFN0b3JhZ2UsIG9yIHVuZGVmaW5lZCB3aGVyZSB0aGVyZSBpcyBub25lIHRvIHVzZS4gT3V0c2lkZSBhXG4gKiBicm93c2VyIHRoZXJlIGlzIG5vIHdpbmRvdy4gQSBicm93c2VyIHRoYXQgcmVmdXNlcyB0aGUgcGFnZSBzdG9yYWdlIChzaXRlXG4gKiBkYXRhIGJsb2NrZWQsIGFuIG9wYXF1ZSBvcmlnaW4pIHRocm93cyBhIFNlY3VyaXR5RXJyb3Igb24gYW55IHJlYWQgb2ZcbiAqIGBsb2NhbFN0b3JhZ2VgLCBgdHlwZW9mYCBpbmNsdWRlZCwgYW5kIEZpcmVmb3ggd2l0aCBzdG9yYWdlIHN3aXRjaGVkIG9mZlxuICogcmV0dXJucyBudWxsLlxuICogQHBhcmFtIHNjb3BlIC0gV2hlcmUgdG8gbG9vayBpdCB1cDogdGhlIHdpbmRvdyBieSBkZWZhdWx0LCBudWxsIGZvciBub25lXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBnZXRMb2NhbFN0b3JhZ2UoXG4gIHNjb3BlOiBJU3RvcmFnZVNjb3BlIHwgbnVsbCA9IHR5cGVvZiB3aW5kb3cgPT09ICd1bmRlZmluZWQnID8gbnVsbCA6IHdpbmRvd1xuKTogU3RvcmFnZSB8IHVuZGVmaW5lZCB7XG4gIHRyeSB7XG4gICAgcmV0dXJuIHNjb3BlPy5sb2NhbFN0b3JhZ2UgPz8gdW5kZWZpbmVkO1xuICB9IGNhdGNoIHtcbiAgICByZXR1cm4gdW5kZWZpbmVkO1xuICB9XG59XG5cbi8qKiBXaGV0aGVyIGEgc3RvcmFnZSB3cml0ZSBmYWlsZWQgZm9yIGxhY2sgb2Ygcm9vbSwgYXMgZWFjaCBlbmdpbmUgcmVwb3J0cyBpdC4gKi9cbmV4cG9ydCBmdW5jdGlvbiBpc1F1b3RhRXJyb3IoZXJyb3I6IHVua25vd24pOiBib29sZWFuIHtcbiAgaWYgKHR5cGVvZiBlcnJvciAhPT0gJ29iamVjdCcgfHwgZXJyb3IgPT09IG51bGwpIHtcbiAgICByZXR1cm4gZmFsc2U7XG4gIH1cblxuICBjb25zdCB7IG5hbWUsIGNvZGUgfSA9IGVycm9yIGFzIHsgbmFtZT86IHVua25vd247IGNvZGU/OiB1bmtub3duIH07XG4gIHJldHVybiAoXG4gICAgbmFtZSA9PT0gJ1F1b3RhRXhjZWVkZWRFcnJvcicgfHxcbiAgICBuYW1lID09PSAnTlNfRVJST1JfRE9NX1FVT1RBX1JFQUNIRUQnIHx8XG4gICAgY29kZSA9PT0gMjIgfHxcbiAgICBjb2RlID09PSAxMDE0XG4gICk7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiByZWFkU3RvcmVkSnNvbjxUPihrZXk6IHN0cmluZywgZmFsbGJhY2s6IFQpOiBUIHtcbiAgY29uc3QgbG9jYWxTdG9yYWdlID0gZ2V0TG9jYWxTdG9yYWdlKCk7XG5cbiAgaWYgKCFsb2NhbFN0b3JhZ2UpIHtcbiAgICByZXR1cm4gZmFsbGJhY2s7XG4gIH1cblxuICB0cnkge1xuICAgIGNvbnN0IHZhbHVlID0gbG9jYWxTdG9yYWdlLmdldEl0ZW0oa2V5KTtcbiAgICByZXR1cm4gdmFsdWUgPyAoSlNPTi5wYXJzZSh2YWx1ZSkgYXMgVCkgOiBmYWxsYmFjaztcbiAgfSBjYXRjaCB7XG4gICAgcmV0dXJuIGZhbGxiYWNrO1xuICB9XG59XG5cbmV4cG9ydCBmdW5jdGlvbiB3cml0ZVN0b3JlZEpzb24oa2V5OiBzdHJpbmcsIHZhbHVlOiB1bmtub3duKTogdm9pZCB7XG4gIGNvbnN0IGxvY2FsU3RvcmFnZSA9IGdldExvY2FsU3RvcmFnZSgpO1xuXG4gIGlmICghbG9jYWxTdG9yYWdlKSB7XG4gICAgcmV0dXJuO1xuICB9XG5cbiAgdHJ5IHtcbiAgICBsb2NhbFN0b3JhZ2Uuc2V0SXRlbShrZXksIEpTT04uc3RyaW5naWZ5KHZhbHVlKSk7XG4gIH0gY2F0Y2gge1xuICAgIC8vIFN0b3JhZ2UgaXMgYW4gb3B0aW9uYWwgYnJvd3NlciBlbmhhbmNlbWVudC5cbiAgfVxufVxuXG4vKipcbiAqIFdyaXRlcyBhIHZhbHVlIG9uY2UsIHdpdGggbm8gcmV0cnkgYW5kIG5vIHRyaW1taW5nOiBvbiBhbnkgZmFpbHVyZSwgYSBmdWxsXG4gKiBkaXNrIGluY2x1ZGVkLCBzdG9yYWdlIGtlZXBzIHdoYXQgaXQgaGVsZC4gRm9yIGEgY2hhbmdlIHRoYXQgbXVzdCBub3QgY29zdFxuICogdGhlIHN0b3JlZCBkYXRhIGFueXRoaW5nLCBzdWNoIGFzIG1vdmluZyBpdCB1bmRlciBhIG5ldyBuYW1lLlxuICogQHJldHVybnMgV2hldGhlciB0aGUgdmFsdWUgd2FzIHN0b3JlZFxuICovXG5leHBvcnQgZnVuY3Rpb24gd3JpdGVTdG9yZWRKc29uT25jZShzdG9yYWdlOiBTdG9yYWdlLCBrZXk6IHN0cmluZywgdmFsdWU6IHVua25vd24pOiBib29sZWFuIHtcbiAgdHJ5IHtcbiAgICBzdG9yYWdlLnNldEl0ZW0oa2V5LCBKU09OLnN0cmluZ2lmeSh2YWx1ZSkpO1xuICAgIHJldHVybiB0cnVlO1xuICB9IGNhdGNoIHtcbiAgICByZXR1cm4gZmFsc2U7XG4gIH1cbn1cbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7OztBQUFBOztBQUtBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDTyxTQUFTLGVBQWUsQ0FDN0IsS0FBMkIsR0FBRyxPQUFPLE1BQU0sS0FBSyxXQUFXLEdBQUcsSUFBSSxHQUFHLE1BQU0sRUFDdEQ7RUFDckIsSUFBSTtJQUNGLE9BQU8sS0FBSyxFQUFFLFlBQVksSUFBSSxTQUFTO0VBQ3pDLENBQUMsQ0FBQyxNQUFNO0lBQ04sT0FBTyxTQUFTO0VBQ2xCO0FBQ0Y7O0FBRUE7QUFDTyxTQUFTLFlBQVksQ0FBQyxLQUFjLEVBQVc7RUFDcEQsSUFBSSxPQUFPLEtBQUssS0FBSyxRQUFRLElBQUksS0FBSyxLQUFLLElBQUksRUFBRTtJQUMvQyxPQUFPLEtBQUs7RUFDZDtFQUVBLE1BQU07SUFBRSxJQUFJO0lBQUU7RUFBSyxDQUFDLEdBQUcsS0FBMkM7RUFDbEUsT0FDRSxJQUFJLEtBQUssb0JBQW9CLElBQzdCLElBQUksS0FBSyw0QkFBNEIsSUFDckMsSUFBSSxLQUFLLEVBQUUsSUFDWCxJQUFJLEtBQUssSUFBSTtBQUVqQjtBQUVPLFNBQVMsY0FBYyxDQUFJLEdBQVcsRUFBRSxRQUFXLEVBQUs7RUFDN0QsTUFBTSxZQUFZLEdBQUcsZUFBZSxDQUFDLENBQUM7RUFFdEMsSUFBSSxDQUFDLFlBQVksRUFBRTtJQUNqQixPQUFPLFFBQVE7RUFDakI7RUFFQSxJQUFJO0lBQ0YsTUFBTSxLQUFLLEdBQUcsWUFBWSxDQUFDLE9BQU8sQ0FBQyxHQUFHLENBQUM7SUFDdkMsT0FBTyxLQUFLLEdBQUksSUFBSSxDQUFDLEtBQUssQ0FBQyxLQUFLLENBQUMsR0FBUyxRQUFRO0VBQ3BELENBQUMsQ0FBQyxNQUFNO0lBQ04sT0FBTyxRQUFRO0VBQ2pCO0FBQ0Y7QUFFTyxTQUFTLGVBQWUsQ0FBQyxHQUFXLEVBQUUsS0FBYyxFQUFRO0VBQ2pFLE1BQU0sWUFBWSxHQUFHLGVBQWUsQ0FBQyxDQUFDO0VBRXRDLElBQUksQ0FBQyxZQUFZLEVBQUU7SUFDakI7RUFDRjtFQUVBLElBQUk7SUFDRixZQUFZLENBQUMsT0FBTyxDQUFDLEdBQUcsRUFBRSxJQUFJLENBQUMsU0FBUyxDQUFDLEtBQUssQ0FBQyxDQUFDO0VBQ2xELENBQUMsQ0FBQyxNQUFNO0lBQ047RUFBQTtBQUVKOztBQUVBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNPLFNBQVMsbUJBQW1CLENBQUMsT0FBZ0IsRUFBRSxHQUFXLEVBQUUsS0FBYyxFQUFXO0VBQzFGLElBQUk7SUFDRixPQUFPLENBQUMsT0FBTyxDQUFDLEdBQUcsRUFBRSxJQUFJLENBQUMsU0FBUyxDQUFDLEtBQUssQ0FBQyxDQUFDO0lBQzNDLE9BQU8sSUFBSTtFQUNiLENBQUMsQ0FBQyxNQUFNO0lBQ04sT0FBTyxLQUFLO0VBQ2Q7QUFDRiIsImlnbm9yZUxpc3QiOltdfQ==

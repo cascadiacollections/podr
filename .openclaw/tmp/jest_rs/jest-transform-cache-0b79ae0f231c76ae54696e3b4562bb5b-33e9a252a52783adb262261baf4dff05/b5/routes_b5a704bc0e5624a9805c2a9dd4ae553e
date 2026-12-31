@@ -1,0 +1,27 @@
+9b7a2884cd242aaa3f3e4b6d03d4e1db
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.resolvePage = resolvePage;
+var _PrivacyPolicy = require("./PrivacyPolicy");
+/**
+ * Which document a URL path is.
+ *
+ * Podcast links are `/?feed=` on `/`, so the pathname stays `/` and they are
+ * the home document. `/privacy` with or without a trailing slash is the
+ * policy. Every other path is a 404. The offline fallback in assets/sw.js
+ * uses the same two paths.
+ */
+function resolvePage(pathname) {
+  const path = pathname.replace(/\/+$/, '') || '/';
+  if (path === '/' || path === '/index.html') {
+    return 'home';
+  }
+  if (path === _PrivacyPolicy.PRIVACY_PATH) {
+    return 'privacy';
+  }
+  return 'not-found';
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJQUklWQUNZX1BBVEgiXSwic291cmNlcyI6WyJyb3V0ZXMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgUFJJVkFDWV9QQVRIIH0gZnJvbSAnLi9Qcml2YWN5UG9saWN5JztcblxuZXhwb3J0IHR5cGUgSURvY3VtZW50UGFnZSA9ICdob21lJyB8ICdwcml2YWN5JyB8ICdub3QtZm91bmQnO1xuXG4vKipcbiAqIFdoaWNoIGRvY3VtZW50IGEgVVJMIHBhdGggaXMuXG4gKlxuICogUG9kY2FzdCBsaW5rcyBhcmUgYC8/ZmVlZD1gIG9uIGAvYCwgc28gdGhlIHBhdGhuYW1lIHN0YXlzIGAvYCBhbmQgdGhleSBhcmVcbiAqIHRoZSBob21lIGRvY3VtZW50LiBgL3ByaXZhY3lgIHdpdGggb3Igd2l0aG91dCBhIHRyYWlsaW5nIHNsYXNoIGlzIHRoZVxuICogcG9saWN5LiBFdmVyeSBvdGhlciBwYXRoIGlzIGEgNDA0LiBUaGUgb2ZmbGluZSBmYWxsYmFjayBpbiBhc3NldHMvc3cuanNcbiAqIHVzZXMgdGhlIHNhbWUgdHdvIHBhdGhzLlxuICovXG5leHBvcnQgZnVuY3Rpb24gcmVzb2x2ZVBhZ2UocGF0aG5hbWU6IHN0cmluZyk6IElEb2N1bWVudFBhZ2Uge1xuICBjb25zdCBwYXRoID0gcGF0aG5hbWUucmVwbGFjZSgvXFwvKyQvLCAnJykgfHwgJy8nO1xuXG4gIGlmIChwYXRoID09PSAnLycgfHwgcGF0aCA9PT0gJy9pbmRleC5odG1sJykge1xuICAgIHJldHVybiAnaG9tZSc7XG4gIH1cblxuICBpZiAocGF0aCA9PT0gUFJJVkFDWV9QQVRIKSB7XG4gICAgcmV0dXJuICdwcml2YWN5JztcbiAgfVxuXG4gIHJldHVybiAnbm90LWZvdW5kJztcbn1cbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7O0FBQUE7QUFJQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ08sU0FBUyxXQUFXLENBQUMsUUFBZ0IsRUFBaUI7RUFDM0QsTUFBTSxJQUFJLEdBQUcsUUFBUSxDQUFDLE9BQU8sQ0FBQyxNQUFNLEVBQUUsRUFBRSxDQUFDLElBQUksR0FBRztFQUVoRCxJQUFJLElBQUksS0FBSyxHQUFHLElBQUksSUFBSSxLQUFLLGFBQWEsRUFBRTtJQUMxQyxPQUFPLE1BQU07RUFDZjtFQUVBLElBQUksSUFBSSxLQUFLQSxlQUFBLFlBQVksRUFBRTtJQUN6QixPQUFPLFNBQVM7RUFDbEI7RUFFQSxPQUFPLFdBQVc7QUFDcEIiLCJpZ25vcmVMaXN0IjpbXX0=

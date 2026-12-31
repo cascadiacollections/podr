@@ -1,0 +1,34 @@
+581f6c9b7cd55fb52700a2347ad89ab0
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.useStoredSignal = useStoredSignal;
+var _compilerRuntime = require("preact/compat/compiler-runtime");
+var _signals = require("@preact/signals");
+var _hooks = require("preact/hooks");
+var _storage = require("../utils/storage");
+/**
+ * Writes a signal to local storage whenever it changes.
+ * The optional project trims the value before it is stored.
+ */
+function useStoredSignal(key, value, project) {
+  const $ = (0, _compilerRuntime.c)(5);
+  let t0;
+  let t1;
+  if ($[0] !== key || $[1] !== project || $[2] !== value) {
+    t0 = () => (0, _signals.effect)(() => (0, _storage.writeStoredJson)(key, project ? project(value.value) : value.value));
+    t1 = [key, value, project];
+    $[0] = key;
+    $[1] = project;
+    $[2] = value;
+    $[3] = t0;
+    $[4] = t1;
+  } else {
+    t0 = $[3];
+    t1 = $[4];
+  }
+  (0, _hooks.useEffect)(t0, t1);
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJlZmZlY3QiLCJ3cml0ZVN0b3JlZEpzb24iLCJ1c2VFZmZlY3QiXSwic291cmNlcyI6WyJ1c2VTdG9yZWRTaWduYWwudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgZWZmZWN0LCBTaWduYWwgfSBmcm9tICdAcHJlYWN0L3NpZ25hbHMnO1xuaW1wb3J0IHsgdXNlRWZmZWN0IH0gZnJvbSAncHJlYWN0L2hvb2tzJztcblxuaW1wb3J0IHsgd3JpdGVTdG9yZWRKc29uIH0gZnJvbSAnLi4vdXRpbHMvc3RvcmFnZSc7XG5cbi8qKlxuICogV3JpdGVzIGEgc2lnbmFsIHRvIGxvY2FsIHN0b3JhZ2Ugd2hlbmV2ZXIgaXQgY2hhbmdlcy5cbiAqIFRoZSBvcHRpb25hbCBwcm9qZWN0IHRyaW1zIHRoZSB2YWx1ZSBiZWZvcmUgaXQgaXMgc3RvcmVkLlxuICovXG5leHBvcnQgZnVuY3Rpb24gdXNlU3RvcmVkU2lnbmFsPFQ+KFxuICBrZXk6IHN0cmluZyxcbiAgdmFsdWU6IFNpZ25hbDxUPixcbiAgcHJvamVjdD86IChzdG9yZWQ6IFQpID0+IHVua25vd25cbik6IHZvaWQge1xuICB1c2VFZmZlY3QoKCkgPT4ge1xuICAgIHJldHVybiBlZmZlY3QoKCkgPT4gd3JpdGVTdG9yZWRKc29uKGtleSwgcHJvamVjdCA/IHByb2plY3QodmFsdWUudmFsdWUpIDogdmFsdWUudmFsdWUpKTtcbiAgfSwgW2tleSwgdmFsdWUsIHByb2plY3RdKTtcbn1cbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7OztBQUFBO0FBQ0E7QUFFQTtBQUVBO0FBQ0E7QUFDQTtBQUNBO0FBQ087RUFBQTtFQUFBO0VBQUE7RUFBQTtJQUtLLFdBQ0QsSUFBQUEsU0FBQSxNQUFNLEVBQUMsTUFBTSxJQUFBQyxTQUFBLGVBQWUsRUFBQyxHQUFHLEVBQUUsT0FBTyxHQUFHLE9BQU8sQ0FBQyxLQUFLLE1BQW9CLENBQUMsR0FBWCxLQUFLLE1BQU0sQ0FBQyxDQUN2RjtJQUFFLE1BQUMsR0FBRyxFQUFFLEtBQUssRUFBRSxPQUFPLENBQUM7SUFBQTtJQUFBO0lBQUE7SUFBQTtJQUFBO0VBQUE7SUFBQTtJQUFBO0VBQUE7RUFGeEIsSUFBQUMsT0FBQSxTQUFTLEVBQUMsRUFFVCxFQUFFLEVBQXFCLENBQUM7QUFBQSIsImlnbm9yZUxpc3QiOltdfQ==

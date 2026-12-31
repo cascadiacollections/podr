@@ -1,0 +1,72 @@
+0061e9b9563466ceaf5d01733662c2df
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.togglePlayback = exports.seekTo = exports.seekBy = exports.play = exports.hasEpisode = exports.clampSeekTime = exports.SKIP_FORWARD_SECONDS = exports.SKIP_BACK_SECONDS = void 0;
+/**
+ * Transport actions shared by the lock-screen controls and the keyboard
+ * shortcuts, so both skip by the same amounts and treat an empty player alike.
+ */
+
+/** Seconds a "skip back" moves: enough to replay a missed sentence */
+const SKIP_BACK_SECONDS = exports.SKIP_BACK_SECONDS = 15;
+
+/** Seconds a "skip forward" moves: the length of a typical ad read */
+const SKIP_FORWARD_SECONDS = exports.SKIP_FORWARD_SECONDS = 30;
+
+/** Whether an episode is loaded. Before the first one, there is nothing to control. */
+const hasEpisode = audio => Boolean(audio.getAttribute('src'));
+exports.hasEpisode = hasEpisode;
+const play = audio => {
+  // A refused play() (autoplay policy, a source that failed) is the
+  // browser's call to make, not an unhandled rejection
+  void audio.play?.()?.catch(() => undefined);
+};
+exports.play = play;
+const togglePlayback = audio => {
+  if (!hasEpisode(audio)) {
+    return;
+  }
+  if (audio.paused) {
+    play(audio);
+  } else {
+    audio.pause();
+  }
+};
+
+/**
+ * Clamps a seek target within the loaded episode. Returns undefined when
+ * nothing is loaded or the target is non-finite. A duration that is not finite
+ * (NaN before metadata loads, Infinity for a stream) bounds nothing.
+ */
+exports.togglePlayback = togglePlayback;
+const clampSeekTime = (audio, seconds) => {
+  if (!hasEpisode(audio) || !Number.isFinite(seconds)) {
+    return undefined;
+  }
+  const duration = audio.duration;
+  const end = Number.isFinite(duration) ? duration : Number.POSITIVE_INFINITY;
+  return Math.min(Math.max(0, seconds), end);
+};
+
+/**
+ * Moves playback to a time, kept within the episode. A duration that is not
+ * finite (NaN before the metadata loads, Infinity for a stream) bounds nothing.
+ */
+exports.clampSeekTime = clampSeekTime;
+const seekTo = (audio, seconds) => {
+  const clamped = clampSeekTime(audio, seconds);
+  if (clamped !== undefined) {
+    audio.currentTime = clamped;
+  }
+};
+
+/** Skips forward (positive) or back (negative) from the current position */
+exports.seekTo = seekTo;
+const seekBy = (audio, seconds) => {
+  seekTo(audio, audio.currentTime + seconds);
+};
+exports.seekBy = seekBy;
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsicGxheWVyQ29udHJvbHMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBUcmFuc3BvcnQgYWN0aW9ucyBzaGFyZWQgYnkgdGhlIGxvY2stc2NyZWVuIGNvbnRyb2xzIGFuZCB0aGUga2V5Ym9hcmRcbiAqIHNob3J0Y3V0cywgc28gYm90aCBza2lwIGJ5IHRoZSBzYW1lIGFtb3VudHMgYW5kIHRyZWF0IGFuIGVtcHR5IHBsYXllciBhbGlrZS5cbiAqL1xuXG4vKiogU2Vjb25kcyBhIFwic2tpcCBiYWNrXCIgbW92ZXM6IGVub3VnaCB0byByZXBsYXkgYSBtaXNzZWQgc2VudGVuY2UgKi9cbmV4cG9ydCBjb25zdCBTS0lQX0JBQ0tfU0VDT05EUyA9IDE1O1xuXG4vKiogU2Vjb25kcyBhIFwic2tpcCBmb3J3YXJkXCIgbW92ZXM6IHRoZSBsZW5ndGggb2YgYSB0eXBpY2FsIGFkIHJlYWQgKi9cbmV4cG9ydCBjb25zdCBTS0lQX0ZPUldBUkRfU0VDT05EUyA9IDMwO1xuXG4vKiogV2hldGhlciBhbiBlcGlzb2RlIGlzIGxvYWRlZC4gQmVmb3JlIHRoZSBmaXJzdCBvbmUsIHRoZXJlIGlzIG5vdGhpbmcgdG8gY29udHJvbC4gKi9cbmV4cG9ydCBjb25zdCBoYXNFcGlzb2RlID0gKGF1ZGlvOiBIVE1MTWVkaWFFbGVtZW50KTogYm9vbGVhbiA9PiBCb29sZWFuKGF1ZGlvLmdldEF0dHJpYnV0ZSgnc3JjJykpO1xuXG5leHBvcnQgY29uc3QgcGxheSA9IChhdWRpbzogSFRNTE1lZGlhRWxlbWVudCk6IHZvaWQgPT4ge1xuICAvLyBBIHJlZnVzZWQgcGxheSgpIChhdXRvcGxheSBwb2xpY3ksIGEgc291cmNlIHRoYXQgZmFpbGVkKSBpcyB0aGVcbiAgLy8gYnJvd3NlcidzIGNhbGwgdG8gbWFrZSwgbm90IGFuIHVuaGFuZGxlZCByZWplY3Rpb25cbiAgdm9pZCBhdWRpby5wbGF5Py4oKT8uY2F0Y2goKCkgPT4gdW5kZWZpbmVkKTtcbn07XG5cbmV4cG9ydCBjb25zdCB0b2dnbGVQbGF5YmFjayA9IChhdWRpbzogSFRNTE1lZGlhRWxlbWVudCk6IHZvaWQgPT4ge1xuICBpZiAoIWhhc0VwaXNvZGUoYXVkaW8pKSB7XG4gICAgcmV0dXJuO1xuICB9XG5cbiAgaWYgKGF1ZGlvLnBhdXNlZCkge1xuICAgIHBsYXkoYXVkaW8pO1xuICB9IGVsc2Uge1xuICAgIGF1ZGlvLnBhdXNlKCk7XG4gIH1cbn07XG5cbi8qKlxuICogQ2xhbXBzIGEgc2VlayB0YXJnZXQgd2l0aGluIHRoZSBsb2FkZWQgZXBpc29kZS4gUmV0dXJucyB1bmRlZmluZWQgd2hlblxuICogbm90aGluZyBpcyBsb2FkZWQgb3IgdGhlIHRhcmdldCBpcyBub24tZmluaXRlLiBBIGR1cmF0aW9uIHRoYXQgaXMgbm90IGZpbml0ZVxuICogKE5hTiBiZWZvcmUgbWV0YWRhdGEgbG9hZHMsIEluZmluaXR5IGZvciBhIHN0cmVhbSkgYm91bmRzIG5vdGhpbmcuXG4gKi9cbmV4cG9ydCBjb25zdCBjbGFtcFNlZWtUaW1lID0gKGF1ZGlvOiBIVE1MTWVkaWFFbGVtZW50LCBzZWNvbmRzOiBudW1iZXIpOiBudW1iZXIgfCB1bmRlZmluZWQgPT4ge1xuICBpZiAoIWhhc0VwaXNvZGUoYXVkaW8pIHx8ICFOdW1iZXIuaXNGaW5pdGUoc2Vjb25kcykpIHtcbiAgICByZXR1cm4gdW5kZWZpbmVkO1xuICB9XG5cbiAgY29uc3QgZHVyYXRpb24gPSBhdWRpby5kdXJhdGlvbjtcbiAgY29uc3QgZW5kID0gTnVtYmVyLmlzRmluaXRlKGR1cmF0aW9uKSA/IGR1cmF0aW9uIDogTnVtYmVyLlBPU0lUSVZFX0lORklOSVRZO1xuXG4gIHJldHVybiBNYXRoLm1pbihNYXRoLm1heCgwLCBzZWNvbmRzKSwgZW5kKTtcbn07XG5cbi8qKlxuICogTW92ZXMgcGxheWJhY2sgdG8gYSB0aW1lLCBrZXB0IHdpdGhpbiB0aGUgZXBpc29kZS4gQSBkdXJhdGlvbiB0aGF0IGlzIG5vdFxuICogZmluaXRlIChOYU4gYmVmb3JlIHRoZSBtZXRhZGF0YSBsb2FkcywgSW5maW5pdHkgZm9yIGEgc3RyZWFtKSBib3VuZHMgbm90aGluZy5cbiAqL1xuZXhwb3J0IGNvbnN0IHNlZWtUbyA9IChhdWRpbzogSFRNTE1lZGlhRWxlbWVudCwgc2Vjb25kczogbnVtYmVyKTogdm9pZCA9PiB7XG4gIGNvbnN0IGNsYW1wZWQgPSBjbGFtcFNlZWtUaW1lKGF1ZGlvLCBzZWNvbmRzKTtcblxuICBpZiAoY2xhbXBlZCAhPT0gdW5kZWZpbmVkKSB7XG4gICAgYXVkaW8uY3VycmVudFRpbWUgPSBjbGFtcGVkO1xuICB9XG59O1xuXG4vKiogU2tpcHMgZm9yd2FyZCAocG9zaXRpdmUpIG9yIGJhY2sgKG5lZ2F0aXZlKSBmcm9tIHRoZSBjdXJyZW50IHBvc2l0aW9uICovXG5leHBvcnQgY29uc3Qgc2Vla0J5ID0gKGF1ZGlvOiBIVE1MTWVkaWFFbGVtZW50LCBzZWNvbmRzOiBudW1iZXIpOiB2b2lkID0+IHtcbiAgc2Vla1RvKGF1ZGlvLCBhdWRpby5jdXJyZW50VGltZSArIHNlY29uZHMpO1xufTtcbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7O0FBQUE7QUFDQTtBQUNBO0FBQ0E7O0FBRUE7QUFDTyxNQUFNLGlCQUFpQiwrQkFBRyxFQUFFOztBQUVuQztBQUNPLE1BQU0sb0JBQW9CLGtDQUFHLEVBQUU7O0FBRXRDO0FBQ08sTUFBTSxVQUFVLEdBQUksS0FBdUIsSUFBYyxPQUFPLENBQUMsS0FBSyxDQUFDLFlBQVksQ0FBQyxLQUFLLENBQUMsQ0FBQztBQUFDO0FBRTVGLE1BQU0sSUFBSSxHQUFJLEtBQXVCLElBQVc7RUFDckQ7RUFDQTtFQUNBLEtBQUssS0FBSyxDQUFDLElBQUksR0FBRyxDQUFDLEVBQUUsS0FBSyxDQUFDLE1BQU0sU0FBUyxDQUFDO0FBQzdDLENBQUM7QUFBQztBQUVLLE1BQU0sY0FBYyxHQUFJLEtBQXVCLElBQVc7RUFDL0QsSUFBSSxDQUFDLFVBQVUsQ0FBQyxLQUFLLENBQUMsRUFBRTtJQUN0QjtFQUNGO0VBRUEsSUFBSSxLQUFLLENBQUMsTUFBTSxFQUFFO0lBQ2hCLElBQUksQ0FBQyxLQUFLLENBQUM7RUFDYixDQUFDLE1BQU07SUFDTCxLQUFLLENBQUMsS0FBSyxDQUFDLENBQUM7RUFDZjtBQUNGLENBQUM7O0FBRUQ7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUpBO0FBS08sTUFBTSxhQUFhLEdBQUcsQ0FBQyxLQUF1QixFQUFFLE9BQWUsS0FBeUI7RUFDN0YsSUFBSSxDQUFDLFVBQVUsQ0FBQyxLQUFLLENBQUMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxRQUFRLENBQUMsT0FBTyxDQUFDLEVBQUU7SUFDbkQsT0FBTyxTQUFTO0VBQ2xCO0VBRUEsTUFBTSxRQUFRLEdBQUcsS0FBSyxDQUFDLFFBQVE7RUFDL0IsTUFBTSxHQUFHLEdBQUcsTUFBTSxDQUFDLFFBQVEsQ0FBQyxRQUFRLENBQUMsR0FBRyxRQUFRLEdBQUcsTUFBTSxDQUFDLGlCQUFpQjtFQUUzRSxPQUFPLElBQUksQ0FBQyxHQUFHLENBQUMsSUFBSSxDQUFDLEdBQUcsQ0FBQyxDQUFDLEVBQUUsT0FBTyxDQUFDLEVBQUUsR0FBRyxDQUFDO0FBQzVDLENBQUM7O0FBRUQ7QUFDQTtBQUNBO0FBQ0E7QUFIQTtBQUlPLE1BQU0sTUFBTSxHQUFHLENBQUMsS0FBdUIsRUFBRSxPQUFlLEtBQVc7RUFDeEUsTUFBTSxPQUFPLEdBQUcsYUFBYSxDQUFDLEtBQUssRUFBRSxPQUFPLENBQUM7RUFFN0MsSUFBSSxPQUFPLEtBQUssU0FBUyxFQUFFO0lBQ3pCLEtBQUssQ0FBQyxXQUFXLEdBQUcsT0FBTztFQUM3QjtBQUNGLENBQUM7O0FBRUQ7QUFBQTtBQUNPLE1BQU0sTUFBTSxHQUFHLENBQUMsS0FBdUIsRUFBRSxPQUFlLEtBQVc7RUFDeEUsTUFBTSxDQUFDLEtBQUssRUFBRSxLQUFLLENBQUMsV0FBVyxHQUFHLE9BQU8sQ0FBQztBQUM1QyxDQUFDO0FBQUMiLCJpZ25vcmVMaXN0IjpbXX0=

@@ -1,0 +1,91 @@
+9d1af70fc78b39507195d14261b44c9b
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.SiteFooter = void 0;
+var _compilerRuntime = require("preact/compat/compiler-runtime");
+var _hooks = require("preact/hooks");
+var _jsxDevRuntime = require("preact/jsx-dev-runtime");
+/**
+ * Links every page carries. Plain anchors rather than JS-only buttons, so
+ * crawlers, middle-clicks, and visitors without JavaScript still reach them.
+ */
+const SiteFooter = t0 => {
+  const $ = (0, _compilerRuntime.c)(11);
+  let t1;
+  if ($[0] !== t0) {
+    t1 = t0 === undefined ? {} : t0;
+    $[0] = t0;
+    $[1] = t1;
+  } else {
+    t1 = $[1];
+  }
+  const {
+    onOpenHnCollection
+  } = t1;
+  let t2;
+  let t3;
+  if ($[2] !== onOpenHnCollection) {
+    t2 = event => {
+      if (!onOpenHnCollection || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      event.preventDefault();
+      onOpenHnCollection();
+    };
+    t3 = [onOpenHnCollection];
+    $[2] = onOpenHnCollection;
+    $[3] = t2;
+    $[4] = t3;
+  } else {
+    t2 = $[3];
+    t3 = $[4];
+  }
+  const handleHnClick = (0, _hooks.useCallback)(t2, t3);
+  const t4 = onOpenHnCollection ? handleHnClick : undefined;
+  let t5;
+  if ($[5] !== t4) {
+    t5 = (0, _jsxDevRuntime.jsxDEV)("a", {
+      href: "/?collection=hn",
+      onClick: t4,
+      children: "HN 2026 podcasts"
+    }, void 0, false);
+    $[5] = t4;
+    $[6] = t5;
+  } else {
+    t5 = $[6];
+  }
+  let t6;
+  let t7;
+  if ($[7] === Symbol.for("react.memo_cache_sentinel")) {
+    t6 = (0, _jsxDevRuntime.jsxDEV)("a", {
+      href: "/privacy",
+      children: "Privacy policy"
+    }, void 0, false);
+    t7 = (0, _jsxDevRuntime.jsxDEV)("a", {
+      href: "https://github.com/cascadiacollections/podr",
+      children: "Source code"
+    }, void 0, false);
+    $[7] = t6;
+    $[8] = t7;
+  } else {
+    t6 = $[7];
+    t7 = $[8];
+  }
+  let t8;
+  if ($[9] !== t5) {
+    t8 = (0, _jsxDevRuntime.jsxDEV)("footer", {
+      className: "app-footer",
+      children: [t5, t6, t7]
+    }, void 0, true);
+    $[9] = t5;
+    $[10] = t8;
+  } else {
+    t8 = $[10];
+  }
+  return t8;
+};
+exports.SiteFooter = SiteFooter;
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJ1c2VDYWxsYmFjayJdLCJzb3VyY2VzIjpbIlNpdGVGb290ZXIudHN4Il0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IEpTWCB9IGZyb20gJ3ByZWFjdCc7XG5pbXBvcnQgeyB1c2VDYWxsYmFjayB9IGZyb20gJ3ByZWFjdC9ob29rcyc7XG5cbmV4cG9ydCBpbnRlcmZhY2UgSVNpdGVGb290ZXJQcm9wcyB7XG4gIC8qKiBPcGVucyB0aGUgSGFja2VyIE5ld3MgY3VyYXRlZCBjb2xsZWN0aW9uIGluLWFwcCB3aGVuIG9uIHRoZSBob21lIHBhZ2UuICovXG4gIHJlYWRvbmx5IG9uT3BlbkhuQ29sbGVjdGlvbj86ICgpID0+IHZvaWQ7XG59XG5cbi8qKlxuICogTGlua3MgZXZlcnkgcGFnZSBjYXJyaWVzLiBQbGFpbiBhbmNob3JzIHJhdGhlciB0aGFuIEpTLW9ubHkgYnV0dG9ucywgc29cbiAqIGNyYXdsZXJzLCBtaWRkbGUtY2xpY2tzLCBhbmQgdmlzaXRvcnMgd2l0aG91dCBKYXZhU2NyaXB0IHN0aWxsIHJlYWNoIHRoZW0uXG4gKi9cbmV4cG9ydCBjb25zdCBTaXRlRm9vdGVyID0gKHsgb25PcGVuSG5Db2xsZWN0aW9uIH06IElTaXRlRm9vdGVyUHJvcHMgPSB7fSk6IEpTWC5FbGVtZW50ID0+IHtcbiAgY29uc3QgaGFuZGxlSG5DbGljayA9IHVzZUNhbGxiYWNrKFxuICAgIChldmVudDogTW91c2VFdmVudCk6IHZvaWQgPT4ge1xuICAgICAgaWYgKFxuICAgICAgICAhb25PcGVuSG5Db2xsZWN0aW9uIHx8XG4gICAgICAgIGV2ZW50LmRlZmF1bHRQcmV2ZW50ZWQgfHxcbiAgICAgICAgZXZlbnQuYnV0dG9uICE9PSAwIHx8XG4gICAgICAgIGV2ZW50Lm1ldGFLZXkgfHxcbiAgICAgICAgZXZlbnQuY3RybEtleSB8fFxuICAgICAgICBldmVudC5zaGlmdEtleSB8fFxuICAgICAgICBldmVudC5hbHRLZXlcbiAgICAgICkge1xuICAgICAgICByZXR1cm47XG4gICAgICB9XG5cbiAgICAgIGV2ZW50LnByZXZlbnREZWZhdWx0KCk7XG4gICAgICBvbk9wZW5IbkNvbGxlY3Rpb24oKTtcbiAgICB9LFxuICAgIFtvbk9wZW5IbkNvbGxlY3Rpb25dXG4gICk7XG5cbiAgcmV0dXJuIChcbiAgICA8Zm9vdGVyIGNsYXNzTmFtZT1cImFwcC1mb290ZXJcIj5cbiAgICAgIDxhIGhyZWY9XCIvP2NvbGxlY3Rpb249aG5cIiBvbkNsaWNrPXtvbk9wZW5IbkNvbGxlY3Rpb24gPyBoYW5kbGVIbkNsaWNrIDogdW5kZWZpbmVkfT5cbiAgICAgICAgSE4gMjAyNiBwb2RjYXN0c1xuICAgICAgPC9hPlxuICAgICAgPGEgaHJlZj1cIi9wcml2YWN5XCI+UHJpdmFjeSBwb2xpY3k8L2E+XG4gICAgICA8YSBocmVmPVwiaHR0cHM6Ly9naXRodWIuY29tL2Nhc2NhZGlhY29sbGVjdGlvbnMvcG9kclwiPlNvdXJjZSBjb2RlPC9hPlxuICAgIDwvZm9vdGVyPlxuICApO1xufTtcbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7OztBQUNBO0FBQTJDO0FBTzNDO0FBQ0E7QUFDQTtBQUNBO0FBQ08sTUFBTSxVQUFVLEdBQUc7RUFBQTtFQUFBO0VBQUE7SUFBQyxPQUE2QyxLQUE3QyxTQUE2QyxHQUE3QyxDQUE0QyxDQUFDLEdBQTdDLEVBQTZDO0lBQUE7SUFBQTtFQUFBO0lBQUE7RUFBQTtFQUE3QztJQUFBO0VBQUEsTUFBNkM7RUFBQTtFQUFBO0VBQUE7SUFFcEU7TUFDRSxJQUNFLENBQUMsa0JBQ3FCLElBQXRCLEtBQUssaUJBQ2EsSUFBbEIsS0FBSyxPQUFPLEtBQUssQ0FDSixJQUFiLEtBQUssUUFDUSxJQUFiLEtBQUssUUFDUyxJQUFkLEtBQUssU0FDTyxJQUFaLEtBQUssT0FBTztRQUFBO01BQUE7TUFLZCxLQUFLLGVBQWUsQ0FBQyxDQUFDO01BQ3RCLGtCQUFrQixDQUFDLENBQUM7SUFBQSxDQUNyQjtJQUNELE1BQUMsa0JBQWtCLENBQUM7SUFBQTtJQUFBO0lBQUE7RUFBQTtJQUFBO0lBQUE7RUFBQTtFQWpCdEIsc0JBQXNCLElBQUFBLE9BQUEsV0FBVyxFQUMvQixFQWVDLEVBQ0QsRUFDRixDQUFDO0VBSXNDLDZCQUFrQixHQUFsQixhQUE4QyxHQUE5QyxTQUE4QztFQUFBO0VBQUE7SUFBakY7TUFBUSxJQUFpQixFQUFqQixpQkFBaUI7TUFBVSxPQUE4QyxFQUE5QyxFQUE4QztNQUFBLFVBQUU7SUFFbkYsZ0JBQUcsQ0FBQztJQUFBO0lBQUE7RUFBQTtJQUFBO0VBQUE7RUFBQTtFQUFBO0VBQUE7SUFDSjtNQUFRLElBQVUsRUFBVixVQUFVO01BQUEsVUFBQztJQUFjLGdCQUFHLENBQUM7SUFDckM7TUFBUSxJQUE2QyxFQUE3Qyw2Q0FBNkM7TUFBQSxVQUFDO0lBQVcsZ0JBQUcsQ0FBQztJQUFBO0lBQUE7RUFBQTtJQUFBO0lBQUE7RUFBQTtFQUFBO0VBQUE7SUFMdkU7TUFBa0IsU0FBWSxFQUFaLFlBQVk7TUFBQSxXQUM1QixFQUVJLEVBQ0osRUFBcUMsRUFDckMsRUFBcUU7SUFBQSxlQUMvRCxDQUFDO0lBQUE7SUFBQTtFQUFBO0lBQUE7RUFBQTtFQUFBLE9BTlQsRUFNUztBQUFBLENBRVo7QUFBQyIsImlnbm9yZUxpc3QiOltdfQ==

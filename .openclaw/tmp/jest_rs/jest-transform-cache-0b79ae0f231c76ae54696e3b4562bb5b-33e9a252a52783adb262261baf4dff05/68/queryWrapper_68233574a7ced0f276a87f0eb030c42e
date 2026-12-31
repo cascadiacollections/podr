@@ -1,0 +1,42 @@
+d9a0b4c822e720bb3c0846168d162742
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.QueryTestProvider = QueryTestProvider;
+exports.createTestQueryClient = createTestQueryClient;
+var _compilerRuntime = require("preact/compat/compiler-runtime");
+var _preactQuery = require("@tanstack/preact-query");
+var _hooks = require("preact/hooks");
+var _queryClient = require("./queryClient");
+var _jsxDevRuntime = require("preact/jsx-dev-runtime");
+/**
+ * A client that fails once and settles. Retry is off so tests do not wait
+ * out the backoff, and each render gets its own cache.
+ */function createTestQueryClient() {
+  return (0, _queryClient.createPodrQueryClient)({
+    retry: false
+  });
+}
+function QueryTestProvider(t0) {
+  const $ = (0, _compilerRuntime.c)(3);
+  const {
+    children
+  } = t0;
+  const [client] = (0, _hooks.useState)(createTestQueryClient);
+  let t1;
+  if ($[0] !== children || $[1] !== client) {
+    t1 = (0, _jsxDevRuntime.jsxDEV)(_preactQuery.QueryClientProvider, {
+      client: client,
+      children: children
+    }, void 0, false);
+    $[0] = children;
+    $[1] = client;
+    $[2] = t1;
+  } else {
+    t1 = $[2];
+  }
+  return t1;
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJjcmVhdGVQb2RyUXVlcnlDbGllbnQiLCJ1c2VTdGF0ZSJdLCJzb3VyY2VzIjpbInF1ZXJ5V3JhcHBlci50c3giXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgUXVlcnlDbGllbnQsIFF1ZXJ5Q2xpZW50UHJvdmlkZXIgfSBmcm9tICdAdGFuc3RhY2svcHJlYWN0LXF1ZXJ5JztcbmltcG9ydCB7IENvbXBvbmVudENoaWxkcmVuLCBKU1ggfSBmcm9tICdwcmVhY3QnO1xuaW1wb3J0IHsgdXNlU3RhdGUgfSBmcm9tICdwcmVhY3QvaG9va3MnO1xuXG5pbXBvcnQgeyBjcmVhdGVQb2RyUXVlcnlDbGllbnQgfSBmcm9tICcuL3F1ZXJ5Q2xpZW50JztcblxuLyoqXG4gKiBBIGNsaWVudCB0aGF0IGZhaWxzIG9uY2UgYW5kIHNldHRsZXMuIFJldHJ5IGlzIG9mZiBzbyB0ZXN0cyBkbyBub3Qgd2FpdFxuICogb3V0IHRoZSBiYWNrb2ZmLCBhbmQgZWFjaCByZW5kZXIgZ2V0cyBpdHMgb3duIGNhY2hlLlxuICovXG5leHBvcnQgZnVuY3Rpb24gY3JlYXRlVGVzdFF1ZXJ5Q2xpZW50KCk6IFF1ZXJ5Q2xpZW50IHtcbiAgcmV0dXJuIGNyZWF0ZVBvZHJRdWVyeUNsaWVudCh7IHJldHJ5OiBmYWxzZSB9KTtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIFF1ZXJ5VGVzdFByb3ZpZGVyKHtcbiAgY2hpbGRyZW4sXG59OiB7XG4gIHJlYWRvbmx5IGNoaWxkcmVuOiBDb21wb25lbnRDaGlsZHJlbjtcbn0pOiBKU1guRWxlbWVudCB7XG4gIGNvbnN0IFtjbGllbnRdID0gdXNlU3RhdGUoY3JlYXRlVGVzdFF1ZXJ5Q2xpZW50KTtcbiAgcmV0dXJuIDxRdWVyeUNsaWVudFByb3ZpZGVyIGNsaWVudD17Y2xpZW50fT57Y2hpbGRyZW59PC9RdWVyeUNsaWVudFByb3ZpZGVyPjtcbn1cbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7QUFBQTtBQUVBO0FBRUE7QUFBc0Q7QUFFdEQ7QUFDQTtBQUNBO0FBQ0EsR0FDTyxTQUFTLHFCQUFxQixHQUFnQjtFQUNuRCxPQUFPLElBQUFBLGFBQUEscUJBQXFCLEVBQUM7SUFBRSxLQUFLLEVBQUU7RUFBTSxDQUFDLENBQUM7QUFDaEQ7QUFFTztFQUFBO0VBQTJCO0lBQUE7RUFBQSxNQUlqQztFQUNDLGlCQUFpQixJQUFBQyxPQUFBLFFBQVEsRUFBQyxxQkFBcUIsQ0FBQztFQUFDO0VBQUE7SUFDMUMsZ0NBQUMsZ0NBQW1CO01BQVMsTUFBTSxFQUFOLE1BQU07TUFBQSxVQUFHO0lBQVEsZ0JBQXNCLENBQUM7SUFBQTtJQUFBO0lBQUE7RUFBQTtJQUFBO0VBQUE7RUFBQSxPQUFyRSxFQUFxRTtBQUFBIiwiaWdub3JlTGlzdCI6W119

@@ -1,0 +1,47 @@
+bbeb0651d96b1a5d1e8fea2d3159757f
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.default = void 0;
+var _compilerRuntime = require("preact/compat/compiler-runtime");
+var _hnPodcasts = require("../data/hnPodcasts");
+var _HnCuratedView = require("./HnCuratedView");
+var _jsxDevRuntime = require("preact/jsx-dev-runtime");
+/**
+ * Lazy-loaded entry for the Hacker News curated list so the 24-show dataset
+ * and OPML exporter stay out of the main app entrypoint bundle.
+ */
+const HnCuratedPage = t0 => {
+  const $ = (0, _compilerRuntime.c)(6);
+  const {
+    favoriteUrls,
+    lastOpenedUrl,
+    onBack,
+    onOpen,
+    onToggleFavorite
+  } = t0;
+  let t1;
+  if ($[0] !== favoriteUrls || $[1] !== lastOpenedUrl || $[2] !== onBack || $[3] !== onOpen || $[4] !== onToggleFavorite) {
+    t1 = (0, _jsxDevRuntime.jsxDEV)(_HnCuratedView.HnCuratedView, {
+      collection: _hnPodcasts.HN_CURATED_COLLECTION,
+      favoriteUrls: favoriteUrls,
+      lastOpenedUrl: lastOpenedUrl,
+      onBack: onBack,
+      onOpen: onOpen,
+      onToggleFavorite: onToggleFavorite
+    }, void 0, false);
+    $[0] = favoriteUrls;
+    $[1] = lastOpenedUrl;
+    $[2] = onBack;
+    $[3] = onOpen;
+    $[4] = onToggleFavorite;
+    $[5] = t1;
+  } else {
+    t1 = $[5];
+  }
+  return t1;
+};
+var _default = exports.default = HnCuratedPage;
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6WyJITl9DVVJBVEVEX0NPTExFQ1RJT04iXSwic291cmNlcyI6WyJIbkN1cmF0ZWRQYWdlLnRzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBGdW5jdGlvbkNvbXBvbmVudCB9IGZyb20gJ3ByZWFjdCc7XG5cbmltcG9ydCB7IEhOX0NVUkFURURfQ09MTEVDVElPTiB9IGZyb20gJy4uL2RhdGEvaG5Qb2RjYXN0cyc7XG5pbXBvcnQgeyBJRmVlZCB9IGZyb20gJy4uL3V0aWxzL0FwcENvbnRleHQnO1xuaW1wb3J0IHsgSG5DdXJhdGVkVmlldyB9IGZyb20gJy4vSG5DdXJhdGVkVmlldyc7XG5cbmV4cG9ydCBpbnRlcmZhY2UgSUhuQ3VyYXRlZFBhZ2VQcm9wcyB7XG4gIHJlYWRvbmx5IGZhdm9yaXRlVXJsczogUmVhZG9ubHlTZXQ8c3RyaW5nPjtcbiAgcmVhZG9ubHkgbGFzdE9wZW5lZFVybDogc3RyaW5nO1xuICByZWFkb25seSBvbkJhY2s6ICgpID0+IHZvaWQ7XG4gIHJlYWRvbmx5IG9uT3BlbjogKGZlZWQ6IElGZWVkKSA9PiB2b2lkO1xuICByZWFkb25seSBvblRvZ2dsZUZhdm9yaXRlOiAoZmVlZDogSUZlZWQpID0+IHZvaWQ7XG59XG5cbi8qKlxuICogTGF6eS1sb2FkZWQgZW50cnkgZm9yIHRoZSBIYWNrZXIgTmV3cyBjdXJhdGVkIGxpc3Qgc28gdGhlIDI0LXNob3cgZGF0YXNldFxuICogYW5kIE9QTUwgZXhwb3J0ZXIgc3RheSBvdXQgb2YgdGhlIG1haW4gYXBwIGVudHJ5cG9pbnQgYnVuZGxlLlxuICovXG5jb25zdCBIbkN1cmF0ZWRQYWdlOiBGdW5jdGlvbkNvbXBvbmVudDxJSG5DdXJhdGVkUGFnZVByb3BzPiA9ICh7XG4gIGZhdm9yaXRlVXJscyxcbiAgbGFzdE9wZW5lZFVybCxcbiAgb25CYWNrLFxuICBvbk9wZW4sXG4gIG9uVG9nZ2xlRmF2b3JpdGUsXG59OiBJSG5DdXJhdGVkUGFnZVByb3BzKSA9PiAoXG4gIDxIbkN1cmF0ZWRWaWV3XG4gICAgY29sbGVjdGlvbj17SE5fQ1VSQVRFRF9DT0xMRUNUSU9OfVxuICAgIGZhdm9yaXRlVXJscz17ZmF2b3JpdGVVcmxzfVxuICAgIGxhc3RPcGVuZWRVcmw9e2xhc3RPcGVuZWRVcmx9XG4gICAgb25CYWNrPXtvbkJhY2t9XG4gICAgb25PcGVuPXtvbk9wZW59XG4gICAgb25Ub2dnbGVGYXZvcml0ZT17b25Ub2dnbGVGYXZvcml0ZX1cbiAgLz5cbik7XG5cbmV4cG9ydCBkZWZhdWx0IEhuQ3VyYXRlZFBhZ2U7XG4iXSwibWFwcGluZ3MiOiI7Ozs7Ozs7QUFFQTtBQUVBO0FBQWdEO0FBVWhEO0FBQ0E7QUFDQTtBQUNBO0FBQ0EsTUFBTSxhQUFxRCxHQUFHO0VBQUE7RUFBQztJQUFBO0lBQUE7SUFBQTtJQUFBO0lBQUE7RUFBQSxNQU16QztFQUFBO0VBQUE7SUFDcEIsZ0NBQUMsNEJBQWE7TUFDQUEsVUFBcUIsRUFBckJBLFlBQUEscUJBQXFCO01BQ25CLFlBQVksRUFBWixZQUFZO01BQ1gsYUFBYSxFQUFiLGFBQWE7TUFDcEIsTUFBTSxFQUFOLE1BQU07TUFDTixNQUFNLEVBQU4sTUFBTTtNQUNJLGdCQUFnQixFQUFoQjtJQUFnQixnQkFDbkMsQ0FBQztJQUFBO0lBQUE7SUFBQTtJQUFBO0lBQUE7SUFBQTtFQUFBO0lBQUE7RUFBQTtFQUFBLE9BUEYsRUFPRTtBQUFBLENBQ0g7QUFBQyxpQ0FFYSxhQUFhIiwiaWdub3JlTGlzdCI6W119

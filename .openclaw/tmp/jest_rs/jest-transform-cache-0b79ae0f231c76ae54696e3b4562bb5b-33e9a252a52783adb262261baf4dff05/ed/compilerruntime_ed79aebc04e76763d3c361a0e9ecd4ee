@@ -1,0 +1,11 @@
+ce9fce3f05c9b2e8abf4b4b6ebeaa1f5
+"use strict";
+
+const {
+  useMemo
+} = require('preact/hooks');
+const $empty = Symbol.for('react.memo_cache_sentinel');
+exports.c = function c(size) {
+  return useMemo(() => Array(size).fill($empty), []);
+};
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiY29tcGlsZXItcnVudGltZS5qcyJdLCJzb3VyY2VzQ29udGVudCI6WyJjb25zdCB7IHVzZU1lbW8gfSA9IHJlcXVpcmUoJ3ByZWFjdC9ob29rcycpO1xuXG5jb25zdCAkZW1wdHkgPSBTeW1ib2wuZm9yKCdyZWFjdC5tZW1vX2NhY2hlX3NlbnRpbmVsJyk7XG5cbmV4cG9ydHMuYyA9IGZ1bmN0aW9uIGMoc2l6ZSkge1xuXHRyZXR1cm4gdXNlTWVtbygoKSA9PiBBcnJheShzaXplKS5maWxsKCRlbXB0eSksIFtdKTtcbn07XG4iXSwibWFwcGluZ3MiOiI7O0FBQUEsTUFBTTtFQUFFO0FBQVEsQ0FBQyxHQUFHLE9BQU8sQ0FBQyxjQUFjLENBQUM7QUFFM0MsTUFBTSxNQUFNLEdBQUcsTUFBTSxDQUFDLEdBQUcsQ0FBQywyQkFBMkIsQ0FBQztBQUV0RCxPQUFPLENBQUMsQ0FBQyxHQUFHLFNBQVMsQ0FBQyxDQUFDLElBQUksRUFBRTtFQUM1QixPQUFPLE9BQU8sQ0FBQyxNQUFNLEtBQUssQ0FBQyxJQUFJLENBQUMsQ0FBQyxJQUFJLENBQUMsTUFBTSxDQUFDLEVBQUUsRUFBRSxDQUFDO0FBQ25ELENBQUMiLCJpZ25vcmVMaXN0IjpbXX0=

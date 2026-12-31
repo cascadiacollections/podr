@@ -1,0 +1,109 @@
+b8254fc006f48efc05fe54abbab8962c
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.getAnalyticsProvider = getAnalyticsProvider;
+exports.trackEvent = trackEvent;
+/**
+ * Analytics providers Podr knows how to emit events to.
+ *
+ * Everything except `gtag` is self-hostable free software, so a Podr deployment
+ * can report usage without handing visitor data to a third party. `none`
+ * disables reporting outright and is the default for an unconfigured build.
+ */
+
+/**
+ * Build-time provider selection, injected by webpack's DefinePlugin from the
+ * PODR_ANALYTICS_PROVIDER environment variable. When it is unset or unknown the
+ * provider is detected from whichever analytics global the page loaded, which
+ * keeps builds that inject a snippet by other means working.
+ */
+
+const CONFIGURED_PROVIDER = typeof PODR_ANALYTICS_PROVIDER === 'string' && PODR_ANALYTICS_PROVIDER || '';
+const KNOWN_PROVIDERS = ['none', 'gtag', 'umami', 'plausible', 'goatcounter'];
+function isKnownProvider(value) {
+  return KNOWN_PROVIDERS.includes(value);
+}
+
+/**
+ * Detects the provider from the globals present on the page.
+ *
+ * `gtag` is probed first so a page that still carries the Google snippet keeps
+ * its existing behavior.
+ */
+function detectProvider() {
+  if (typeof window === 'undefined') {
+    return 'none';
+  }
+  if (typeof window.gtag === 'function') {
+    return 'gtag';
+  }
+  if (typeof window.umami?.track === 'function') {
+    return 'umami';
+  }
+  if (typeof window.plausible === 'function') {
+    return 'plausible';
+  }
+  if (typeof window.goatcounter?.count === 'function') {
+    return 'goatcounter';
+  }
+  return 'none';
+}
+
+/**
+ * Resolves the active provider: the build-time selection when one was
+ * configured, otherwise whatever the page actually loaded.
+ *
+ * @returns The provider `trackEvent` will dispatch to
+ */
+function getAnalyticsProvider() {
+  if (CONFIGURED_PROVIDER && isKnownProvider(CONFIGURED_PROVIDER)) {
+    return CONFIGURED_PROVIDER;
+  }
+  return detectProvider();
+}
+
+/**
+ * Reports an event to the configured analytics provider.
+ *
+ * Reporting is best-effort: an unconfigured build, a blocked script, or a
+ * provider that throws must never break the interaction that triggered it.
+ *
+ * @param action - Event name
+ * @param params - Optional event parameters. GoatCounter has no parameter
+ * concept and records the event name only.
+ */
+function trackEvent(action, params) {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    switch (getAnalyticsProvider()) {
+      case 'gtag':
+        window.gtag?.('event', action, params);
+        return;
+      case 'umami':
+        window.umami?.track(action, params);
+        return;
+      case 'plausible':
+        window.plausible?.(action, params ? {
+          props: params
+        } : undefined);
+        return;
+      case 'goatcounter':
+        window.goatcounter?.count({
+          path: action,
+          title: action,
+          event: true
+        });
+        return;
+      default:
+        return;
+    }
+  } catch {
+    // Analytics is never load-bearing.
+  }
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiYW5hbHl0aWNzLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImV4cG9ydCB0eXBlIEFuYWx5dGljc1BhcmFtZXRlcnMgPSBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPjtcblxuLyoqXG4gKiBBbmFseXRpY3MgcHJvdmlkZXJzIFBvZHIga25vd3MgaG93IHRvIGVtaXQgZXZlbnRzIHRvLlxuICpcbiAqIEV2ZXJ5dGhpbmcgZXhjZXB0IGBndGFnYCBpcyBzZWxmLWhvc3RhYmxlIGZyZWUgc29mdHdhcmUsIHNvIGEgUG9kciBkZXBsb3ltZW50XG4gKiBjYW4gcmVwb3J0IHVzYWdlIHdpdGhvdXQgaGFuZGluZyB2aXNpdG9yIGRhdGEgdG8gYSB0aGlyZCBwYXJ0eS4gYG5vbmVgXG4gKiBkaXNhYmxlcyByZXBvcnRpbmcgb3V0cmlnaHQgYW5kIGlzIHRoZSBkZWZhdWx0IGZvciBhbiB1bmNvbmZpZ3VyZWQgYnVpbGQuXG4gKi9cbmV4cG9ydCB0eXBlIEFuYWx5dGljc1Byb3ZpZGVyID0gJ25vbmUnIHwgJ2d0YWcnIHwgJ3VtYW1pJyB8ICdwbGF1c2libGUnIHwgJ2dvYXRjb3VudGVyJztcblxuZGVjbGFyZSBnbG9iYWwge1xuICBpbnRlcmZhY2UgV2luZG93IHtcbiAgICBndGFnPzogKGNvbW1hbmQ6IHN0cmluZywgYWN0aW9uOiBzdHJpbmcsIHBhcmFtcz86IEFuYWx5dGljc1BhcmFtZXRlcnMpID0+IHZvaWQ7XG4gICAgdW1hbWk/OiB7IHRyYWNrOiAobmFtZTogc3RyaW5nLCBkYXRhPzogQW5hbHl0aWNzUGFyYW1ldGVycykgPT4gdm9pZCB9O1xuICAgIHBsYXVzaWJsZT86IChuYW1lOiBzdHJpbmcsIG9wdGlvbnM/OiB7IHByb3BzPzogQW5hbHl0aWNzUGFyYW1ldGVycyB9KSA9PiB2b2lkO1xuICAgIGdvYXRjb3VudGVyPzoge1xuICAgICAgY291bnQ6ICh2YXJzOiB7IHBhdGg6IHN0cmluZzsgdGl0bGU/OiBzdHJpbmc7IGV2ZW50OiBib29sZWFuIH0pID0+IHZvaWQ7XG4gICAgfTtcbiAgfVxufVxuXG4vKipcbiAqIEJ1aWxkLXRpbWUgcHJvdmlkZXIgc2VsZWN0aW9uLCBpbmplY3RlZCBieSB3ZWJwYWNrJ3MgRGVmaW5lUGx1Z2luIGZyb20gdGhlXG4gKiBQT0RSX0FOQUxZVElDU19QUk9WSURFUiBlbnZpcm9ubWVudCB2YXJpYWJsZS4gV2hlbiBpdCBpcyB1bnNldCBvciB1bmtub3duIHRoZVxuICogcHJvdmlkZXIgaXMgZGV0ZWN0ZWQgZnJvbSB3aGljaGV2ZXIgYW5hbHl0aWNzIGdsb2JhbCB0aGUgcGFnZSBsb2FkZWQsIHdoaWNoXG4gKiBrZWVwcyBidWlsZHMgdGhhdCBpbmplY3QgYSBzbmlwcGV0IGJ5IG90aGVyIG1lYW5zIHdvcmtpbmcuXG4gKi9cbmRlY2xhcmUgY29uc3QgUE9EUl9BTkFMWVRJQ1NfUFJPVklERVI6IHN0cmluZyB8IHVuZGVmaW5lZDtcblxuY29uc3QgQ09ORklHVVJFRF9QUk9WSURFUjogc3RyaW5nID1cbiAgKHR5cGVvZiBQT0RSX0FOQUxZVElDU19QUk9WSURFUiA9PT0gJ3N0cmluZycgJiYgUE9EUl9BTkFMWVRJQ1NfUFJPVklERVIpIHx8ICcnO1xuXG5jb25zdCBLTk9XTl9QUk9WSURFUlM6IHJlYWRvbmx5IEFuYWx5dGljc1Byb3ZpZGVyW10gPSBbXG4gICdub25lJyxcbiAgJ2d0YWcnLFxuICAndW1hbWknLFxuICAncGxhdXNpYmxlJyxcbiAgJ2dvYXRjb3VudGVyJyxcbl0gYXMgY29uc3Q7XG5cbmZ1bmN0aW9uIGlzS25vd25Qcm92aWRlcih2YWx1ZTogc3RyaW5nKTogdmFsdWUgaXMgQW5hbHl0aWNzUHJvdmlkZXIge1xuICByZXR1cm4gKEtOT1dOX1BST1ZJREVSUyBhcyByZWFkb25seSBzdHJpbmdbXSkuaW5jbHVkZXModmFsdWUpO1xufVxuXG4vKipcbiAqIERldGVjdHMgdGhlIHByb3ZpZGVyIGZyb20gdGhlIGdsb2JhbHMgcHJlc2VudCBvbiB0aGUgcGFnZS5cbiAqXG4gKiBgZ3RhZ2AgaXMgcHJvYmVkIGZpcnN0IHNvIGEgcGFnZSB0aGF0IHN0aWxsIGNhcnJpZXMgdGhlIEdvb2dsZSBzbmlwcGV0IGtlZXBzXG4gKiBpdHMgZXhpc3RpbmcgYmVoYXZpb3IuXG4gKi9cbmZ1bmN0aW9uIGRldGVjdFByb3ZpZGVyKCk6IEFuYWx5dGljc1Byb3ZpZGVyIHtcbiAgaWYgKHR5cGVvZiB3aW5kb3cgPT09ICd1bmRlZmluZWQnKSB7XG4gICAgcmV0dXJuICdub25lJztcbiAgfVxuXG4gIGlmICh0eXBlb2Ygd2luZG93Lmd0YWcgPT09ICdmdW5jdGlvbicpIHtcbiAgICByZXR1cm4gJ2d0YWcnO1xuICB9XG5cbiAgaWYgKHR5cGVvZiB3aW5kb3cudW1hbWk/LnRyYWNrID09PSAnZnVuY3Rpb24nKSB7XG4gICAgcmV0dXJuICd1bWFtaSc7XG4gIH1cblxuICBpZiAodHlwZW9mIHdpbmRvdy5wbGF1c2libGUgPT09ICdmdW5jdGlvbicpIHtcbiAgICByZXR1cm4gJ3BsYXVzaWJsZSc7XG4gIH1cblxuICBpZiAodHlwZW9mIHdpbmRvdy5nb2F0Y291bnRlcj8uY291bnQgPT09ICdmdW5jdGlvbicpIHtcbiAgICByZXR1cm4gJ2dvYXRjb3VudGVyJztcbiAgfVxuXG4gIHJldHVybiAnbm9uZSc7XG59XG5cbi8qKlxuICogUmVzb2x2ZXMgdGhlIGFjdGl2ZSBwcm92aWRlcjogdGhlIGJ1aWxkLXRpbWUgc2VsZWN0aW9uIHdoZW4gb25lIHdhc1xuICogY29uZmlndXJlZCwgb3RoZXJ3aXNlIHdoYXRldmVyIHRoZSBwYWdlIGFjdHVhbGx5IGxvYWRlZC5cbiAqXG4gKiBAcmV0dXJucyBUaGUgcHJvdmlkZXIgYHRyYWNrRXZlbnRgIHdpbGwgZGlzcGF0Y2ggdG9cbiAqL1xuZXhwb3J0IGZ1bmN0aW9uIGdldEFuYWx5dGljc1Byb3ZpZGVyKCk6IEFuYWx5dGljc1Byb3ZpZGVyIHtcbiAgaWYgKENPTkZJR1VSRURfUFJPVklERVIgJiYgaXNLbm93blByb3ZpZGVyKENPTkZJR1VSRURfUFJPVklERVIpKSB7XG4gICAgcmV0dXJuIENPTkZJR1VSRURfUFJPVklERVI7XG4gIH1cblxuICByZXR1cm4gZGV0ZWN0UHJvdmlkZXIoKTtcbn1cblxuLyoqXG4gKiBSZXBvcnRzIGFuIGV2ZW50IHRvIHRoZSBjb25maWd1cmVkIGFuYWx5dGljcyBwcm92aWRlci5cbiAqXG4gKiBSZXBvcnRpbmcgaXMgYmVzdC1lZmZvcnQ6IGFuIHVuY29uZmlndXJlZCBidWlsZCwgYSBibG9ja2VkIHNjcmlwdCwgb3IgYVxuICogcHJvdmlkZXIgdGhhdCB0aHJvd3MgbXVzdCBuZXZlciBicmVhayB0aGUgaW50ZXJhY3Rpb24gdGhhdCB0cmlnZ2VyZWQgaXQuXG4gKlxuICogQHBhcmFtIGFjdGlvbiAtIEV2ZW50IG5hbWVcbiAqIEBwYXJhbSBwYXJhbXMgLSBPcHRpb25hbCBldmVudCBwYXJhbWV0ZXJzLiBHb2F0Q291bnRlciBoYXMgbm8gcGFyYW1ldGVyXG4gKiBjb25jZXB0IGFuZCByZWNvcmRzIHRoZSBldmVudCBuYW1lIG9ubHkuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiB0cmFja0V2ZW50KGFjdGlvbjogc3RyaW5nLCBwYXJhbXM/OiBBbmFseXRpY3NQYXJhbWV0ZXJzKTogdm9pZCB7XG4gIGlmICh0eXBlb2Ygd2luZG93ID09PSAndW5kZWZpbmVkJykge1xuICAgIHJldHVybjtcbiAgfVxuXG4gIHRyeSB7XG4gICAgc3dpdGNoIChnZXRBbmFseXRpY3NQcm92aWRlcigpKSB7XG4gICAgICBjYXNlICdndGFnJzpcbiAgICAgICAgd2luZG93Lmd0YWc/LignZXZlbnQnLCBhY3Rpb24sIHBhcmFtcyk7XG4gICAgICAgIHJldHVybjtcbiAgICAgIGNhc2UgJ3VtYW1pJzpcbiAgICAgICAgd2luZG93LnVtYW1pPy50cmFjayhhY3Rpb24sIHBhcmFtcyk7XG4gICAgICAgIHJldHVybjtcbiAgICAgIGNhc2UgJ3BsYXVzaWJsZSc6XG4gICAgICAgIHdpbmRvdy5wbGF1c2libGU/LihhY3Rpb24sIHBhcmFtcyA/IHsgcHJvcHM6IHBhcmFtcyB9IDogdW5kZWZpbmVkKTtcbiAgICAgICAgcmV0dXJuO1xuICAgICAgY2FzZSAnZ29hdGNvdW50ZXInOlxuICAgICAgICB3aW5kb3cuZ29hdGNvdW50ZXI/LmNvdW50KHsgcGF0aDogYWN0aW9uLCB0aXRsZTogYWN0aW9uLCBldmVudDogdHJ1ZSB9KTtcbiAgICAgICAgcmV0dXJuO1xuICAgICAgZGVmYXVsdDpcbiAgICAgICAgcmV0dXJuO1xuICAgIH1cbiAgfSBjYXRjaCB7XG4gICAgLy8gQW5hbHl0aWNzIGlzIG5ldmVyIGxvYWQtYmVhcmluZy5cbiAgfVxufVxuIl0sIm1hcHBpbmdzIjoiOzs7Ozs7O0FBRUE7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7O0FBY0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBOztBQUdBLE1BQU0sbUJBQTJCLEdBQzlCLE9BQU8sdUJBQXVCLEtBQUssUUFBUSxJQUFJLHVCQUF1QixJQUFLLEVBQUU7QUFFaEYsTUFBTSxlQUE2QyxHQUFHLENBQ3BELE1BQU0sRUFDTixNQUFNLEVBQ04sT0FBTyxFQUNQLFdBQVcsRUFDWCxhQUFhLENBQ0w7QUFFVixTQUFTLGVBQWUsQ0FBQyxLQUFhLEVBQThCO0VBQ2xFLE9BQVEsZUFBZSxDQUF1QixRQUFRLENBQUMsS0FBSyxDQUFDO0FBQy9EOztBQUVBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBLFNBQVMsY0FBYyxHQUFzQjtFQUMzQyxJQUFJLE9BQU8sTUFBTSxLQUFLLFdBQVcsRUFBRTtJQUNqQyxPQUFPLE1BQU07RUFDZjtFQUVBLElBQUksT0FBTyxNQUFNLENBQUMsSUFBSSxLQUFLLFVBQVUsRUFBRTtJQUNyQyxPQUFPLE1BQU07RUFDZjtFQUVBLElBQUksT0FBTyxNQUFNLENBQUMsS0FBSyxFQUFFLEtBQUssS0FBSyxVQUFVLEVBQUU7SUFDN0MsT0FBTyxPQUFPO0VBQ2hCO0VBRUEsSUFBSSxPQUFPLE1BQU0sQ0FBQyxTQUFTLEtBQUssVUFBVSxFQUFFO0lBQzFDLE9BQU8sV0FBVztFQUNwQjtFQUVBLElBQUksT0FBTyxNQUFNLENBQUMsV0FBVyxFQUFFLEtBQUssS0FBSyxVQUFVLEVBQUU7SUFDbkQsT0FBTyxhQUFhO0VBQ3RCO0VBRUEsT0FBTyxNQUFNO0FBQ2Y7O0FBRUE7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ08sU0FBUyxvQkFBb0IsR0FBc0I7RUFDeEQsSUFBSSxtQkFBbUIsSUFBSSxlQUFlLENBQUMsbUJBQW1CLENBQUMsRUFBRTtJQUMvRCxPQUFPLG1CQUFtQjtFQUM1QjtFQUVBLE9BQU8sY0FBYyxDQUFDLENBQUM7QUFDekI7O0FBRUE7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDTyxTQUFTLFVBQVUsQ0FBQyxNQUFjLEVBQUUsTUFBNEIsRUFBUTtFQUM3RSxJQUFJLE9BQU8sTUFBTSxLQUFLLFdBQVcsRUFBRTtJQUNqQztFQUNGO0VBRUEsSUFBSTtJQUNGLFFBQVEsb0JBQW9CLENBQUMsQ0FBQztNQUM1QixLQUFLLE1BQU07UUFDVCxNQUFNLENBQUMsSUFBSSxHQUFHLE9BQU8sRUFBRSxNQUFNLEVBQUUsTUFBTSxDQUFDO1FBQ3RDO01BQ0YsS0FBSyxPQUFPO1FBQ1YsTUFBTSxDQUFDLEtBQUssRUFBRSxLQUFLLENBQUMsTUFBTSxFQUFFLE1BQU0sQ0FBQztRQUNuQztNQUNGLEtBQUssV0FBVztRQUNkLE1BQU0sQ0FBQyxTQUFTLEdBQUcsTUFBTSxFQUFFLE1BQU0sR0FBRztVQUFFLEtBQUssRUFBRTtRQUFPLENBQUMsR0FBRyxTQUFTLENBQUM7UUFDbEU7TUFDRixLQUFLLGFBQWE7UUFDaEIsTUFBTSxDQUFDLFdBQVcsRUFBRSxLQUFLLENBQUM7VUFBRSxJQUFJLEVBQUUsTUFBTTtVQUFFLEtBQUssRUFBRSxNQUFNO1VBQUUsS0FBSyxFQUFFO1FBQUssQ0FBQyxDQUFDO1FBQ3ZFO01BQ0Y7UUFDRTtJQUNKO0VBQ0YsQ0FBQyxDQUFDLE1BQU07SUFDTjtFQUFBO0FBRUoiLCJpZ25vcmVMaXN0IjpbXX0=

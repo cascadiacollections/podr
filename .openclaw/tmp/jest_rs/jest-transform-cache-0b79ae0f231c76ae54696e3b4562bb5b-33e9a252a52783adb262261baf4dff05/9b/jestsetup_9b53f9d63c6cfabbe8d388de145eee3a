@@ -1,0 +1,43 @@
+8b0e7529f3ee9539f79bfa662685f0da
+"use strict";
+
+// jest-dom adds custom jest matchers for asserting on DOM nodes.
+// allows you to do things like:
+// expect(element).toHaveTextContent(/react/i)
+// learn more: https://github.com/testing-library/jest-dom
+require('@testing-library/jest-dom');
+
+// Mock global objects needed in tests
+global.window = global;
+global.window.scrollTo = jest.fn();
+global.window.gtag = jest.fn();
+
+// Setup localStorage mock for tests
+const localStorageMock = function () {
+  let store = {};
+  return {
+    getItem: jest.fn(key => {
+      return store[key] || null;
+    }),
+    setItem: jest.fn((key, value) => {
+      store[key] = value.toString();
+    }),
+    removeItem: jest.fn(key => {
+      delete store[key];
+    }),
+    clear: jest.fn(() => {
+      store = {};
+    }),
+    getAll: () => store
+  };
+}();
+Object.defineProperty(global, 'localStorage', {
+  value: localStorageMock
+});
+// The app keeps the open podcast in history.state and the URL, which jsdom
+// shares across every test in a file. Without a reset, one test opening a podcast would start
+// the next one inside it.
+beforeEach(() => {
+  window.history.replaceState(null, '', '/');
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiamVzdC5zZXR1cC5qcyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBqZXN0LWRvbSBhZGRzIGN1c3RvbSBqZXN0IG1hdGNoZXJzIGZvciBhc3NlcnRpbmcgb24gRE9NIG5vZGVzLlxuLy8gYWxsb3dzIHlvdSB0byBkbyB0aGluZ3MgbGlrZTpcbi8vIGV4cGVjdChlbGVtZW50KS50b0hhdmVUZXh0Q29udGVudCgvcmVhY3QvaSlcbi8vIGxlYXJuIG1vcmU6IGh0dHBzOi8vZ2l0aHViLmNvbS90ZXN0aW5nLWxpYnJhcnkvamVzdC1kb21cbnJlcXVpcmUoJ0B0ZXN0aW5nLWxpYnJhcnkvamVzdC1kb20nKTtcblxuLy8gTW9jayBnbG9iYWwgb2JqZWN0cyBuZWVkZWQgaW4gdGVzdHNcbmdsb2JhbC53aW5kb3cgPSBnbG9iYWw7XG5nbG9iYWwud2luZG93LnNjcm9sbFRvID0gamVzdC5mbigpO1xuZ2xvYmFsLndpbmRvdy5ndGFnID0gamVzdC5mbigpO1xuXG4vLyBTZXR1cCBsb2NhbFN0b3JhZ2UgbW9jayBmb3IgdGVzdHNcbmNvbnN0IGxvY2FsU3RvcmFnZU1vY2sgPSAoZnVuY3Rpb24gKCkge1xuICBsZXQgc3RvcmUgPSB7fTtcblxuICByZXR1cm4ge1xuICAgIGdldEl0ZW06IGplc3QuZm4oa2V5ID0+IHtcbiAgICAgIHJldHVybiBzdG9yZVtrZXldIHx8IG51bGw7XG4gICAgfSksXG4gICAgc2V0SXRlbTogamVzdC5mbigoa2V5LCB2YWx1ZSkgPT4ge1xuICAgICAgc3RvcmVba2V5XSA9IHZhbHVlLnRvU3RyaW5nKCk7XG4gICAgfSksXG4gICAgcmVtb3ZlSXRlbTogamVzdC5mbihrZXkgPT4ge1xuICAgICAgZGVsZXRlIHN0b3JlW2tleV07XG4gICAgfSksXG4gICAgY2xlYXI6IGplc3QuZm4oKCkgPT4ge1xuICAgICAgc3RvcmUgPSB7fTtcbiAgICB9KSxcbiAgICBnZXRBbGw6ICgpID0+IHN0b3JlLFxuICB9O1xufSkoKTtcblxuT2JqZWN0LmRlZmluZVByb3BlcnR5KGdsb2JhbCwgJ2xvY2FsU3RvcmFnZScsIHsgdmFsdWU6IGxvY2FsU3RvcmFnZU1vY2sgfSk7XG4vLyBUaGUgYXBwIGtlZXBzIHRoZSBvcGVuIHBvZGNhc3QgaW4gaGlzdG9yeS5zdGF0ZSBhbmQgdGhlIFVSTCwgd2hpY2gganNkb21cbi8vIHNoYXJlcyBhY3Jvc3MgZXZlcnkgdGVzdCBpbiBhIGZpbGUuIFdpdGhvdXQgYSByZXNldCwgb25lIHRlc3Qgb3BlbmluZyBhIHBvZGNhc3Qgd291bGQgc3RhcnRcbi8vIHRoZSBuZXh0IG9uZSBpbnNpZGUgaXQuXG5iZWZvcmVFYWNoKCgpID0+IHtcbiAgd2luZG93Lmhpc3RvcnkucmVwbGFjZVN0YXRlKG51bGwsICcnLCAnLycpO1xufSk7XG4iXSwibWFwcGluZ3MiOiI7O0FBQUE7QUFDQTtBQUNBO0FBQ0E7QUFDQSxPQUFPLENBQUMsMkJBQTJCLENBQUM7O0FBRXBDO0FBQ0EsTUFBTSxDQUFDLE1BQU0sR0FBRyxNQUFNO0FBQ3RCLE1BQU0sQ0FBQyxNQUFNLENBQUMsUUFBUSxHQUFHLElBQUksQ0FBQyxFQUFFLENBQUMsQ0FBQztBQUNsQyxNQUFNLENBQUMsTUFBTSxDQUFDLElBQUksR0FBRyxJQUFJLENBQUMsRUFBRSxDQUFDLENBQUM7O0FBRTlCO0FBQ0EsTUFBTSxnQkFBZ0IsR0FBSSxZQUFZO0VBQ3BDLElBQUksS0FBSyxHQUFHLENBQUMsQ0FBQztFQUVkLE9BQU87SUFDTCxPQUFPLEVBQUUsSUFBSSxDQUFDLEVBQUUsQ0FBQyxHQUFHLElBQUk7TUFDdEIsT0FBTyxLQUFLLENBQUMsR0FBRyxDQUFDLElBQUksSUFBSTtJQUMzQixDQUFDLENBQUM7SUFDRixPQUFPLEVBQUUsSUFBSSxDQUFDLEVBQUUsQ0FBQyxDQUFDLEdBQUcsRUFBRSxLQUFLLEtBQUs7TUFDL0IsS0FBSyxDQUFDLEdBQUcsQ0FBQyxHQUFHLEtBQUssQ0FBQyxRQUFRLENBQUMsQ0FBQztJQUMvQixDQUFDLENBQUM7SUFDRixVQUFVLEVBQUUsSUFBSSxDQUFDLEVBQUUsQ0FBQyxHQUFHLElBQUk7TUFDekIsT0FBTyxLQUFLLENBQUMsR0FBRyxDQUFDO0lBQ25CLENBQUMsQ0FBQztJQUNGLEtBQUssRUFBRSxJQUFJLENBQUMsRUFBRSxDQUFDLE1BQU07TUFDbkIsS0FBSyxHQUFHLENBQUMsQ0FBQztJQUNaLENBQUMsQ0FBQztJQUNGLE1BQU0sRUFBRSxNQUFNO0VBQ2hCLENBQUM7QUFDSCxDQUFDLENBQUUsQ0FBQztBQUVKLE1BQU0sQ0FBQyxjQUFjLENBQUMsTUFBTSxFQUFFLGNBQWMsRUFBRTtFQUFFLEtBQUssRUFBRTtBQUFpQixDQUFDLENBQUM7QUFDMUU7QUFDQTtBQUNBO0FBQ0EsVUFBVSxDQUFDLE1BQU07RUFDZixNQUFNLENBQUMsT0FBTyxDQUFDLFlBQVksQ0FBQyxJQUFJLEVBQUUsRUFBRSxFQUFFLEdBQUcsQ0FBQztBQUM1QyxDQUFDLENBQUMiLCJpZ25vcmVMaXN0IjpbXX0=

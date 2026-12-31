@@ -1,0 +1,434 @@
+d1090e6dc602206227a3725228ab8c82
+"use strict";
+
+/**
+ * Rush Stack API Inliner Plugin
+ *
+ * A webpack plugin that fetches API data during build time and inlines it or saves it to static files.
+ * Compatible with RushStack/Heft build system and follows Rush Stack design patterns.
+ */
+var __createBinding = void 0 && (void 0).__createBinding || (Object.create ? function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  var desc = Object.getOwnPropertyDescriptor(m, k);
+  if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+    desc = {
+      enumerable: true,
+      get: function () {
+        return m[k];
+      }
+    };
+  }
+  Object.defineProperty(o, k2, desc);
+} : function (o, m, k, k2) {
+  if (k2 === undefined) k2 = k;
+  o[k2] = m[k];
+});
+var __setModuleDefault = void 0 && (void 0).__setModuleDefault || (Object.create ? function (o, v) {
+  Object.defineProperty(o, "default", {
+    enumerable: true,
+    value: v
+  });
+} : function (o, v) {
+  o["default"] = v;
+});
+var __importStar = void 0 && (void 0).__importStar || function () {
+  var ownKeys = function (o) {
+    ownKeys = Object.getOwnPropertyNames || function (o) {
+      var ar = [];
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+      return ar;
+    };
+    return ownKeys(o);
+  };
+  return function (mod) {
+    if (mod && mod.__esModule) return mod;
+    var result = {};
+    if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+    __setModuleDefault(result, mod);
+    return result;
+  };
+}();
+var __exportStar = void 0 && (void 0).__exportStar || function (m, exports) {
+  for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports, p)) __createBinding(exports, m, p);
+};
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.ApiInlinerPlugin = void 0;
+exports.toInlineScriptJson = toInlineScriptJson;
+const fs = __importStar(require("node:fs/promises"));
+const path = __importStar(require("node:path"));
+// Try to load HtmlWebpackPlugin (optional peer dependency)
+let HtmlWebpackPlugin;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  HtmlWebpackPlugin = require('html-webpack-plugin');
+} catch (e) {
+  // HtmlWebpackPlugin is optional - inlining as window variables won't work without it
+  console.warn('ApiInlinerPlugin: html-webpack-plugin not found, window variable inlining will be disabled.');
+}
+/**
+ * Default configuration values for the API Inliner Plugin
+ * These match the defaults defined in schema.json
+ */
+const DEFAULT_CONFIG = {
+  production: process.env.NODE_ENV === 'production',
+  alwaysFetchFromApi: true,
+  // Always fetch from API by default, regardless of environment
+  inlineAsVariable: true,
+  variablePrefix: 'API_DATA',
+  saveAsFile: true,
+  requestTimeout: 10000,
+  retryCount: 2,
+  outputPath: '',
+  emitDeclarationFile: false,
+  declarationFilePath: 'api-inliner.d.ts',
+  defaultType: 'any'
+};
+/**
+ * Serializes data for an inline `<script>`. JSON.stringify leaves `<` as it is,
+ * so a string holding `</script>` or `<!--` ended or derailed the element, and
+ * the rest of the string ran as markup. `\u003c` is the same character to
+ * JavaScript and never markup to the HTML parser.
+ * @param data - The data to inline
+ * @returns A JavaScript expression for the data
+ */
+function toInlineScriptJson(data) {
+  var _a;
+  return ((_a = JSON.stringify(data)) !== null && _a !== void 0 ? _a : 'undefined').replace(/</g, '\\u003c');
+}
+/**
+ * ApiInlinerPlugin for RushStack/Heft
+ *
+ * This plugin fetches API data during build time and makes it available to your app
+ * either as static JSON files or as inline window variables.
+ */
+class ApiInlinerPlugin {
+  /**
+   * Create a new ApiInlinerPlugin instance
+   * @param options - Plugin configuration
+   */
+  constructor(options) {
+    // Merge with default options
+    this.options = {
+      ...DEFAULT_CONFIG,
+      ...options,
+      // Ensure endpoints is always an array
+      endpoints: Array.isArray(options.endpoints) ? options.endpoints : [options.endpoints]
+    };
+    // Initialize data store for all endpoints
+    this.dataStore = new Map();
+  }
+  /**
+   * Apply the plugin to the webpack compiler
+   * @param compiler - The webpack compiler
+   */
+  apply(compiler) {
+    // Get the output path from webpack config
+    const webpackOutputPath = compiler.options.output.path || '';
+    // Track if we're running in watch mode
+    let isWatchMode = false;
+    // Hook into watch mode detection
+    compiler.hooks.watchRun.tap('ApiInlinerPlugin', () => {
+      isWatchMode = true;
+    });
+    // Fetch data before compilation starts
+    compiler.hooks.beforeRun.tapAsync('ApiInlinerPlugin', async (compilation, callback) => {
+      if (this.options.endpoints.length === 0) {
+        console.log('ApiInlinerPlugin: No endpoints configured, skipping data fetch');
+        return callback();
+      }
+      try {
+        // Process all endpoints (in parallel)
+        const fetchPromises = this.options.endpoints.map(endpoint => this.processEndpoint(endpoint, webpackOutputPath));
+        await Promise.all(fetchPromises);
+        callback();
+      } catch (error) {
+        console.error('ApiInlinerPlugin: Error processing endpoints:', error);
+        callback(error);
+      }
+    });
+    // Also hook into the watch mode to update data when rebuilding
+    compiler.hooks.watchRun.tapAsync('ApiInlinerPlugin', async (compilation, callback) => {
+      if (this.options.endpoints.length === 0) {
+        return callback();
+      }
+      try {
+        // In watch mode, we might want to use cached data or re-fetch
+        // For now, we'll just re-fetch each time, but this could be optimized
+        const fetchPromises = this.options.endpoints.map(endpoint => this.processEndpoint(endpoint, webpackOutputPath));
+        await Promise.all(fetchPromises);
+        callback();
+      } catch (error) {
+        console.error('ApiInlinerPlugin: Error processing endpoints in watch mode:', error);
+        callback(error);
+      }
+    });
+    // Hook into HtmlWebpackPlugin to inject the window variables if enabled
+    if (HtmlWebpackPlugin) {
+      compiler.hooks.compilation.tap('ApiInlinerPlugin', compilation => {
+        // Get HtmlWebpackPlugin hooks
+        const hooks = HtmlWebpackPlugin.getHooks(compilation);
+        // Hook into the HTML generation process
+        hooks.beforeEmit.tapAsync('ApiInlinerPlugin', (data, callback) => {
+          // Generate script content for all endpoints that should be inlined
+          const scriptTags = [];
+          this.dataStore.forEach((entry, url) => {
+            var _a, _b;
+            const endpoint = entry.endpoint;
+            // Skip if endpoint is not configured to be inlined
+            const shouldInline = (_b = (_a = endpoint.inlineAsVariable) !== null && _a !== void 0 ? _a : this.options.inlineAsVariable) !== null && _b !== void 0 ? _b : DEFAULT_CONFIG.inlineAsVariable;
+            if (!shouldInline) return;
+            const variableName = endpoint.variableName || `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
+            // Create a script tag with the data
+            const scriptContent = `window.${variableName} = ${toInlineScriptJson(entry.data)};`;
+            scriptTags.push(`<script>${scriptContent}</script>`);
+          });
+          // Inject all script tags before the closing head tag
+          if (scriptTags.length > 0) {
+            // A function, so `$&`, `$'` and `$$` in the data are not replacement patterns
+            data.html = data.html.replace('</head>', () => `${scriptTags.join('\n')}\n</head>`);
+          }
+          callback(null, data);
+        });
+      });
+    }
+    // After the emit phase, generate the TypeScript declaration file if enabled
+    compiler.hooks.afterEmit.tapAsync('ApiInlinerPlugin', async (compilation, callback) => {
+      try {
+        if (this.options.emitDeclarationFile && this.dataStore.size > 0) {
+          await this.generateDeclarationFile(webpackOutputPath);
+        }
+        callback();
+      } catch (error) {
+        console.error('ApiInlinerPlugin: Error generating declaration file:', error);
+        callback(error);
+      }
+    });
+  }
+  /**
+   * Process a single endpoint configuration
+   * @param endpoint - Endpoint configuration
+   * @param webpackOutputPath - Webpack output path
+   * @returns Promise that resolves when the endpoint is processed
+   */
+  async processEndpoint(endpoint, webpackOutputPath) {
+    var _a, _b, _c, _d, _e, _f;
+    // Special property to determine if real API calls should be attempted even in development mode
+    const alwaysFetchFromApi = (_b = (_a = endpoint.alwaysFetchFromApi) !== null && _a !== void 0 ? _a : this.options.alwaysFetchFromApi) !== null && _b !== void 0 ? _b : true;
+    // If alwaysFetchFromApi is true, we'll attempt to fetch from the API regardless of production status
+    const shouldFetchFromApi = alwaysFetchFromApi || ((_d = (_c = endpoint.production) !== null && _c !== void 0 ? _c : this.options.production) !== null && _d !== void 0 ? _d : DEFAULT_CONFIG.production);
+    const shouldSaveAsFile = (_f = (_e = endpoint.saveAsFile) !== null && _e !== void 0 ? _e : this.options.saveAsFile) !== null && _f !== void 0 ? _f : DEFAULT_CONFIG.saveAsFile;
+    // Generate output path for this endpoint
+    let outputPath;
+    if (shouldSaveAsFile && endpoint.outputFile) {
+      outputPath = path.resolve(webpackOutputPath, this.options.outputPath, endpoint.outputFile);
+      // Ensure the output directory exists
+      await fs.mkdir(path.dirname(outputPath), {
+        recursive: true
+      });
+    }
+    // Generate variable name from endpoint URL if not specified
+    const variableName = endpoint.variableName || `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
+    // Log what we're doing
+    if (shouldFetchFromApi) {
+      console.log(`ApiInlinerPlugin: Fetching data from ${endpoint.url}`);
+    } else {
+      console.log(`ApiInlinerPlugin: Development mode - Using fallback data for ${endpoint.url}`);
+    }
+    // Function to process and save data
+    const processData = async data => {
+      var _a, _b;
+      // Store data for later use in HtmlWebpackPlugin hooks
+      this.dataStore.set(endpoint.url, {
+        data,
+        endpoint
+      });
+      // Save to file if configured
+      if (shouldSaveAsFile && outputPath) {
+        await fs.writeFile(outputPath, JSON.stringify(data));
+        console.log(`ApiInlinerPlugin: Data written to ${outputPath}`);
+      }
+      // Log if inlining as variable
+      const shouldInline = (_b = (_a = endpoint.inlineAsVariable) !== null && _a !== void 0 ? _a : this.options.inlineAsVariable) !== null && _b !== void 0 ? _b : DEFAULT_CONFIG.inlineAsVariable;
+      if (shouldInline) {
+        console.log(`ApiInlinerPlugin: Data will be inlined as window.${variableName}`);
+      }
+      // Call onSuccess callback if provided
+      if (typeof this.options.onSuccess === 'function') {
+        this.options.onSuccess(data, endpoint);
+      }
+    };
+    // Fetch from API if configured to do so
+    if (shouldFetchFromApi) {
+      let data;
+      let fetchError;
+      try {
+        // Fetch data from API using modern fetch API
+        data = await this.fetchFromApi(endpoint.url, endpoint.requestOptions, this.options.requestTimeout, this.options.retryCount);
+      } catch (error) {
+        fetchError = error;
+        console.error(`ApiInlinerPlugin: Error fetching from ${endpoint.url}:`, fetchError.message);
+        // Use fallback data on error
+        if (endpoint.fallbackData !== undefined) {
+          data = endpoint.fallbackData;
+          console.log(`ApiInlinerPlugin: Using fallback data for ${endpoint.url}`);
+        } else {
+          console.warn(`ApiInlinerPlugin: No fallback data provided for ${endpoint.url}`);
+          data = {};
+        }
+      }
+      // Write outside the fetch catch so disk errors fail the build instead of
+      // being treated as fetch failures and retried with fallback data.
+      await processData(data);
+      // Call onError callback if provided
+      if (fetchError && typeof this.options.onError === 'function') {
+        this.options.onError(fetchError, endpoint);
+      }
+    } else {
+      // In development mode without alwaysFetchFromApi, just use fallback data
+      await processData(endpoint.fallbackData !== undefined ? endpoint.fallbackData : {});
+    }
+  }
+  /**
+   * Generate TypeScript declaration file for window variables
+   * @param webpackOutputPath - Webpack output directory path
+   */
+  async generateDeclarationFile(webpackOutputPath) {
+    if (this.dataStore.size === 0) {
+      console.log('ApiInlinerPlugin: No data to generate TypeScript declarations for');
+      return;
+    }
+    // Get declaration file path
+    const declarationFilePath = path.resolve(webpackOutputPath, this.options.declarationFilePath);
+    // Create directory if it doesn't exist
+    await fs.mkdir(path.dirname(declarationFilePath), {
+      recursive: true
+    });
+    // Start building the declaration file content
+    let declarationContent = `/**
+ * Auto-generated TypeScript declarations for API Inliner Plugin
+ * Generated on: ${new Date().toISOString()}
+ * DO NOT EDIT DIRECTLY
+ */
+
+declare global {
+  interface Window {\n`;
+    // Add each window variable
+    this.dataStore.forEach(entry => {
+      var _a, _b;
+      const endpoint = entry.endpoint;
+      const shouldInline = (_b = (_a = endpoint.inlineAsVariable) !== null && _a !== void 0 ? _a : this.options.inlineAsVariable) !== null && _b !== void 0 ? _b : DEFAULT_CONFIG.inlineAsVariable;
+      if (shouldInline) {
+        const variableName = endpoint.variableName || `${this.options.variablePrefix}_${this.getVariableNameFromUrl(endpoint.url)}`;
+        // Use custom type reference if provided, otherwise use default
+        const typeRef = endpoint.typeReference || this.options.defaultType || 'any';
+        declarationContent += `    ${variableName}: ${typeRef};\n`;
+      }
+    });
+    // Close the declaration
+    declarationContent += `  }
+}
+
+export {}; // This file is a module
+`;
+    // Write to file
+    await fs.writeFile(declarationFilePath, declarationContent);
+    console.log(`ApiInlinerPlugin: TypeScript declarations generated at ${declarationFilePath}`);
+  }
+  /**
+   * Fetch data from an API endpoint with retry mechanism using native fetch API
+   * @param apiUrl - The URL to fetch data from
+   * @param requestOptions - Options to pass to the fetch API
+   * @param timeout - Request timeout in milliseconds
+   * @param retries - Number of retries on failure
+   * @returns Promise that resolves with the parsed JSON data
+   */
+  async fetchFromApi(apiUrl, requestOptions = {}, timeout = DEFAULT_CONFIG.requestTimeout, retries = DEFAULT_CONFIG.retryCount) {
+    const headers = new Headers(requestOptions.headers);
+    if (!headers.has('accept')) {
+      headers.set('Accept', 'application/json');
+    }
+    // Convert legacy http request options to fetch options
+    const baseOptions = {
+      method: 'GET',
+      ...requestOptions,
+      headers
+    };
+    // Function to attempt the fetch with retries
+    const fetchWithRetry = async retriesLeft => {
+      var _a;
+      let response;
+      try {
+        // Create a fresh timeout per attempt so a timed-out signal does not
+        // immediately abort subsequent retries.
+        response = await fetch(apiUrl, {
+          ...baseOptions,
+          signal: AbortSignal.timeout(timeout)
+        });
+      } catch (error) {
+        if (retriesLeft > 0) {
+          console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${error.message} (${retriesLeft} attempts left)`);
+          return fetchWithRetry(retriesLeft - 1);
+        }
+        throw error;
+      }
+      // Handle HTTP error responses outside the network-error catch so 4xx
+      // errors fail immediately rather than being retried as network errors.
+      if (!response.ok) {
+        if (typeof ((_a = response.body) === null || _a === void 0 ? void 0 : _a.cancel) === 'function') {
+          try {
+            await response.body.cancel();
+          } catch {
+            // Preserve the HTTP status error if canceling the body fails.
+          }
+        }
+        const error = new Error(`HTTP request failed with status code ${response.status}`);
+        // Retry on 5xx errors if we have retries left
+        if (response.status >= 500 && retriesLeft > 0) {
+          console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to ${response.status} error (${retriesLeft} attempts left)`);
+          return fetchWithRetry(retriesLeft - 1);
+        }
+        throw error;
+      }
+      // Parse JSON response
+      try {
+        return await response.json();
+      } catch (error) {
+        if (retriesLeft > 0 && !(error instanceof SyntaxError)) {
+          console.log(`ApiInlinerPlugin: Retrying ${apiUrl} due to error: ${error.message} (${retriesLeft} attempts left)`);
+          return fetchWithRetry(retriesLeft - 1);
+        }
+        throw error;
+      }
+    };
+    // Start with full retry count
+    return fetchWithRetry(retries);
+  }
+  /**
+   * Generate a safe variable name from a URL
+   * @param apiUrl - The API URL
+   * @returns A safe variable name
+   */
+  getVariableNameFromUrl(apiUrl) {
+    try {
+      const url = new URL(apiUrl);
+      const pathSegments = url.pathname.split('/').filter(Boolean);
+      // Use the last segment of the path, or hostname if path is empty
+      const baseSegment = pathSegments.length > 0 ? pathSegments[pathSegments.length - 1] : url.hostname;
+      // Replace non-alphanumeric characters with underscores and convert to uppercase
+      const safeName = baseSegment.replace(/[^a-zA-Z0-9]/g, '_').replace(/^[0-9]/, '_$&').toUpperCase();
+      return safeName;
+    } catch (e) {
+      // Fallback if URL is invalid
+      return apiUrl.replace(/[^a-zA-Z0-9]/g, '_').toUpperCase();
+    }
+  }
+}
+exports.ApiInlinerPlugin = ApiInlinerPlugin;
+exports.default = ApiInlinerPlugin;
+// Also re-export interfaces for consumers
+__exportStar(require("./interfaces"), exports);
+// Export hooks
+__exportStar(require("./hooks"), exports);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiaW5kZXgudHMiXSwic291cmNlc0NvbnRlbnQiOltudWxsXSwibWFwcGluZ3MiOiI7O0FBQUE7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7QUFPQSxNQUFZLEVBQUU7QUFDZCxNQUFZLElBQUk7QUFhaEI7QUFDQSxJQUFJLGlCQUFzQjtBQUMxQixJQUFJO0VBQ0Y7RUFDQSxpQkFBaUIsR0FBRyxPQUFPLENBQUMscUJBQXFCLENBQUM7QUFDcEQsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxFQUFFO0VBQ1Y7RUFDQSxPQUFPLENBQUMsSUFBSSxDQUNWLDZGQUE2RixDQUM5RjtBQUNIO0FBRUE7Ozs7QUFJQSxNQUFNLGNBQWMsR0FBc0M7RUFDeEQsVUFBVSxFQUFFLE9BQU8sQ0FBQyxHQUFHLENBQUMsUUFBUSxLQUFLLFlBQVk7RUFDakQsa0JBQWtCLEVBQUUsSUFBSTtFQUFFO0VBQzFCLGdCQUFnQixFQUFFLElBQUk7RUFDdEIsY0FBYyxFQUFFLFVBQVU7RUFDMUIsVUFBVSxFQUFFLElBQUk7RUFDaEIsY0FBYyxFQUFFLEtBQUs7RUFDckIsVUFBVSxFQUFFLENBQUM7RUFDYixVQUFVLEVBQUUsRUFBRTtFQUNkLG1CQUFtQixFQUFFLEtBQUs7RUFDMUIsbUJBQW1CLEVBQUUsa0JBQWtCO0VBQ3ZDLFdBQVcsRUFBRTtDQUNkO0FBRUQ7Ozs7Ozs7O0FBUUEsNEJBQW1DLElBQWE7O0VBQzlDLE9BQU8sT0FBQyxJQUFJLENBQUMsU0FBUyxDQUFDLElBQUksQ0FBQyxtQ0FBSSxXQUFXLEVBQUUsT0FBTyxDQUFDLElBQUksRUFBRSxTQUFTLENBQUM7QUFDdkU7QUFFQTs7Ozs7O0FBTUE7RUFJRTs7OztFQUlBLFlBQW1CLE9BQWlDO0lBQ2xEO0lBQ0EsSUFBSSxDQUFDLE9BQU8sR0FBRztNQUNiLEdBQUcsY0FBYztNQUNqQixHQUFHLE9BQU87TUFDVjtNQUNBLFNBQVMsRUFBRSxLQUFLLENBQUMsT0FBTyxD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TUFBTSxFQUFFLENBQUM7UUFFbEY7UUFDQSxJQUFJLFFBQVEsQ0FBQyxNQUFNLElBQUksR0FBRyxJQUFJLFdBQVcsR0FBRyxDQUFDLEVBQUU7VUFDN0MsT0FBTyxDQUFDLEdBQUcsQ0FDVCw4QkFBOEIsTUFBTSxXQUFXLFFBQVEsQ0FBQyxNQUFNLFdBQVcsV0FBVyxpQkFBaUIsQ0FDdEc7VUFDRCxPQUFPLGNBQWMsQ0FBQyxXQUFXLEdBQUcsQ0FBQyxDQUFDO1FBQ3hDO1FBRUEsTUFBTSxLQUFLO01BQ2I7TUFFQTtNQUNBLElBQUk7UUFDRixPQUFPLE1BQU0sUUFBUSxDQUFDLElBQUksRUFBRTtNQUM5QixDQUFDLENBQUMsT0FBTyxLQUFLLEVBQUU7UUFDZCxJQUFJLFdBQVcsR0FBRyxDQUFDLElBQUksRUFBRSxLQUFLLFlBQVksV0FBVyxDQUFDLEVBQUU7VUFDdEQsT0FBTyxDQUFDLEdBQUcsQ0FDVCw4QkFBOEIsTUFBTSxrQkFBbUIsS0FBZSxDQUFDLE9BQU8sS0FBSyxXQUFXLGlCQUFpQixDQUNoSDtVQUNELE9BQU8sY0FBYyxDQUFDLFdBQVcsR0FBRyxDQUFDLENBQUM7UUFDeEM7UUFDQSxNQUFNLEtBQUs7TUFDYjtJQUNGLENBQUM7SUFFRDtJQUNBLE9BQU8sY0FBYyxDQUFDLE9BQU8sQ0FBQztFQUNoQztFQUVBOzs7OztFQUtRLHNCQUFzQixDQUFDLE1BQWM7SUFDM0MsSUFBSTtNQUNGLE1BQU0sR0FBRyxHQUFHLElBQUksR0FBRyxDQUFDLE1BQU0sQ0FBQztNQUMzQixNQUFNLFlBQVksR0FBYSxHQUFHLENBQUMsUUFBUSxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQUMsQ0FBQyxNQUFNLENBQUMsT0FBTyxDQUFDO01BRXRFO01BQ0EsTUFBTSxXQUFXLEdBQ2YsWUFBWSxDQUFDLE1BQU0sR0FBRyxDQUFDLEdBQUcsWUFBWSxDQUFDLFlBQVksQ0FBQyxNQUFNLEdBQUcsQ0FBQyxDQUFDLEdBQUcsR0FBRyxDQUFDLFFBQVE7TUFFaEY7TUFDQSxNQUFNLFFBQVEsR0FBVyxXQUFXLENBQ2pDLE9BQU8sQ0FBQyxlQUFlLEVBQUUsR0FBRyxDQUFDLENBQzdCLE9BQU8sQ0FBQyxRQUFRLEVBQUUsS0FBSyxDQUFDLENBQ3hCLFdBQVcsRUFBRTtNQUVoQixPQUFPLFFBQVE7SUFDakIsQ0FBQyxDQUFDLE9BQU8sQ0FBQyxFQUFFO01BQ1Y7TUFDQSxPQUFPLE1BQU0sQ0FBQyxPQUFPLENBQUMsZUFBZSxFQUFFLEdBQUcsQ0FBQyxDQUFDLFdBQVcsRUFBRTtJQUMzRDtFQUNGOzs7a0JBR2EsZ0JBQWdCO0FBRS9CO0FBQ0E7QUFFQTtBQUNBIiwiaWdub3JlTGlzdCI6W119

@@ -1,0 +1,35 @@
+db548013e0e9fc93c3517a77081b1c0b
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+var _pure = require("./pure");
+Object.keys(_pure).forEach(function (key) {
+  if (key === "default" || key === "__esModule") return;
+  if (key in exports && exports[key] === _pure[key]) return;
+  Object.defineProperty(exports, key, {
+    enumerable: true,
+    get: function () {
+      return _pure[key];
+    }
+  });
+});
+// If we're running in a test runner that supports afterEach
+// or teardown then we'll automatically run cleanup afterEach test
+// this ensures that tests run in isolation from each other.
+// If you don't like this then either import the `pure` module
+// or set the PTL_SKIP_AUTO_CLEANUP env variable to 'true'.
+if (typeof process === "undefined" || !process.env.PTL_SKIP_AUTO_CLEANUP) {
+  if (typeof afterEach === 'function') {
+    afterEach(async () => {
+      await (0, _pure.cleanup)();
+    });
+  } else if (typeof teardown === 'function') {
+    // eslint-disable-next-line no-undef
+    teardown(async () => {
+      await (0, _pure.cleanup)();
+    });
+  }
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiaW5kZXguanMiXSwic291cmNlc0NvbnRlbnQiOlsiXCJ1c2Ugc3RyaWN0XCI7XG5cbk9iamVjdC5kZWZpbmVQcm9wZXJ0eShleHBvcnRzLCBcIl9fZXNNb2R1bGVcIiwge1xuICB2YWx1ZTogdHJ1ZVxufSk7XG52YXIgX3B1cmUgPSByZXF1aXJlKFwiLi9wdXJlXCIpO1xuT2JqZWN0LmtleXMoX3B1cmUpLmZvckVhY2goZnVuY3Rpb24gKGtleSkge1xuICBpZiAoa2V5ID09PSBcImRlZmF1bHRcIiB8fCBrZXkgPT09IFwiX19lc01vZHVsZVwiKSByZXR1cm47XG4gIGlmIChrZXkgaW4gZXhwb3J0cyAmJiBleHBvcnRzW2tleV0gPT09IF9wdXJlW2tleV0pIHJldHVybjtcbiAgT2JqZWN0LmRlZmluZVByb3BlcnR5KGV4cG9ydHMsIGtleSwge1xuICAgIGVudW1lcmFibGU6IHRydWUsXG4gICAgZ2V0OiBmdW5jdGlvbiAoKSB7XG4gICAgICByZXR1cm4gX3B1cmVba2V5XTtcbiAgICB9XG4gIH0pO1xufSk7XG4vLyBJZiB3ZSdyZSBydW5uaW5nIGluIGEgdGVzdCBydW5uZXIgdGhhdCBzdXBwb3J0cyBhZnRlckVhY2hcbi8vIG9yIHRlYXJkb3duIHRoZW4gd2UnbGwgYXV0b21hdGljYWxseSBydW4gY2xlYW51cCBhZnRlckVhY2ggdGVzdFxuLy8gdGhpcyBlbnN1cmVzIHRoYXQgdGVzdHMgcnVuIGluIGlzb2xhdGlvbiBmcm9tIGVhY2ggb3RoZXIuXG4vLyBJZiB5b3UgZG9uJ3QgbGlrZSB0aGlzIHRoZW4gZWl0aGVyIGltcG9ydCB0aGUgYHB1cmVgIG1vZHVsZVxuLy8gb3Igc2V0IHRoZSBQVExfU0tJUF9BVVRPX0NMRUFOVVAgZW52IHZhcmlhYmxlIHRvICd0cnVlJy5cbmlmICh0eXBlb2YgcHJvY2VzcyA9PT0gXCJ1bmRlZmluZWRcIiB8fCAhcHJvY2Vzcy5lbnYuUFRMX1NLSVBfQVVUT19DTEVBTlVQKSB7XG4gIGlmICh0eXBlb2YgYWZ0ZXJFYWNoID09PSAnZnVuY3Rpb24nKSB7XG4gICAgYWZ0ZXJFYWNoKGFzeW5jICgpID0+IHtcbiAgICAgIGF3YWl0ICgwLCBfcHVyZS5jbGVhbnVwKSgpO1xuICAgIH0pO1xuICB9IGVsc2UgaWYgKHR5cGVvZiB0ZWFyZG93biA9PT0gJ2Z1bmN0aW9uJykge1xuICAgIC8vIGVzbGludC1kaXNhYmxlLW5leHQtbGluZSBuby11bmRlZlxuICAgIHRlYXJkb3duKGFzeW5jICgpID0+IHtcbiAgICAgIGF3YWl0ICgwLCBfcHVyZS5jbGVhbnVwKSgpO1xuICAgIH0pO1xuICB9XG59Il0sIm1hcHBpbmdzIjoiQUFBQSxZQUFZOztBQUVaLE1BQU0sQ0FBQyxjQUFjLENBQUMsT0FBTyxFQUFFLFlBQVksRUFBRTtFQUMzQyxLQUFLLEVBQUU7QUFDVCxDQUFDLENBQUM7QUFDRixJQUFJLEtBQUssR0FBRyxPQUFPLENBQUMsUUFBUSxDQUFDO0FBQzdCLE1BQU0sQ0FBQyxJQUFJLENBQUMsS0FBSyxDQUFDLENBQUMsT0FBTyxDQUFDLFVBQVUsR0FBRyxFQUFFO0VBQ3hDLElBQUksR0FBRyxLQUFLLFNBQVMsSUFBSSxHQUFHLEtBQUssWUFBWSxFQUFFO0VBQy9DLElBQUksR0FBRyxJQUFJLE9BQU8sSUFBSSxPQUFPLENBQUMsR0FBRyxDQUFDLEtBQUssS0FBSyxDQUFDLEdBQUcsQ0FBQyxFQUFFO0VBQ25ELE1BQU0sQ0FBQyxjQUFjLENBQUMsT0FBTyxFQUFFLEdBQUcsRUFBRTtJQUNsQyxVQUFVLEVBQUUsSUFBSTtJQUNoQixHQUFHLEVBQUUsWUFBWTtNQUNmLE9BQU8sS0FBSyxDQUFDLEdBQUcsQ0FBQztJQUNuQjtFQUNGLENBQUMsQ0FBQztBQUNKLENBQUMsQ0FBQztBQUNGO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQSxJQUFJLE9BQU8sT0FBTyxLQUFLLFdBQVcsSUFBSSxDQUFDLE9BQU8sQ0FBQyxHQUFHLENBQUMscUJBQXFCLEVBQUU7RUFDeEUsSUFBSSxPQUFPLFNBQVMsS0FBSyxVQUFVLEVBQUU7SUFDbkMsU0FBUyxDQUFDLFlBQVk7TUFDcEIsTUFBTSxDQUFDLENBQUMsRUFBRSxLQUFLLENBQUMsT0FBTyxFQUFFLENBQUM7SUFDNUIsQ0FBQyxDQUFDO0VBQ0osQ0FBQyxNQUFNLElBQUksT0FBTyxRQUFRLEtBQUssVUFBVSxFQUFFO0lBQ3pDO0lBQ0EsUUFBUSxDQUFDLFlBQVk7TUFDbkIsTUFBTSxDQUFDLENBQUMsRUFBRSxLQUFLLENBQUMsT0FBTyxFQUFFLENBQUM7SUFDNUIsQ0FBQyxDQUFDO0VBQ0o7QUFDRiIsImlnbm9yZUxpc3QiOltdfQ==

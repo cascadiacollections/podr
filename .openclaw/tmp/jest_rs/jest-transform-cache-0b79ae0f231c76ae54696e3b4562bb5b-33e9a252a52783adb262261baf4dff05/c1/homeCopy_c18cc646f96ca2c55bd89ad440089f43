@@ -1,0 +1,23 @@
+fad6edd3214276e886eb2dac22b551d0
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.HOME_LEDE = exports.HOME_HEADING = exports.HOME_FEATURES = void 0;
+/**
+ * Homepage copy that ships in the document and stays after the app mounts.
+ *
+ * config/pages.js copies HOME_LEDE into the home document's meta description.
+ * assets/prerender/home.html repeats the heading, that sentence, and
+ * HOME_FEATURES, so a crawler that does not run JavaScript still reads them.
+ * The browse view renders the same words after it replaces that document.
+ * A test keeps the copies the same.
+ *
+ * The features are only what the app does: search, the top chart, starring a
+ * show onto this device, and playing an episode in the browser.
+ */
+const HOME_HEADING = exports.HOME_HEADING = 'Podr podcast player';
+const HOME_LEDE = exports.HOME_LEDE = 'Podr is a free, open source podcast player for the web. Search podcasts, star your favorites to keep them offline, and listen right in the browser.';
+const HOME_FEATURES = exports.HOME_FEATURES = ['Search podcasts and play their episodes in the browser.', 'Browse a chart of top podcasts.', 'Star a podcast to keep it on this device, ready to open offline.'];
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiaG9tZUNvcHkudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLyoqXG4gKiBIb21lcGFnZSBjb3B5IHRoYXQgc2hpcHMgaW4gdGhlIGRvY3VtZW50IGFuZCBzdGF5cyBhZnRlciB0aGUgYXBwIG1vdW50cy5cbiAqXG4gKiBjb25maWcvcGFnZXMuanMgY29waWVzIEhPTUVfTEVERSBpbnRvIHRoZSBob21lIGRvY3VtZW50J3MgbWV0YSBkZXNjcmlwdGlvbi5cbiAqIGFzc2V0cy9wcmVyZW5kZXIvaG9tZS5odG1sIHJlcGVhdHMgdGhlIGhlYWRpbmcsIHRoYXQgc2VudGVuY2UsIGFuZFxuICogSE9NRV9GRUFUVVJFUywgc28gYSBjcmF3bGVyIHRoYXQgZG9lcyBub3QgcnVuIEphdmFTY3JpcHQgc3RpbGwgcmVhZHMgdGhlbS5cbiAqIFRoZSBicm93c2UgdmlldyByZW5kZXJzIHRoZSBzYW1lIHdvcmRzIGFmdGVyIGl0IHJlcGxhY2VzIHRoYXQgZG9jdW1lbnQuXG4gKiBBIHRlc3Qga2VlcHMgdGhlIGNvcGllcyB0aGUgc2FtZS5cbiAqXG4gKiBUaGUgZmVhdHVyZXMgYXJlIG9ubHkgd2hhdCB0aGUgYXBwIGRvZXM6IHNlYXJjaCwgdGhlIHRvcCBjaGFydCwgc3RhcnJpbmcgYVxuICogc2hvdyBvbnRvIHRoaXMgZGV2aWNlLCBhbmQgcGxheWluZyBhbiBlcGlzb2RlIGluIHRoZSBicm93c2VyLlxuICovXG5leHBvcnQgY29uc3QgSE9NRV9IRUFESU5HID0gJ1BvZHIgcG9kY2FzdCBwbGF5ZXInO1xuXG5leHBvcnQgY29uc3QgSE9NRV9MRURFID1cbiAgJ1BvZHIgaXMgYSBmcmVlLCBvcGVuIHNvdXJjZSBwb2RjYXN0IHBsYXllciBmb3IgdGhlIHdlYi4gU2VhcmNoIHBvZGNhc3RzLCBzdGFyIHlvdXIgZmF2b3JpdGVzIHRvIGtlZXAgdGhlbSBvZmZsaW5lLCBhbmQgbGlzdGVuIHJpZ2h0IGluIHRoZSBicm93c2VyLic7XG5cbmV4cG9ydCBjb25zdCBIT01FX0ZFQVRVUkVTOiByZWFkb25seSBzdHJpbmdbXSA9IFtcbiAgJ1NlYXJjaCBwb2RjYXN0cyBhbmQgcGxheSB0aGVpciBlcGlzb2RlcyBpbiB0aGUgYnJvd3Nlci4nLFxuICAnQnJvd3NlIGEgY2hhcnQgb2YgdG9wIHBvZGNhc3RzLicsXG4gICdTdGFyIGEgcG9kY2FzdCB0byBrZWVwIGl0IG9uIHRoaXMgZGV2aWNlLCByZWFkeSB0byBvcGVuIG9mZmxpbmUuJyxcbl07XG4iXSwibWFwcGluZ3MiOiI7Ozs7OztBQUFBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNPLE1BQU0sWUFBWSwwQkFBRyxxQkFBcUI7QUFFMUMsTUFBTSxTQUFTLHVCQUNwQixxSkFBcUo7QUFFaEosTUFBTSxhQUFnQywyQkFBRyxDQUM5Qyx5REFBeUQsRUFDekQsaUNBQWlDLEVBQ2pDLGtFQUFrRSxDQUNuRSIsImlnbm9yZUxpc3QiOltdfQ==

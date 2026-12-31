@@ -1,0 +1,70 @@
+dd91ba5286c37cead86373fe15c7df80
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.registerServiceWorker = registerServiceWorker;
+exports.unregisterServiceWorker = unregisterServiceWorker;
+/**
+ * Service worker registration.
+ *
+ * Registering is what makes the app usable on a flaky connection: the shell,
+ * artwork, and the last podcast responses are served from cache when the network
+ * is slow or absent. Registration is deliberately deferred until after load so it
+ * never competes with the first render for bandwidth.
+ */
+
+const SERVICE_WORKER_URL = '/sw.js';
+
+/**
+ * Whether this browser can run a service worker in this context.
+ * Requires a secure context, which excludes plain-HTTP deployments.
+ */
+function isSupported() {
+  return typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.isSecureContext;
+}
+
+/**
+ * Registers the service worker once the page has finished loading.
+ *
+ * Failures are swallowed: offline support is an enhancement, and a browser that
+ * refuses to register one (private mode, disabled storage) must still get an app.
+ * @returns The registration, or undefined when unsupported or unsuccessful
+ */
+async function registerServiceWorker() {
+  if (!isSupported()) {
+    return undefined;
+  }
+
+  // Waiting for load keeps registration off the critical path
+  if (document.readyState !== 'complete') {
+    await new Promise(resolve => {
+      window.addEventListener('load', () => resolve(), {
+        once: true
+      });
+    });
+  }
+  try {
+    return await navigator.serviceWorker.register(SERVICE_WORKER_URL);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Removes any previously installed service worker.
+ * Used in development, where a cached shell would mask local changes.
+ */
+async function unregisterServiceWorker() {
+  if (!isSupported()) {
+    return;
+  }
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(registration => registration.unregister()));
+  } catch {
+    // Nothing to clean up
+  }
+}
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJuYW1lcyI6W10sInNvdXJjZXMiOlsicmVnaXN0ZXJTVy50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvKipcbiAqIFNlcnZpY2Ugd29ya2VyIHJlZ2lzdHJhdGlvbi5cbiAqXG4gKiBSZWdpc3RlcmluZyBpcyB3aGF0IG1ha2VzIHRoZSBhcHAgdXNhYmxlIG9uIGEgZmxha3kgY29ubmVjdGlvbjogdGhlIHNoZWxsLFxuICogYXJ0d29yaywgYW5kIHRoZSBsYXN0IHBvZGNhc3QgcmVzcG9uc2VzIGFyZSBzZXJ2ZWQgZnJvbSBjYWNoZSB3aGVuIHRoZSBuZXR3b3JrXG4gKiBpcyBzbG93IG9yIGFic2VudC4gUmVnaXN0cmF0aW9uIGlzIGRlbGliZXJhdGVseSBkZWZlcnJlZCB1bnRpbCBhZnRlciBsb2FkIHNvIGl0XG4gKiBuZXZlciBjb21wZXRlcyB3aXRoIHRoZSBmaXJzdCByZW5kZXIgZm9yIGJhbmR3aWR0aC5cbiAqL1xuXG5jb25zdCBTRVJWSUNFX1dPUktFUl9VUkwgPSAnL3N3LmpzJyBhcyBjb25zdDtcblxuLyoqXG4gKiBXaGV0aGVyIHRoaXMgYnJvd3NlciBjYW4gcnVuIGEgc2VydmljZSB3b3JrZXIgaW4gdGhpcyBjb250ZXh0LlxuICogUmVxdWlyZXMgYSBzZWN1cmUgY29udGV4dCwgd2hpY2ggZXhjbHVkZXMgcGxhaW4tSFRUUCBkZXBsb3ltZW50cy5cbiAqL1xuZnVuY3Rpb24gaXNTdXBwb3J0ZWQoKTogYm9vbGVhbiB7XG4gIHJldHVybiAoXG4gICAgdHlwZW9mIHdpbmRvdyAhPT0gJ3VuZGVmaW5lZCcgJiZcbiAgICB0eXBlb2YgbmF2aWdhdG9yICE9PSAndW5kZWZpbmVkJyAmJlxuICAgICdzZXJ2aWNlV29ya2VyJyBpbiBuYXZpZ2F0b3IgJiZcbiAgICB3aW5kb3cuaXNTZWN1cmVDb250ZXh0XG4gICk7XG59XG5cbi8qKlxuICogUmVnaXN0ZXJzIHRoZSBzZXJ2aWNlIHdvcmtlciBvbmNlIHRoZSBwYWdlIGhhcyBmaW5pc2hlZCBsb2FkaW5nLlxuICpcbiAqIEZhaWx1cmVzIGFyZSBzd2FsbG93ZWQ6IG9mZmxpbmUgc3VwcG9ydCBpcyBhbiBlbmhhbmNlbWVudCwgYW5kIGEgYnJvd3NlciB0aGF0XG4gKiByZWZ1c2VzIHRvIHJlZ2lzdGVyIG9uZSAocHJpdmF0ZSBtb2RlLCBkaXNhYmxlZCBzdG9yYWdlKSBtdXN0IHN0aWxsIGdldCBhbiBhcHAuXG4gKiBAcmV0dXJucyBUaGUgcmVnaXN0cmF0aW9uLCBvciB1bmRlZmluZWQgd2hlbiB1bnN1cHBvcnRlZCBvciB1bnN1Y2Nlc3NmdWxcbiAqL1xuZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHJlZ2lzdGVyU2VydmljZVdvcmtlcigpOiBQcm9taXNlPFNlcnZpY2VXb3JrZXJSZWdpc3RyYXRpb24gfCB1bmRlZmluZWQ+IHtcbiAgaWYgKCFpc1N1cHBvcnRlZCgpKSB7XG4gICAgcmV0dXJuIHVuZGVmaW5lZDtcbiAgfVxuXG4gIC8vIFdhaXRpbmcgZm9yIGxvYWQga2VlcHMgcmVnaXN0cmF0aW9uIG9mZiB0aGUgY3JpdGljYWwgcGF0aFxuICBpZiAoZG9jdW1lbnQucmVhZHlTdGF0ZSAhPT0gJ2NvbXBsZXRlJykge1xuICAgIGF3YWl0IG5ldyBQcm9taXNlPHZvaWQ+KHJlc29sdmUgPT4ge1xuICAgICAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoJ2xvYWQnLCAoKSA9PiByZXNvbHZlKCksIHsgb25jZTogdHJ1ZSB9KTtcbiAgICB9KTtcbiAgfVxuXG4gIHRyeSB7XG4gICAgcmV0dXJuIGF3YWl0IG5hdmlnYXRvci5zZXJ2aWNlV29ya2VyLnJlZ2lzdGVyKFNFUlZJQ0VfV09SS0VSX1VSTCk7XG4gIH0gY2F0Y2gge1xuICAgIHJldHVybiB1bmRlZmluZWQ7XG4gIH1cbn1cblxuLyoqXG4gKiBSZW1vdmVzIGFueSBwcmV2aW91c2x5IGluc3RhbGxlZCBzZXJ2aWNlIHdvcmtlci5cbiAqIFVzZWQgaW4gZGV2ZWxvcG1lbnQsIHdoZXJlIGEgY2FjaGVkIHNoZWxsIHdvdWxkIG1hc2sgbG9jYWwgY2hhbmdlcy5cbiAqL1xuZXhwb3J0IGFzeW5jIGZ1bmN0aW9uIHVucmVnaXN0ZXJTZXJ2aWNlV29ya2VyKCk6IFByb21pc2U8dm9pZD4ge1xuICBpZiAoIWlzU3VwcG9ydGVkKCkpIHtcbiAgICByZXR1cm47XG4gIH1cblxuICB0cnkge1xuICAgIGNvbnN0IHJlZ2lzdHJhdGlvbnMgPSBhd2FpdCBuYXZpZ2F0b3Iuc2VydmljZVdvcmtlci5nZXRSZWdpc3RyYXRpb25zKCk7XG4gICAgYXdhaXQgUHJvbWlzZS5hbGwocmVnaXN0cmF0aW9ucy5tYXAocmVnaXN0cmF0aW9uID0+IHJlZ2lzdHJhdGlvbi51bnJlZ2lzdGVyKCkpKTtcbiAgfSBjYXRjaCB7XG4gICAgLy8gTm90aGluZyB0byBjbGVhbiB1cFxuICB9XG59XG4iXSwibWFwcGluZ3MiOiI7Ozs7Ozs7QUFBQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBOztBQUVBLE1BQU0sa0JBQWtCLEdBQUcsUUFBaUI7O0FBRTVDO0FBQ0E7QUFDQTtBQUNBO0FBQ0EsU0FBUyxXQUFXLEdBQVk7RUFDOUIsT0FDRSxPQUFPLE1BQU0sS0FBSyxXQUFXLElBQzdCLE9BQU8sU0FBUyxLQUFLLFdBQVcsSUFDaEMsZUFBZSxJQUFJLFNBQVMsSUFDNUIsTUFBTSxDQUFDLGVBQWU7QUFFMUI7O0FBRUE7QUFDQTtBQUNBO0FBQ0E7QUFDQTtBQUNBO0FBQ0E7QUFDTyxlQUFlLHFCQUFxQixHQUFtRDtFQUM1RixJQUFJLENBQUMsV0FBVyxDQUFDLENBQUMsRUFBRTtJQUNsQixPQUFPLFNBQVM7RUFDbEI7O0VBRUE7RUFDQSxJQUFJLFFBQVEsQ0FBQyxVQUFVLEtBQUssVUFBVSxFQUFFO0lBQ3RDLE1BQU0sSUFBSSxPQUFPLENBQU8sT0FBTyxJQUFJO01BQ2pDLE1BQU0sQ0FBQyxnQkFBZ0IsQ0FBQyxNQUFNLEVBQUUsTUFBTSxPQUFPLENBQUMsQ0FBQyxFQUFFO1FBQUUsSUFBSSxFQUFFO01BQUssQ0FBQyxDQUFDO0lBQ2xFLENBQUMsQ0FBQztFQUNKO0VBRUEsSUFBSTtJQUNGLE9BQU8sTUFBTSxTQUFTLENBQUMsYUFBYSxDQUFDLFFBQVEsQ0FBQyxrQkFBa0IsQ0FBQztFQUNuRSxDQUFDLENBQUMsTUFBTTtJQUNOLE9BQU8sU0FBUztFQUNsQjtBQUNGOztBQUVBO0FBQ0E7QUFDQTtBQUNBO0FBQ08sZUFBZSx1QkFBdUIsR0FBa0I7RUFDN0QsSUFBSSxDQUFDLFdBQVcsQ0FBQyxDQUFDLEVBQUU7SUFDbEI7RUFDRjtFQUVBLElBQUk7SUFDRixNQUFNLGFBQWEsR0FBRyxNQUFNLFNBQVMsQ0FBQyxhQUFhLENBQUMsZ0JBQWdCLENBQUMsQ0FBQztJQUN0RSxNQUFNLE9BQU8sQ0FBQyxHQUFHLENBQUMsYUFBYSxDQUFDLEdBQUcsQ0FBQyxZQUFZLElBQUksWUFBWSxDQUFDLFVBQVUsQ0FBQyxDQUFDLENBQUMsQ0FBQztFQUNqRixDQUFDLENBQUMsTUFBTTtJQUNOO0VBQUE7QUFFSiIsImlnbm9yZUxpc3QiOltdfQ==

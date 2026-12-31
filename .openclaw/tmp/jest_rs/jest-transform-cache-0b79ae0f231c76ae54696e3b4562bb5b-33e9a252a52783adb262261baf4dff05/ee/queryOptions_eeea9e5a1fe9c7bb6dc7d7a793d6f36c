@@ -1,0 +1,9 @@
+7fe3644151b4420b490ebf8b010b44dd
+Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+// src/queryOptions.ts
+function queryOptions(options) {
+	return options;
+}
+exports.queryOptions = queryOptions;
+
+//# sourceMappingURL=queryOptions.cjs.map
