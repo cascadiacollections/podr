@@ -8,7 +8,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/preact';
 import { createRef } from 'preact';
 
-import { PlayerBar } from '../PlayerBar';
+import { INowPlaying, PlayerBar } from '../PlayerBar';
 import {
   AUDIO_STALL_TIMEOUT_MS,
   NETWORK_MESSAGE,
@@ -23,7 +23,7 @@ function setup(): { audio: IFakeAudio; result: { current: ReturnType<typeof useA
   // As a browser does: back to the start with nothing loaded, then emptied
   audio.load = jest.fn(() => audio.changeSource(audio.getAttribute('src') ?? ''));
   const ref = { current: audio as HTMLAudioElement };
-  const { result } = renderHook(() => useAudioHealth(ref));
+  const { result } = renderHook(() => useAudioHealth(ref, undefined));
   return { audio, result };
 }
 
@@ -157,6 +157,37 @@ describe('useAudioHealth', () => {
     expect(audio.currentTime).toBe(0);
   });
 
+  test('a pending retry does not seek a different episode with the same enclosure URL', async () => {
+    const src = 'https://cdn.example.com/ep.mp3';
+    const audio = createFakeAudio(src);
+    audio.load = jest.fn(() => audio.changeSource(src));
+    const ref = { current: audio };
+    const first: INowPlaying = {
+      guid: 'first',
+      feedUrl: 'https://feeds.example.com/show.xml',
+      title: 'First episode',
+      podcastName: 'The Show',
+      artworkUrl: '',
+    };
+    const { result, rerender } = renderHook(
+      ({ episode }: { episode: INowPlaying }) => useAudioHealth(ref, episode),
+      { initialProps: { episode: first } }
+    );
+
+    await act(() => {
+      audio.loadMetadata(3600);
+      audio.playTo(1500);
+      failWith(audio, 2);
+      result.current.retry();
+    });
+
+    await act(() => audio.changeSource(src));
+    rerender({ episode: { ...first, guid: 'second', title: 'Second episode' } });
+    await act(() => audio.loadMetadata(3600));
+
+    expect(audio.currentTime).toBe(0);
+  });
+
   test('nothing restarts on its own after a failure', () => {
     const { audio } = setup();
 
@@ -176,7 +207,8 @@ describe('useAudioHealth', () => {
     const videoRef = { current: video as HTMLMediaElement };
 
     const { result, rerender } = renderHook(
-      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) =>
+        useAudioHealth(ref, undefined),
       { initialProps: { ref: audioRef } }
     );
 
@@ -205,7 +237,8 @@ describe('useAudioHealth', () => {
     const videoRef = { current: video as HTMLMediaElement };
 
     const { result, rerender } = renderHook(
-      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) =>
+        useAudioHealth(ref, undefined),
       { initialProps: { ref: audioRef } }
     );
 
@@ -223,7 +256,8 @@ describe('useAudioHealth', () => {
     const videoRef = { current: video as HTMLMediaElement };
 
     const { result, rerender } = renderHook(
-      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) => useAudioHealth(ref),
+      ({ ref }: { ref: { readonly current: HTMLMediaElement | null } }) =>
+        useAudioHealth(ref, undefined),
       { initialProps: { ref: audioRef } }
     );
 

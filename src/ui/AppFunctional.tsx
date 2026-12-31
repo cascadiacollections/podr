@@ -152,7 +152,7 @@ const AppShell = (): JSX.Element => {
   );
   const sleepTimer = useSleepTimer(mediaRef);
   // An episode that errors, or never starts, says so in the bar
-  const mediaHealth = useAudioHealth(mediaRef);
+  const mediaHealth = useAudioHealth(mediaRef, playing);
   usePlayerShortcuts(mediaRef, Boolean(playing), playbackSpeed.step);
   // Where this podcast's episodes were left and which were played, for their rows
   const progress = useResumePosition(mediaRef, playing, selected?.feedUrl ?? '');

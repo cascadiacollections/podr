@@ -1,5 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
+import { INowPlaying } from './PlayerBar';
+
 /**
  * How long the player may try to start, or to resume after running out of
  * data, before the listener is told. Long enough for a slow link to fill a
@@ -44,9 +46,10 @@ export interface IAudioHealth {
  * Nothing is retried on its own. A failed player stays stopped until the
  * listener chooses to try again, so audio never starts by surprise.
  */
-export const useAudioHealth = (audioRef: {
-  readonly current: HTMLMediaElement | null;
-}): IAudioHealth => {
+export const useAudioHealth = (
+  audioRef: { readonly current: HTMLMediaElement | null },
+  nowPlaying: INowPlaying | undefined
+): IAudioHealth => {
   const [problem, setProblem] = useState('');
   // Where a retry should carry on from. It outlives the reload, because a reload
   // that fails again leaves the element at 0 with nothing loaded, and the next
@@ -122,9 +125,8 @@ export const useAudioHealth = (audioRef: {
     audio.addEventListener('emptied', onEmptied);
     audio.addEventListener('error', onError);
 
-    // Switching transports (audio <-> video) runs play() in the click handler
-    // before this effect re-subscribes to the new element, so sync its current
-    // error or in-flight playback state immediately.
+    // Choosing an episode can call play() before this effect subscribes,
+    // so sync the element's current error or in-flight playback state.
     if (audio.error) {
       onError();
     } else if (!audio.paused && !audio.ended && audio.readyState < HAVE_FUTURE_DATA) {
@@ -133,6 +135,8 @@ export const useAudioHealth = (audioRef: {
 
     return () => {
       disarm();
+      // Two episodes can share the same element and enclosure URL. Clear the
+      // retry when the episode changes, not just when the transport changes.
       const pending = pendingResumeRef.current;
 
       if (pending?.media === audio) {
@@ -148,7 +152,7 @@ export const useAudioHealth = (audioRef: {
       audio.removeEventListener('emptied', onEmptied);
       audio.removeEventListener('error', onError);
     };
-  }, [audioRef]);
+  }, [audioRef, nowPlaying]);
 
   const retry = useCallback(() => {
     const audio = audioRef.current;
