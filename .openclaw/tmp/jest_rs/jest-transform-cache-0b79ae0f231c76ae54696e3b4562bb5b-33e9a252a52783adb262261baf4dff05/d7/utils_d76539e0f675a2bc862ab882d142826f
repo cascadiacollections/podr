@@ -1,7 +1,0 @@
-55111c02c0aa2f6a20f6ff8466055521
-Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
-// src/utils.ts
-function noop() {}
-exports.noop = noop;
-
-//# sourceMappingURL=utils.cjs.map
