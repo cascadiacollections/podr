@@ -1,6 +1,6 @@
 import { FunctionComponent } from 'preact';
 import { memo } from 'preact/compat';
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
 import { episodeDistinguishers, IFeedItem, QueueAction } from './Result';
 import { Result } from './Result';
@@ -71,6 +71,8 @@ export const List: FunctionComponent<IListProps> = memo(
     resetKey,
   }: IListProps) => {
     const [visibleCount, setVisibleCount] = useState<number>(LIST_CONFIG.INITIAL_ROWS);
+    const listRef = useRef<HTMLOListElement>(null);
+    const focusRow = useRef<number | null>(null);
 
     // A different podcast starts over at the first page of rows. A refresh of
     // the same podcast keeps the listener's place.
@@ -78,9 +80,39 @@ export const List: FunctionComponent<IListProps> = memo(
       setVisibleCount(LIST_CONFIG.INITIAL_ROWS);
     }, [resetKey]);
 
-    const showMore = useCallback(() => {
-      setVisibleCount((count: number) => count + LIST_CONFIG.ROWS_PER_PAGE);
-    }, []);
+    const showMore = useCallback(
+      (event: MouseEvent) => {
+        if (event.currentTarget === document.activeElement) {
+          focusRow.current = visibleCount;
+        }
+        setVisibleCount((count: number) => count + LIST_CONFIG.ROWS_PER_PAGE);
+      },
+      [visibleCount]
+    );
+
+    // New rows are inserted before the Show more button. Start keyboard navigation
+    // at the first new row instead of leaving focus after it (or losing it).
+    useLayoutEffect(() => {
+      const index = focusRow.current;
+      focusRow.current = null;
+      if (index === null) {
+        return;
+      }
+
+      const row = listRef.current?.children.item(index);
+      if (!(row instanceof HTMLElement)) {
+        return;
+      }
+
+      const playButton = row.querySelector<HTMLButtonElement>('.episode__button:not([disabled])');
+      if (playButton) {
+        playButton.focus();
+      } else {
+        // Episodes without playable audio still have a readable row.
+        row.tabIndex = -1;
+        row.focus();
+      }
+    }, [visibleCount]);
 
     const visibleResults = useMemo(
       () => (results.length > visibleCount ? results.slice(0, visibleCount) : results),
@@ -123,7 +155,11 @@ export const List: FunctionComponent<IListProps> = memo(
     return (
       <div aria-busy={isLoading ? 'true' : 'false'}>
         {results.length > 0 ? (
-          <ol className={LIST_CONFIG.CSS_CLASSES.LIST} aria-label={LIST_CONFIG.LIST_LABEL}>
+          <ol
+            ref={listRef}
+            className={LIST_CONFIG.CSS_CLASSES.LIST}
+            aria-label={LIST_CONFIG.LIST_LABEL}
+          >
             {renderedResults}
           </ol>
         ) : isLoading ? (

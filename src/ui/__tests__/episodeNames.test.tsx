@@ -111,6 +111,34 @@ describe('episode button names', () => {
     expect(getByRole('button', { name: 'Play Episode 0 (1 of 2)' })).toBe(first);
     getByRole('button', { name: `Play Episode 0 (${formatPubDate('2020-01-01T12:00:00Z')})` });
   });
+
+  test('moves focus to the newly shown episodes, including on the last page', () => {
+    const many = Array.from({ length: 61 }, (_, i) => episode(`n${i}`, `Episode ${i + 1}`));
+    const { getByRole, queryByRole } = render(<List results={many} onClick={jest.fn()} />);
+
+    const showPage = getByRole('button', { name: /show 30 more/i });
+    showPage.focus();
+    fireEvent.click(showPage);
+    expect(getByRole('button', { name: 'Play Episode 31' })).toHaveFocus();
+
+    const showLast = getByRole('button', { name: /show 1 more/i });
+    showLast.focus();
+    fireEvent.click(showLast);
+    expect(queryByRole('button', { name: /show 1 more/i })).not.toBeInTheDocument();
+    expect(getByRole('button', { name: 'Play Episode 61' })).toHaveFocus();
+  });
+
+  test('focuses the newly shown row when its play button is disabled', () => {
+    const many = Array.from({ length: 30 }, (_, i) => episode(`n${i}`, `Episode ${i + 1}`));
+    many.push(episode('unavailable', 'Unavailable episode', '', ''));
+    const { getByRole, getAllByRole } = render(<List results={many} onClick={jest.fn()} />);
+
+    const showLast = getByRole('button', { name: /show 1 more/i });
+    showLast.focus();
+    fireEvent.click(showLast);
+
+    expect(getAllByRole('listitem')[30]).toHaveFocus();
+  });
 });
 
 describe('episodeDistinguishers', () => {
