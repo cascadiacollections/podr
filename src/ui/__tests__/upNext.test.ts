@@ -146,6 +146,13 @@ describe('upNext', () => {
       const [item] = parseUpNext([{ ...entry('a'), title: 'x'.repeat(10_000) }]);
       expect(item.title.length).toBeLessThanOrEqual(300);
     });
+
+    it('does not split an emoji when trimming a saved title', () => {
+      const prefix = 'x'.repeat(299);
+      const [item] = parseUpNext([{ ...entry('a'), title: `${prefix}🎙️` }]);
+
+      expect(item.title).toBe(prefix);
+    });
   });
 
   describe('readUpNext', () => {
@@ -260,6 +267,16 @@ describe('upNext', () => {
       const expected = [{ ...first, title: 't'.repeat(300), podcastName: 'p'.repeat(300) }, second];
       expect(readUpNext()).toEqual(expected);
       expect(stored()).toEqual(expected);
+    });
+
+    it('keeps whole Unicode code points when storing episode and podcast titles', () => {
+      const title = 't'.repeat(299);
+      const podcastName = `${'p'.repeat(298)}🎧`;
+      const first = { ...entry('a'), title: `${title}🎧`, podcastName: `${podcastName} extra` };
+
+      writeUpNext([first]);
+
+      expect(stored()).toEqual([{ ...first, title, podcastName }]);
     });
 
     it('keeps a readable prefix when the entire queue exceeds the read limit', () => {
