@@ -115,6 +115,22 @@ describe('UpNextMenu', () => {
     ).toBeInTheDocument();
   });
 
+  it('uses queue positions when podcast names differ only in case or spacing', () => {
+    const queue = [
+      { ...entry('a', 'Trailer', 'first'), podcastName: 'The Show' },
+      { ...entry('b', 'Trailer', 'second'), podcastName: 'the  show' },
+    ];
+    render(<Harness initial={queue} />);
+    open();
+
+    expect(
+      screen.getByRole('button', { name: 'Play Trailer from The Show (The Show, 1 of 2)' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove Trailer (the show, 2 of 2) from the queue' })
+    ).toBeInTheDocument();
+  });
+
   it('plays an episode now and closes back to the toggle', () => {
     const onPlayNow = jest.fn();
     render(<Harness initial={[entry('a'), entry('b')]} onPlayNow={onPlayNow} />);

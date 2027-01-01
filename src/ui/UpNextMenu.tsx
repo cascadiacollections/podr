@@ -20,8 +20,7 @@ type RowAction = 'up' | 'down' | 'remove';
 /** Where focus goes once the list has re-rendered */
 type FocusTarget = { readonly key: string; readonly action: RowAction } | 'heading';
 
-const spokenKey = (title: string): string =>
-  episodeTitle(title).trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+const spokenKey = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
 /**
  * What tells each queued episode's controls apart from another's with the
@@ -32,7 +31,7 @@ export const queueDistinguishers = (queue: ReadonlyArray<IQueuedEpisode>): strin
   const groups = new Map<string, number[]>();
 
   queue.forEach((entry: IQueuedEpisode, index: number) => {
-    const key = spokenKey(entry.title);
+    const key = spokenKey(episodeTitle(entry.title));
     groups.set(key, [...(groups.get(key) ?? []), index]);
   });
 
@@ -44,9 +43,11 @@ export const queueDistinguishers = (queue: ReadonlyArray<IQueuedEpisode>): strin
     }
 
     const names = group.map((index: number) => queue[index].podcastName.trim());
+    const nameKeys = names.map(spokenKey);
     group.forEach((index: number, position: number) => {
       const name = names[position];
-      const unique = Boolean(name) && names.indexOf(name) === names.lastIndexOf(name);
+      const key = nameKeys[position];
+      const unique = Boolean(key) && nameKeys.indexOf(key) === nameKeys.lastIndexOf(key);
       const place = `${position + 1} of ${group.length}`;
       distinguishers[index] = unique ? name : name ? `${name}, ${place}` : place;
     });
