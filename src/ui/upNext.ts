@@ -55,7 +55,14 @@ const readUrl = (value: unknown): string | undefined => {
   return WEB_URL_PATTERN.test(secured) ? secured : undefined;
 };
 
-const truncateTitle = (title: string): string => title.slice(0, MAX_TITLE_LENGTH);
+const truncateTitle = (title: string): string => {
+  const limit = MAX_TITLE_LENGTH;
+  const before = title.charCodeAt(limit - 1);
+  const after = title.charCodeAt(limit);
+  // A cut between UTF-16 surrogates would render a replacement character.
+  const splitsPair = before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
+  return title.slice(0, splitsPair ? limit - 1 : limit);
+};
 
 const cutTitle = (value: unknown): string | undefined =>
   typeof value === 'string' ? truncateTitle(value) : undefined;
