@@ -131,6 +131,27 @@ describe('UpNextMenu', () => {
     ).toBeInTheDocument();
   });
 
+  it('adds queue positions for canonically equivalent episode and podcast names', () => {
+    const title = 'Caf\u00e9';
+    const podcast = 'R\u00e9sum\u00e9';
+    const otherTitle = title.normalize('NFD');
+    const otherPodcast = podcast.normalize('NFD');
+    render(
+      <Harness initial={[entry('a', title, podcast), entry('b', otherTitle, otherPodcast)]} />
+    );
+    open();
+
+    expect(titles()).toEqual([title, otherTitle]);
+    expect(
+      screen.getByRole('button', { name: `Remove ${title} (${podcast}, 1 of 2) from the queue` })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: `Remove ${otherTitle} (${otherPodcast}, 2 of 2) from the queue`,
+      })
+    ).toBeInTheDocument();
+  });
+
   it('plays an episode now and closes back to the toggle', () => {
     const onPlayNow = jest.fn();
     render(<Harness initial={[entry('a'), entry('b')]} onPlayNow={onPlayNow} />);

@@ -20,7 +20,8 @@ type RowAction = 'up' | 'down' | 'remove';
 /** Where focus goes once the list has re-rendered */
 type FocusTarget = { readonly key: string; readonly action: RowAction } | 'heading';
 
-const spokenKey = (text: string): string => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+const spokenKey = (text: string): string =>
+  text.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
 /**
  * What tells each queued episode's controls apart from another's with the
