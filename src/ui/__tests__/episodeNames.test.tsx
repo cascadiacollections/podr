@@ -174,4 +174,16 @@ describe('episodeDistinguishers', () => {
   test('handles an empty list', () => {
     expect(episodeDistinguishers([], now)).toEqual([]);
   });
+
+  test('treats canonically equivalent titles as the same title', () => {
+    // "Café" typed precomposed (NFC) and with a combining accent (NFD) sounds the same
+    const dec = '2026-12-05T12:00:00Z';
+    const nov = '2026-11-05T12:00:00Z';
+    expect(
+      episodeDistinguishers(
+        [episode('a', 'Caf\u00e9 Talk', dec), episode('b', 'Cafe\u0301 Talk', nov)],
+        now
+      )
+    ).toEqual([formatPubDate(dec, now), formatPubDate(nov, now)]);
+  });
 });
