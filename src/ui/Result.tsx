@@ -231,7 +231,7 @@ export function episodeTitle(title: string): string {
  * How two names compare when heard: case and runs of spaces do not count.
  */
 function spokenKey(title: string): string {
-  return episodeTitle(title).trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+  return episodeTitle(title).normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 }
 
 /**
